@@ -192,6 +192,8 @@
     box-shadow: 0 0 0 3px rgba(20, 87, 64, .10);
 }
 
+/* PASSWORD VISIBILITY */
+
 .registration-password-control {
     position: relative;
     width: 100%;
@@ -434,6 +436,7 @@
     background: #FCE2E2;
     border-color: #FF0000;
 }
+
 .fixmoto-registration .document-dropzone.has-preview {
     position: relative;
     min-height: 0;
@@ -443,7 +446,11 @@
     overflow: hidden;
     border: 0;
 }
-.document-dropzone.has-preview > :not(input) { display: none; }
+
+.document-dropzone.has-preview > :not(input) {
+    display: none;
+}
+
 .document-dropzone.has-preview input[type="file"] {
     position: absolute;
     width: 1px;
@@ -504,6 +511,8 @@
     color: #b91c1c;
 }
 
+/* DOCUMENT PREVIEW */
+
 .document-preview {
     display: grid;
     gap: 10px;
@@ -514,6 +523,7 @@
     border-radius: 12px;
     background: #fff;
 }
+
 .document-preview img,
 .document-preview-frame {
     display: block;
@@ -524,7 +534,14 @@
     background: #f7f7f8;
     object-fit: contain;
 }
-.document-preview-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; }
+
+.document-preview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 9px;
+}
+
 .document-file-action {
     min-height: 38px;
     padding: 8px 13px;
@@ -537,8 +554,15 @@
     font-weight: 600;
     cursor: pointer;
 }
-.document-file-action:hover { border-color: #ff0000; color: #d40000; }
-.document-file-action.is-remove { color: #b91c1c; }
+
+.document-file-action:hover {
+    border-color: #ff0000;
+    color: #d40000;
+}
+
+.document-file-action.is-remove {
+    color: #b91c1c;
+}
 
 /* EXPIRATION DATE */
 
@@ -824,7 +848,135 @@
     cursor: not-allowed;
 }
 
-/* MOBILE RESPONSIVE DESIGN */
+/* ==========================================
+   CORRECTED REGISTRATION FIELD VALIDATION
+   ========================================== */
+
+.registration-field-feedback {
+    min-height: 16px;
+    color: #62666D;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+/* VALID MESSAGE - GREEN */
+
+.registration-field-feedback.is-valid {
+    color: #16a34a !important;
+}
+
+/* INVALID MESSAGE - RED */
+
+.registration-field-feedback.is-invalid {
+    color: #dc2626 !important;
+}
+
+.registration-field-feedback:empty {
+    min-height: 0;
+}
+
+/* VALID INPUT - GREEN */
+
+.fixmoto-registration input.is-valid,
+.fixmoto-registration select.is-valid,
+.fixmoto-registration input.is-valid:focus,
+.fixmoto-registration select.is-valid:focus {
+    border-color: #16a34a !important;
+    box-shadow: 0 0 0 2px rgba(22, 163, 74, .08);
+}
+
+/* INVALID INPUT - RED */
+
+.fixmoto-registration input.is-invalid,
+.fixmoto-registration select.is-invalid,
+.fixmoto-registration input.is-invalid:focus,
+.fixmoto-registration select.is-invalid:focus {
+    border-color: #dc2626 !important;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, .08);
+}
+
+/* ==========================================
+   OTP VERIFICATION DIALOG
+   ========================================== */
+
+.registration-otp-dialog {
+    width: min(440px, calc(100% - 28px));
+    max-width: 440px;
+    padding: 0;
+    border: 1px solid #DCDCDF;
+    border-radius: 18px;
+    color: #171717;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .24);
+}
+
+.registration-otp-dialog::backdrop {
+    background: rgba(16, 18, 20, .62);
+}
+
+.registration-otp-content {
+    display: grid;
+    gap: 12px;
+    padding: 28px;
+    text-align: center;
+}
+
+.registration-otp-content h2 {
+    margin: 0;
+}
+
+.registration-otp-content p {
+    margin: 0;
+    line-height: 1.55;
+}
+
+.registration-otp-icon {
+    width: 48px;
+    height: 48px;
+    margin: auto;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #FCE2E2;
+    color: #C90000;
+}
+
+.registration-otp-icon svg {
+    width: 24px;
+}
+
+.registration-otp-form {
+    display: grid;
+    gap: 10px;
+    text-align: left;
+}
+
+.registration-otp-form input[name="otp"] {
+    text-align: center;
+    font-size: 24px;
+    letter-spacing: .3em;
+    font-weight: 800;
+}
+
+.registration-otp-resend {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.registration-otp-close {
+    border: 0;
+    background: none;
+    color: #62666D;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* ==========================================
+   MOBILE RESPONSIVE DESIGN
+   ========================================== */
 
 @media (max-width: 600px) {
 
@@ -886,8 +1038,9 @@
         min-height: 130px;
         padding: 15px;
     }
-
 }
+
+/* REDUCED MOTION ACCESSIBILITY */
 
 @media (prefers-reduced-motion: reduce) {
 
@@ -895,39 +1048,66 @@
     .shop-map-modal * {
         transition: none !important;
     }
-
 }
 
-.registration-field-feedback {
-    min-height: 16px;
-    color: #a32727;
+
+/* ==========================================
+   FIXMOTO OTP EMAIL HELP
+   ========================================== */
+
+.registration-otp-help {
+    display: grid;
+    gap: 8px;
+    padding: 14px;
+    background: #f7f7f8;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    text-align: left;
     font-size: 12px;
-    font-weight: 600;
-    line-height: 1.4;
+    color: #62666D;
+    line-height: 1.6;
 }
-.registration-field-feedback.is-valid { color: #C90000; }
-.registration-field-feedback.is-invalid { color: #b91c1c; }
-.registration-field-feedback:empty { min-height: 0; }
-.fixmoto-registration input.is-valid,
-.fixmoto-registration select.is-valid { border-color: #FF0000; box-shadow: 0 0 0 2px rgba(255,0,0,.08); }
-.fixmoto-registration input.is-invalid,
-.fixmoto-registration select.is-invalid { border-color: #b91c1c; box-shadow: 0 0 0 2px rgba(185,28,28,.07); }
-.registration-otp-dialog {
-    width: min(440px, calc(100% - 28px));
-    max-width: 440px;
-    padding: 0;
-    border: 1px solid #DCDCDF;
-    border-radius: 18px;
+
+.registration-otp-help strong {
     color: #171717;
-    box-shadow: 0 24px 80px rgba(0,0,0,.24);
+    font-size: 13px;
+    font-weight: 600;
 }
-.registration-otp-dialog::backdrop { background: rgba(16,18,20,.62); }
-.registration-otp-content { display: grid; gap: 12px; padding: 28px; text-align: center; }
-.registration-otp-content h2 { margin: 0; }
-.registration-otp-content p { margin: 0; line-height: 1.55; }
-.registration-otp-icon { width: 48px; height: 48px; margin: auto; display: grid; place-items: center; border-radius: 50%; background: #FCE2E2; color: #C90000; }
-.registration-otp-icon svg { width: 24px; }
-.registration-otp-form { display: grid; gap: 10px; text-align: left; }
-.registration-otp-form input[name="otp"] { text-align: center; font-size: 24px; letter-spacing: .3em; font-weight: 800; }
-.registration-otp-resend { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 10px; }
-.registration-otp-close { border: 0; background: none; color: #62666D; text-decoration: underline; cursor: pointer; }
+
+.registration-otp-help p {
+    margin: 0;
+}
+
+.registration-otp-close {
+    padding: 10px;
+    border: 0;
+    background: transparent;
+    color: #C90000;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.registration-otp-close:hover {
+    text-decoration: underline;
+}
+
+.registration-field-feedback.is-valid {
+    color: #16a34a !important;
+}
+
+.registration-field-feedback.is-invalid {
+    color: #dc2626 !important;
+}
+
+.fixmoto-registration input.is-valid,
+.fixmoto-registration select.is-valid {
+    border-color: #16a34a !important;
+    box-shadow: 0 0 0 2px rgba(22, 163, 74, .08);
+}
+
+.fixmoto-registration input.is-invalid,
+.fixmoto-registration select.is-invalid {
+    border-color: #dc2626 !important;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, .08);
+}

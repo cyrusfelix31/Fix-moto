@@ -6,12 +6,16 @@
 
 @php
     $otpChallengeId = session('otp_challenge') ?? old('challenge_id');
+
     $otpEmail = session('otp_email') ?? old('otp_email');
-    $otpResendSeconds = session('otp_resend_seconds') ?? old('otp_resend_remaining') ?? config('fixmoto.otp_resend_seconds', 60);
+
+    $otpResendSeconds = session('otp_resend_seconds')
+        ?? old('otp_resend_remaining')
+        ?? config('fixmoto.otp_resend_seconds', 60);
 @endphp
 
 <link rel="stylesheet"
-      href="{{ asset('css/shop-registration.css') }}?v=6">
+      href="{{ asset('css/shop-registration.css') }}?v=9">
 
 <section class="auth-card wide fixmoto-registration">
 
@@ -19,7 +23,9 @@
 
     <div class="auth-brand">
 
-        <img class="fixmoto-logo" src="{{ asset('images/fixmoto-login-logo-edited.png') }}?v=2" alt="FixMoto motorcycle repair">
+        <img class="fixmoto-logo"
+             src="{{ asset('images/fixmoto-login-logo-edited.png') }}?v=2"
+             alt="FixMoto motorcycle repair">
 
     </div>
 
@@ -151,7 +157,10 @@
                            autocomplete="name"
                            required>
 
-                    <small class="registration-field-feedback" data-feedback-for="name" aria-live="polite"></small>
+                    <small class="registration-field-feedback"
+                           data-feedback-for="name"
+                           aria-live="polite">
+                    </small>
 
                 </label>
 
@@ -173,7 +182,10 @@
                            autocomplete="tel"
                            required>
 
-                    <small class="registration-field-feedback" data-feedback-for="phone" aria-live="polite"></small>
+                    <small class="registration-field-feedback"
+                           data-feedback-for="phone"
+                           aria-live="polite">
+                    </small>
 
                 </label>
 
@@ -193,7 +205,10 @@
                            autocomplete="email"
                            required>
 
-                    <small class="registration-field-feedback" data-feedback-for="email" aria-live="polite"></small>
+                    <small class="registration-field-feedback"
+                           data-feedback-for="email"
+                           aria-live="polite">
+                    </small>
 
                 </label>
 
@@ -235,7 +250,11 @@
                                    min="{{ today('Asia/Manila')->toDateString() }}"
                                    value="{{ old('valid_id_expiration') }}"
                                    disabled>
-                            <small class="registration-field-feedback" data-feedback-for="valid_id_expiration" aria-live="polite"></small>
+
+                            <small class="registration-field-feedback"
+                                   data-feedback-for="valid_id_expiration"
+                                   aria-live="polite">
+                            </small>
 
                         </label>
 
@@ -331,6 +350,7 @@
 
                         </div>
 
+
                         {{-- ADDRESS RECOMMENDATIONS --}}
 
                         <div id="address-suggestions"
@@ -367,6 +387,7 @@
 
                     </p>
 
+
                     {{-- GPS COORDINATES --}}
 
                     <input type="hidden"
@@ -401,7 +422,10 @@
                            required
                            disabled>
 
-                    <small class="registration-field-feedback" data-feedback-for="shop_phone" aria-live="polite"></small>
+                    <small class="registration-field-feedback"
+                           data-feedback-for="shop_phone"
+                           aria-live="polite">
+                    </small>
 
                 </label>
 
@@ -448,7 +472,9 @@
 
                     <strong>Upload Business Permit</strong>
 
-                    <small>PDF, JPG or PNG — Max 5 MB</small>
+                    <small>
+                        PDF, JPG or PNG — Max 5 MB
+                    </small>
 
                     <input type="file"
                            name="business_permit"
@@ -469,7 +495,11 @@
                            value="{{ old('business_permit_expiration') }}"
                            required
                            disabled>
-                    <small class="registration-field-feedback" data-feedback-for="business_permit_expiration" aria-live="polite"></small>
+
+                    <small class="registration-field-feedback"
+                           data-feedback-for="business_permit_expiration"
+                           aria-live="polite">
+                    </small>
 
                 </label>
 
@@ -488,7 +518,9 @@
 
                     <strong>Upload Mayor's Permit</strong>
 
-                    <small>PDF, JPG or PNG — Max 5 MB</small>
+                    <small>
+                        PDF, JPG or PNG — Max 5 MB
+                    </small>
 
                     <input type="file"
                            name="mayors_permit"
@@ -509,7 +541,11 @@
                            value="{{ old('mayors_permit_expiration') }}"
                            required
                            disabled>
-                    <small class="registration-field-feedback" data-feedback-for="mayors_permit_expiration" aria-live="polite"></small>
+
+                    <small class="registration-field-feedback"
+                           data-feedback-for="mayors_permit_expiration"
+                           aria-live="polite">
+                    </small>
 
                 </label>
 
@@ -528,7 +564,9 @@
 
                     <strong>Upload BIR Certificate</strong>
 
-                    <small>PDF, JPG or PNG — Max 5 MB</small>
+                    <small>
+                        PDF, JPG or PNG — Max 5 MB
+                    </small>
 
                     <input type="file"
                            name="bir_certificate"
@@ -539,7 +577,6 @@
                 </label>
 
             </div>
-
 
             <small class="address-hint">
 
@@ -552,14 +589,12 @@
 
 
         {{-- ==================================
-             MECHANIC TEAM
-             ================================== --}}
-
-        {{-- ==================================
              ACCOUNT SECURITY
+             RIDER ACCOUNT ONLY
              ================================== --}}
 
-        <section id="account-security-section" class="registration-section rider-account-security">
+        <section id="account-security-section"
+                 class="registration-section rider-account-security">
 
             <div class="registration-section-header">
 
@@ -580,6 +615,9 @@
             </div>
 
             <div class="registration-grid">
+
+
+                {{-- PASSWORD --}}
 
                 <label class="registration-full">
 
@@ -609,9 +647,15 @@
 
                     </div>
 
-                    <small class="registration-field-feedback" data-feedback-for="password" aria-live="polite"></small>
+                    <small class="registration-field-feedback"
+                           data-feedback-for="password"
+                           aria-live="polite">
+                    </small>
 
                 </label>
+
+
+                {{-- CONFIRM PASSWORD --}}
 
                 <label class="registration-full">
 
@@ -641,7 +685,10 @@
 
                     </div>
 
-                    <small class="registration-field-feedback" data-feedback-for="password_confirmation" aria-live="polite"></small>
+                    <small class="registration-field-feedback"
+                           data-feedback-for="password_confirmation"
+                           aria-live="polite">
+                    </small>
 
                 </label>
 
@@ -679,28 +726,101 @@
 
 </section>
 
+
+{{-- ======================================
+     OTP EMAIL VERIFICATION MODAL
+     ====================================== --}}
+
 <dialog id="registration-otp-dialog"
         class="registration-otp-dialog"
         data-challenge="{{ $otpChallengeId }}"
         data-resend-seconds="{{ (int) $otpResendSeconds }}"
         aria-labelledby="registration-otp-title">
+
     <div class="registration-otp-content">
-        <span class="registration-otp-icon"><i data-lucide="mail-check"></i></span>
-        <h2 id="registration-otp-title">Verify your email</h2>
-        <p>Enter the {{ (int) config('fixmoto.otp_length', 6) }}-digit code sent to <strong>{{ $otpEmail }}</strong>.</p>
-        <p class="muted">The code expires in {{ (int) config('fixmoto.otp_expiration_minutes', 5) }} minutes.</p>
+
+        <span class="registration-otp-icon">
+
+            <i data-lucide="mail-check"></i>
+
+        </span>
+
+        <h2 id="registration-otp-title">
+
+            Verify your email
+
+        </h2>
+
+        <p>
+
+            Enter the
+            {{ (int) config('fixmoto.otp_length', 6) }}-digit
+            code sent to
+
+            <strong>{{ $otpEmail }}</strong>.
+
+        </p>
+
+        <p class="muted">
+
+            The code expires in
+            {{ (int) config('fixmoto.otp_expiration_minutes', 5) }}
+            minutes.
+
+        </p>
+
+
+        {{-- OTP ERROR MESSAGE --}}
 
         @error('otp')
-            <div class="alert error" role="alert">{{ $message }}</div>
+
+            <div class="alert error" role="alert">
+
+                {{ $message }}
+
+            </div>
+
         @enderror
+
+
+        {{-- REMAINING OTP ATTEMPTS --}}
+
         @if(old('otp_attempts_remaining') !== null)
-            <p class="otp-attempts-remaining" role="status">{{ (int) old('otp_attempts_remaining') }} of {{ (int) config('fixmoto.otp_max_attempts', 5) }} verification attempts remaining.</p>
+
+            <p class="otp-attempts-remaining"
+               role="status">
+
+                {{ (int) old('otp_attempts_remaining') }}
+
+                of
+
+                {{ (int) config('fixmoto.otp_max_attempts', 5) }}
+
+                verification attempts remaining.
+
+            </p>
+
         @endif
 
-        <form method="POST" action="{{ route('register.verify-otp') }}" class="registration-otp-form">
+
+        {{-- VERIFY OTP FORM --}}
+
+        <form method="POST"
+              action="{{ route('register.verify-otp') }}"
+              class="registration-otp-form">
+
             @csrf
-            <input type="hidden" name="challenge_id" value="{{ $otpChallengeId }}">
-            <label for="registration-otp-code">Verification code</label>
+
+            <input type="hidden"
+                   name="challenge_id"
+                   value="{{ $otpChallengeId }}">
+
+            <label for="registration-otp-code">
+
+                Verification code
+
+            </label>
+
             <input id="registration-otp-code"
                    type="text"
                    name="otp"
@@ -711,17 +831,80 @@
                    maxlength="{{ (int) config('fixmoto.otp_length', 6) }}"
                    required
                    autofocus>
-            <button type="submit" class="btn primary">Verify email and create account</button>
+
+            <button type="submit"
+                    class="btn primary">
+
+                Verify email and create account
+
+            </button>
+
         </form>
 
-        <form method="POST" action="{{ route('register.resend-otp') }}" class="registration-otp-resend">
+
+        <div class="registration-otp-help">
+
+    <strong>
+        Didn't receive your verification code?
+    </strong>
+
+    <p>Check your Spam or Junk folder.</p>
+
+    <p>
+        Make sure your email address is correct and active.
+    </p>
+
+    <p>
+        You may request another code after the countdown.
+    </p>
+
+    <p>
+        To correct your email, return to registration
+        and submit your details again.
+    </p>
+
+</div>
+
+{{-- RESEND OTP FORM --}}
+
+        <form method="POST"
+              action="{{ route('register.resend-otp') }}"
+              class="registration-otp-resend">
+
             @csrf
-            <input type="hidden" name="challenge_id" value="{{ $otpChallengeId }}">
-            <button type="submit" id="registration-resend-otp" class="btn outline">Resend code</button>
-            <span id="registration-resend-countdown" role="status"></span>
+
+            <input type="hidden"
+                   name="challenge_id"
+                   value="{{ $otpChallengeId }}">
+
+            <button type="submit"
+                    id="registration-resend-otp"
+                    class="btn outline">
+
+                Resend code
+
+            </button>
+
+            <span id="registration-resend-countdown"
+                  role="status">
+
+            </span>
+
         </form>
-        <button type="button" id="close-registration-otp" class="registration-otp-close">Back to registration</button>
+
+
+        {{-- CLOSE OTP MODAL --}}
+
+        <button type="button"
+                id="close-registration-otp"
+                class="registration-otp-close">
+
+            Change Email Address
+
+        </button>
+
     </div>
+
 </dialog>
 
 
@@ -842,8 +1025,14 @@
 
         <div class="shop-map-actions">
 
-            <button type="button" id="use-current-shop-location" class="btn outline">
-                <i data-lucide="locate-fixed"></i> Use My Current Location
+            <button type="button"
+                    id="use-current-shop-location"
+                    class="btn outline">
+
+                <i data-lucide="locate-fixed"></i>
+
+                Use My Current Location
+
             </button>
 
             <button type="button"
@@ -870,7 +1059,9 @@
 </dialog>
 
 
-{{-- LOAD LEAFLET IF THE LAYOUT DOES NOT PROVIDE IT --}}
+{{-- ======================================
+     LOAD LEAFLET MAP
+     ====================================== --}}
 
 <script>
 
@@ -897,7 +1088,9 @@ if (typeof window.L === 'undefined') {
 </script>
 
 
-{{-- LARAVEL GPS CONFIGURATION --}}
+{{-- ======================================
+     LARAVEL GPS CONFIGURATION
+     ====================================== --}}
 
 <script>
 
@@ -909,19 +1102,25 @@ window.FixMotoRegistrationConfig = {
 
     reverseUrl: @json(route('locations.reverse')),
 
-    maxDocumentYears: @json(config('fixmoto.document_expiration_max_years', 20))
+    maxDocumentYears: @json(
+        config('fixmoto.document_expiration_max_years', 20)
+    )
 
 };
 
 </script>
 
 
-{{-- REGISTRATION JAVASCRIPT --}}
+{{-- ======================================
+     UPDATED REGISTRATION JAVASCRIPT
+     ====================================== --}}
 
 <script src="{{ asset('js/shop-registration.js') }}?v=5"
         defer>
 </script>
 
-<script src="{{ asset('js/registration-validation.js') }}?v=2" defer></script>
+<script src="{{ asset('js/registration-validation.js') }}?v=5"
+        defer>
+</script>
 
 @endsection

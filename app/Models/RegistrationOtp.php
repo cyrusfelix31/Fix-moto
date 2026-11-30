@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class RegistrationOtp extends Model
 {
+    protected $table = 'registration_otps';
+
     public $incrementing = false;
 
     protected $keyType = 'string';
@@ -22,7 +24,10 @@ class RegistrationOtp extends Model
         'verified_at',
     ];
 
-    protected $hidden = ['otp_hash', 'payload'];
+    protected $hidden = [
+        'otp_hash',
+        'payload',
+    ];
 
     protected function casts(): array
     {

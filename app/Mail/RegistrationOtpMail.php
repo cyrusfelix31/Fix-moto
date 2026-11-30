@@ -15,14 +15,16 @@ class RegistrationOtpMail extends Mailable
     public function __construct(
         public string $code,
         public int $expirationMinutes,
-        public string $purpose = 'registration',
+        public string $purpose = 'registration'
     ) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->purpose === 'mechanic_access'
-            ? 'Your FixMoto mechanic access code'
-            : 'Verify your FixMoto email address');
+        return new Envelope(
+            subject: $this->purpose === 'mechanic_access'
+                ? 'Your FixMoto Mechanic Access Code'
+                : 'FixMoto Email Verification Code'
+        );
     }
 
     public function content(): Content
@@ -33,7 +35,7 @@ class RegistrationOtpMail extends Mailable
                 'code' => $this->code,
                 'expirationMinutes' => $this->expirationMinutes,
                 'purpose' => $this->purpose,
-            ],
+            ]
         );
     }
 }
