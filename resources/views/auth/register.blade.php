@@ -240,23 +240,7 @@
 
                         </label>
 
-                        <label class="document-expiration">
-
-                            Expiration date (if applicable)
-
-                            <input type="date"
-                                   name="valid_id_expiration"
-                                   data-registration-expiration
-                                   min="{{ today('Asia/Manila')->toDateString() }}"
-                                   value="{{ old('valid_id_expiration') }}"
-                                   disabled>
-
-                            <small class="registration-field-feedback"
-                                   data-feedback-for="valid_id_expiration"
-                                   aria-live="polite">
-                            </small>
-
-                        </label>
+                        
 
                     </div>
 
@@ -590,11 +574,11 @@
 
         {{-- ==================================
              ACCOUNT SECURITY
-             RIDER ACCOUNT ONLY
+             RIDER AND MECHANIC ACCOUNTS
              ================================== --}}
 
         <section id="account-security-section"
-                 class="registration-section rider-account-security">
+                 class="registration-section">
 
             <div class="registration-section-header">
 

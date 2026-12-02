@@ -143,11 +143,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const securitySection = get('account-security-section');
         if (securitySection) {
-            securitySection.hidden = mechanic;
-            securitySection.style.display = mechanic ? 'none' : '';
+            securitySection.hidden = false;
+            securitySection.style.display = '';
             securitySection.querySelectorAll('input, button').forEach(element => {
-                element.disabled = mechanic;
-                element.required = !mechanic && ['password', 'password_confirmation'].includes(element.name);
+                element.disabled = false;
+                element.required = ['password', 'password_confirmation'].includes(element.name);
             });
         }
 

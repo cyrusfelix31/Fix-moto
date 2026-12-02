@@ -508,7 +508,7 @@
 
                                         <!-- EXPIRATION DATE -->
 
-                                        @if ($type !== 'bir_certificate')
+                                        @if (!in_array($type, ['valid_id', 'bir_certificate'], true))
 
                                             <label class="vf-field">
 

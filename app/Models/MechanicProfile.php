@@ -12,7 +12,11 @@ class MechanicProfile extends Model
     use HasFactory;
 
     public const ACTIVE_SERVICE_STATUSES = [
-        'accepted', 'on_the_way', 'arrived', 'diagnosing', 'repairing',
+        'accepted',
+        'on_the_way',
+        'arrived',
+        'diagnosing',
+        'repairing',
     ];
 
     protected $fillable = [
@@ -51,23 +55,34 @@ class MechanicProfile extends Model
 
     public function activeMembers(): HasMany
     {
-        return $this->members()->where('is_active', true);
+        return $this->members()
+            ->where('is_active', true);
     }
 
     public function availableMembers(): HasMany
     {
         return $this->members()
             ->where('is_active', true)
-            ->whereDoesntHave('serviceRequests', fn ($query) => $query->whereIn('service_status', self::ACTIVE_SERVICE_STATUSES));
+            ->whereDoesntHave(
+                'serviceRequests',
+                fn ($query) => $query->whereIn(
+                    'service_status',
+                    self::ACTIVE_SERVICE_STATUSES
+                )
+            );
     }
 
     public function availableMechanicCount(): int
     {
         $freeMembers = $this->availableMembers()->count();
-        $waitingForAssignment = \App\Models\ServiceRequest::query()
+
+        $waitingForAssignment = ServiceRequest::query()
             ->where('mechanic_id', $this->user_id)
             ->whereNull('mechanic_shop_member_id')
-            ->whereIn('service_status', self::ACTIVE_SERVICE_STATUSES)
+            ->whereIn(
+                'service_status',
+                self::ACTIVE_SERVICE_STATUSES
+            )
             ->count();
 
         return max(0, $freeMembers - $waitingForAssignment);
@@ -76,6 +91,30 @@ class MechanicProfile extends Model
     public function hasAvailableMechanic(): bool
     {
         return $this->availableMechanicCount() > 0;
+    }
+
+    public function availabilityStatus(): string
+    {
+        if (
+            !$this->is_verified ||
+            $this->verification_status !== 'fully_verified'
+        ) {
+            return 'Unverified';
+        }
+
+        if (!$this->activeMembers()->exists()) {
+            return 'Unavailable';
+        }
+
+        if (!$this->is_online) {
+            return 'Offline';
+        }
+
+        if (!$this->hasAvailableMechanic()) {
+            return 'Busy';
+        }
+
+        return 'Available';
     }
 
     public function shopServices(): HasMany
@@ -90,10 +129,7 @@ class MechanicProfile extends Model
 
     public function mechanic(): BelongsTo
     {
-        return $this->belongsTo(
-            User::class,
-            'user_id'
-        );
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function barangay(): BelongsTo
@@ -108,19 +144,19 @@ class MechanicProfile extends Model
             ->keyBy('document_type');
 
         foreach (MechanicDocument::TYPES as $type => $label) {
-
             $document = $documents->get($type);
 
-            if (! $document || $document->status !== 'approved') {
+            if (!$document || $document->status !== 'approved') {
                 return false;
             }
 
             if (
-                in_array($type, [
-                    'business_permit',
-                    'mayors_permit',
-                ], true)
-                && ! $document->expiration_date
+                in_array(
+                    $type,
+                    ['business_permit', 'mayors_permit'],
+                    true
+                )
+                && !$document->expiration_date
             ) {
                 return false;
             }
@@ -135,13 +171,20 @@ class MechanicProfile extends Model
 
     public function verificationProgress(): array
     {
-        $documents = $this->documents()->get()->keyBy('document_type');
+        $documents = $this->documents()
+            ->get()
+            ->keyBy('document_type');
+
         $total = count(MechanicDocument::TYPES);
         $approved = 0;
 
         foreach (MechanicDocument::TYPES as $type => $label) {
             $document = $documents->get($type);
-            if ($document?->status === 'approved' && !$document->isExpired()) {
+
+            if (
+                $document?->status === 'approved' &&
+                !$document->isExpired()
+            ) {
                 $approved++;
             }
         }
@@ -149,19 +192,28 @@ class MechanicProfile extends Model
         return [
             'approved' => $approved,
             'total' => $total,
-            'percentage' => $total ? (int) round($approved / $total * 100) : 0,
+            'percentage' => $total
+                ? (int) round($approved / $total * 100)
+                : 0,
         ];
     }
 
     public function refreshVerificationStatus(): string
     {
-        $documents = $this->documents()->get()->keyBy('document_type');
+        $documents = $this->documents()
+            ->get()
+            ->keyBy('document_type');
+
         $approved = 0;
         $complete = true;
 
         foreach (MechanicDocument::TYPES as $type => $label) {
             $document = $documents->get($type);
-            if ($document?->status === 'approved' && !$document->isExpired()) {
+
+            if (
+                $document?->status === 'approved' &&
+                !$document->isExpired()
+            ) {
                 $approved++;
             } else {
                 $complete = false;
@@ -169,17 +221,24 @@ class MechanicProfile extends Model
         }
 
         $hasRejected = $documents->contains(
-            fn (MechanicDocument $document): bool => $document->status === 'rejected'
+            fn (MechanicDocument $document): bool =>
+                $document->status === 'rejected'
         );
 
         $status = $complete
             ? 'fully_verified'
-            : (($approved > 0 || $hasRejected) ? 'partially_verified' : 'under_review');
+            : (
+                ($approved > 0 || $hasRejected)
+                    ? 'partially_verified'
+                    : 'under_review'
+            );
 
         $this->update([
             'verification_status' => $status,
             'is_verified' => $status === 'fully_verified',
-            'is_online' => $status === 'fully_verified' ? $this->is_online : false,
+            'is_online' => $status === 'fully_verified'
+                ? $this->is_online
+                : false,
         ]);
 
         return $status;
@@ -200,11 +259,8 @@ class MechanicProfile extends Model
         );
 
         $distance = sin($latitudeDifference / 2) ** 2
-
             + cos(deg2rad((float) $this->latitude))
-
             * cos(deg2rad($latitude))
-
             * sin($longitudeDifference / 2) ** 2;
 
         return $earthRadius * 2 * atan2(

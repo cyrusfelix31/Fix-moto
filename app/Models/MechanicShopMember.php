@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use Database\Factories\MechanicShopMemberFactory;
+use App\Services\ShopServiceCatalog;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -46,6 +46,57 @@ class MechanicShopMember extends Model
         return $this->hasMany(
             ServiceRequest::class,
             'mechanic_shop_member_id'
+        );
+    }
+
+    // GET ALL SELECTED SPECIALIZATIONS
+
+    public function specializationList(): array
+    {
+        $value = $this->attributes['specialization']
+            ?? null;
+
+        if (!$value) {
+            return [];
+        }
+
+        $decoded = json_decode($value, true);
+
+        if (is_array($decoded)) {
+            return ShopServiceCatalog::normalize(
+                $decoded
+            );
+        }
+
+        // SUPPORT EXISTING SPECIALIZATION RECORDS
+
+        return ShopServiceCatalog::normalize(
+            array_map(
+                'trim',
+                explode(',', $value)
+            )
+        );
+    }
+
+    // DISPLAY SPECIALIZATIONS AS READABLE TEXT
+
+    public function getSpecializationAttribute(
+        $value
+    ): ?string {
+
+        $services = $this->specializationList();
+
+        if (empty($services)) {
+            return null;
+        }
+
+        return implode(
+            ', ',
+            array_map(
+                fn ($service) =>
+                    ShopServiceCatalog::label($service),
+                $services
+            )
         );
     }
 }

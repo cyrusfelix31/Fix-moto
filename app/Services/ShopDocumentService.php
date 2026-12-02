@@ -57,7 +57,7 @@ class ShopDocumentService
 
             $rules[$type] = $fileRules;
 
-            if ($type === 'bir_certificate') {
+            if (in_array($type, ['valid_id', 'bir_certificate'], true)) {
                 continue;
             }
 
@@ -195,7 +195,7 @@ class ShopDocumentService
                     ),
 
                     'expiration_date' =>
-                        $type === 'bir_certificate'
+                        in_array($type, ['valid_id', 'bir_certificate'], true)
                             ? null
                             : (
                                 $request->input(

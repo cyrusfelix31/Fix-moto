@@ -947,9 +947,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             ).every(Boolean);
 
-            const passwordsValid =
-                role() !== 'rider'
-                || validatePassword();
+            const passwordsValid = validatePassword();
 
             const shopRequiredMissing =
 

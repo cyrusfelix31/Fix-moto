@@ -10,13 +10,16 @@ use App\Models\MechanicShopService;
 use App\Models\MechanicLocation;
 use App\Models\ServiceRequest;
 use App\Notifications\MechanicAvailabilityNotice;
+use App\Services\AutomaticDispatchService;
 use App\Services\BarangayLocator;
+use App\Services\ShopServiceCatalog;
 use App\Services\ShopServiceMatcher;
 use App\Services\GpsDistance;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -30,6 +33,19 @@ class MechanicController extends Controller
         'repairing',
     ];
 
+    // AUTOMATIC DISPATCH RECHECK
+
+    private function recheckDispatch(): void
+    {
+        try {
+            app(AutomaticDispatchService::class)->process();
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
+    }
+
+    // MECHANIC DASHBOARD
+
     public function dashboard(Request $request): View
     {
         $user = $request->user();
@@ -41,21 +57,31 @@ class MechanicController extends Controller
         return view('mechanic.dashboard', [
             'profile' => $profile,
 
-            'offerCount' => DispatchAttempt::where('mechanic_id', $user->id)
+            'offerCount' => DispatchAttempt::query()
+                ->where('mechanic_id', $user->id)
                 ->where('status', 'offered')
                 ->where('expires_at', '>', now())
-                ->whereHas('serviceRequest', fn ($query) => $query->where('dispatch_status', 'offered')
+                ->whereHas('serviceRequest', fn ($query) =>
+                    $query->where('dispatch_status', 'offered')
                 )
                 ->count(),
 
             'activeJobCount' => $user->assignedRequests()
-                ->whereIn('service_status', self::ACTIVE_SERVICE_STATUSES)
+                ->whereIn(
+                    'service_status',
+                    self::ACTIVE_SERVICE_STATUSES
+                )
                 ->count(),
 
-            'teamMemberCount' => $profile->members()->count(),
-            'availableMemberCount' => $profile->availableMechanicCount(),
+            'teamMemberCount' =>
+                $profile->members()->count(),
+
+            'availableMemberCount' =>
+                $profile->availableMechanicCount(),
         ]);
     }
+
+    // SHOP REQUESTS
 
     public function shopRequests(Request $request): View
     {
@@ -65,34 +91,60 @@ class MechanicController extends Controller
             ->withCount('activeMembers')
             ->firstOrFail();
 
+        $incomingOffers = DispatchAttempt::query()
+            ->where('mechanic_id', $user->id)
+            ->where('status', 'offered')
+            ->where('expires_at', '>', now())
+            ->whereHas('serviceRequest', fn ($query) =>
+                $query
+                    ->where('dispatch_status', 'offered')
+                    ->where('service_status', 'pending')
+                    ->where('expires_at', '>', now())
+            )
+            ->with([
+                'serviceRequest.rider',
+                'serviceRequest.vehicle',
+            ])
+            ->latest()
+            ->get();
+
+        $qualifiedMechanicsByOffer = [];
+
+        foreach ($incomingOffers as $offer) {
+
+            $qualifiedMechanicsByOffer[$offer->id] =
+                ShopServiceMatcher::qualifiedMembers(
+                    $profile,
+                    ShopServiceMatcher::requestedServices(
+                        $offer->serviceRequest
+                    )
+                );
+        }
+
         return view('mechanic.shop-requests', [
             'profile' => $profile,
 
-            'incomingOffers' => DispatchAttempt::query()
-                ->where('mechanic_id', $user->id)
-                ->where('status', 'offered')
-                ->where('expires_at', '>', now())
-                ->whereHas('serviceRequest', fn ($query) => $query->where('dispatch_status', 'offered')
-                )
-                ->with([
-                    'serviceRequest.rider',
-                    'serviceRequest.vehicle',
-                ])
-                ->latest()
-                ->get(),
+            'incomingOffers' => $incomingOffers,
+
+            'qualifiedMechanicsByOffer' =>
+                $qualifiedMechanicsByOffer,
+
+            'availableMembers' =>
+                $profile->availableMembers()
+                    ->orderBy('name')
+                    ->get(),
 
             'activeJobs' => $user->assignedRequests()
-                ->whereIn('service_status', self::ACTIVE_SERVICE_STATUSES)
+                ->whereIn(
+                    'service_status',
+                    self::ACTIVE_SERVICE_STATUSES
+                )
                 ->with([
                     'rider',
                     'vehicle',
                     'assignedMechanicMember',
                 ])
                 ->latest()
-                ->get(),
-
-            'availableMembers' => $profile->availableMembers()
-                ->orderBy('name')
                 ->get(),
 
             'completedJobs' => $user->assignedRequests()
@@ -109,6 +161,8 @@ class MechanicController extends Controller
         ]);
     }
 
+    // MECHANIC TEAM
+
     public function team(Request $request): View
     {
         $profile = $request->user()
@@ -121,66 +175,90 @@ class MechanicController extends Controller
 
             'teamMembers' => $profile->members()
                 ->withCount([
-                    'serviceRequests as active_request_count' => fn ($query) => $query->whereIn(
-                        'service_status',
-                        self::ACTIVE_SERVICE_STATUSES
-                    ),
+                    'serviceRequests as active_request_count' =>
+                        fn ($query) => $query->whereIn(
+                            'service_status',
+                            self::ACTIVE_SERVICE_STATUSES
+                        ),
                 ])
                 ->orderBy('name')
                 ->get(),
         ]);
     }
 
+    // SHOP PROFILE
+
     public function shopProfile(
         Request $request,
         BarangayLocator $locator
     ): View {
-        $profile = $request->user()
-            ->mechanicProfile()
-            ->withCount('activeMembers')
-            ->firstOrFail();
-
-        return view('mechanic.shop-profile', [
-            'profile' => $profile,
-            'owner' => $request->user(),
-            'teamMembers' => $profile->members()
-                ->withCount(['serviceRequests as active_request_count' => fn ($query) => $query->whereIn('service_status', self::ACTIVE_SERVICE_STATUSES),
-                ])->orderBy('name')->get(),
-            'shopServices' => $profile->shopServices()->orderBy('name')->get(),
-            'cityBoundary' => $locator->cityFeature(),
-        ]);
+        return app(ShopProfileController::class)
+            ->index($request, $locator);
     }
+
+    // SHOP AVAILABILITY
 
     public function toggleAvailability(
         Request $request
     ): RedirectResponse {
+
         $profile = $request->user()
             ->mechanicProfile()
             ->firstOrFail();
 
-        $updated = DB::transaction(function () use ($profile, $request): ?bool {
-            $lockedProfile = MechanicProfile::query()->whereKey($profile->id)->lockForUpdate()->firstOrFail();
-            abort_if(!$lockedProfile->is_verified || $lockedProfile->verification_status !== 'fully_verified', 403, 'Your account must be verified first.');
+        $updated = DB::transaction(function () use (
+            $profile,
+            $request
+        ): bool {
+
+            $lockedProfile = MechanicProfile::query()
+                ->whereKey($profile->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_if(
+                !$lockedProfile->is_verified ||
+                $lockedProfile->verification_status
+                    !== 'fully_verified',
+                403,
+                'Your account must be verified first.'
+            );
+
             $goingOnline = !$lockedProfile->is_online;
-            if ($goingOnline && !$lockedProfile->hasAvailableMechanic()) {
+
+            if (
+                $goingOnline &&
+                !$lockedProfile->activeMembers()->exists()
+            ) {
                 return false;
             }
-            $lockedProfile->update(['is_online' => $goingOnline]);
+
+            $lockedProfile->update([
+                'is_online' => $goingOnline,
+            ]);
+
             AuditLog::record(
                 $request->user(),
                 'mechanic.availability_updated',
-                details: ['is_online' => $lockedProfile->is_online]
+                details: [
+                    'is_online' => $goingOnline,
+                ]
             );
 
             return true;
-        });
+        }, 3);
 
         if (!$updated) {
+
             $this->notifyNoActiveMechanics($request);
+
             return back()->withErrors([
-                'team' => 'Your shop needs at least one active, available mechanic before it can go online.',
+                'team' =>
+                    'Your shop needs at least one active mechanic before going online.',
             ]);
         }
+
+        $this->recheckDispatch();
 
         return back()->with(
             'success',
@@ -188,69 +266,34 @@ class MechanicController extends Controller
         );
     }
 
+    // ADD MECHANIC
+
     public function storeTeamMember(
         Request $request
     ): RedirectResponse {
-        $profile = $request->user()
-            ->mechanicProfile()
-            ->firstOrFail();
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:32'],
-            'specialization' => ['nullable', 'string', 'max:120'],
-            'years_experience' => ['nullable', 'integer', 'between:0,60'],
-            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-        ]);
-
-        if ($request->hasFile('avatar')) {
-            $data['avatar_path'] = $request->file('avatar')->store('shop-profiles/mechanics', 'public');
-            unset($data['avatar']);
-        }
-
-        $added = DB::transaction(function () use (
-            $data,
-            $profile,
-            $request
-        ): bool {
-            MechanicProfile::whereKey($profile->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if ($profile->members()->count() >= 50) {
-                return false;
-            }
-
-            $member = $profile->members()->create($data);
-
-            AuditLog::record(
-                $request->user(),
-                'mechanic_shop.member_added',
-                details: [
-                    'mechanic_shop_member_id' => $member->id,
-                    'name' => $member->name,
-                ]
-            );
-
-            return true;
-        });
-
-        if (! $added) {
-            return back()->withErrors([
-                'team' => 'A shop can register up to 50 mechanics.',
-            ]);
-        }
-
-        return back()->with(
-            'success',
-            'Mechanic added to your shop.'
-        );
+        return app(ShopProfileController::class)
+            ->storeMember($request);
     }
+
+    // EDIT MECHANIC
+
+    public function updateTeamMember(
+        Request $request,
+        MechanicShopMember $member
+    ): RedirectResponse {
+
+        return app(ShopProfileController::class)
+            ->updateMember($request, $member);
+    }
+
+    // UPDATE SHOP PROFILE
 
     public function updateShopProfile(
         Request $request,
         BarangayLocator $locator
     ): RedirectResponse {
+
         $profile = $request->user()
             ->mechanicProfile()
             ->firstOrFail();
@@ -261,234 +304,536 @@ class MechanicController extends Controller
             'service_address' => ['required', 'string', 'max:1000'],
             'latitude' => ['required', 'numeric', 'between:-90,90'],
             'longitude' => ['required', 'numeric', 'between:-180,180'],
-            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'logo' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:5120',
+            ],
         ]);
 
-        if ($request->hasFile('logo')) {
-            $data['logo_path'] = $request->file('logo')->store('shop-profiles/logos', 'public');
-            unset($data['logo']);
-        }
-
-        $locationMatch = $locator->locate(
+        $match = $locator->locate(
             (float) $data['latitude'],
             (float) $data['longitude']
         );
 
-        if (! $locationMatch['within_city'] || $locationMatch['status'] !== 'matched') {
+        if (
+            !$match['within_city'] ||
+            $match['status'] !== 'matched'
+        ) {
+
             throw ValidationException::withMessages([
-                'latitude' => 'Choose a precise shop location inside a known Calapan City barangay.',
+                'latitude' =>
+                    'Choose a valid shop location within Calapan City.',
             ]);
         }
 
+        if ($request->hasFile('logo')) {
+            $data['logo_path'] = $request
+                ->file('logo')
+                ->store('shop-profiles/logos', 'public');
+        }
+
+        unset($data['logo']);
+
         DB::transaction(function () use (
-            $data,
             $profile,
             $request,
-            $locationMatch
+            $data,
+            $match
         ): void {
-            $profile->update([
+
+            $lockedProfile = MechanicProfile::query()
+                ->whereKey($profile->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedProfile->update([
                 ...$data,
-                'barangay' => $locationMatch['barangay_name'],
-                'barangay_id' => $locationMatch['barangay_id'],
-                'barangay_match_status' => $locationMatch['status'],
+                'barangay' => $match['barangay_name'],
+                'barangay_id' => $match['barangay_id'],
+                'barangay_match_status' => $match['status'],
             ]);
 
             AuditLog::record(
                 $request->user(),
-                'mechanic_shop.profile_updated',
-                details: [
-                    'latitude' => $profile->latitude,
-                    'longitude' => $profile->longitude,
-                ]
+                'mechanic_shop.profile_updated'
             );
         });
 
+        $this->recheckDispatch();
+
         return back()->with(
             'success',
-            'Shop profile and dispatch location updated.'
+            'Shop profile updated.'
         );
     }
 
-    public function updateOwnerProfile(Request $request): RedirectResponse
-    {
+    // UPDATE OWNER PROFILE
+
+    public function updateOwnerProfile(
+        Request $request
+    ): RedirectResponse {
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:32'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email,'.$request->user()->id],
+            'email' => [
+                'required',
+                'email',
+                'max:255',
+                'unique:users,email,'.$request->user()->id,
+            ],
         ]);
 
-        $request->user()->update($data);
+        $owner = $request->user();
 
-        return back()->with('success', 'Owner information updated.');
+        if ($owner->email !== $data['email']) {
+            $owner->email_verified_at = null;
+        }
+
+        $owner->fill($data);
+        $owner->save();
+
+        return back()->with(
+            'success',
+            'Owner information updated.'
+        );
     }
 
-    public function updateProfilePhoto(Request $request): RedirectResponse
-    {
-        $data = $request->validate([
-            'owner_photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'shop_logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+    // UPDATE PROFILE PHOTO
+
+    public function updateProfilePhoto(
+        Request $request
+    ): RedirectResponse {
+
+        $request->validate([
+            'owner_photo' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:5120',
+            ],
+
+            'shop_logo' => [
+                'nullable',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:5120',
+            ],
         ]);
 
         if ($request->hasFile('owner_photo')) {
+
             $owner = $request->user();
             $oldPath = $owner->avatar_path;
-            $path = $request->file('owner_photo')->store('shop-profiles/owners', 'public');
+
+            $path = $request->file('owner_photo')
+                ->store('shop-profiles/owners', 'public');
+
             if (!$path) {
-                return back()->withErrors(['owner_photo' => 'The profile photo could not be saved.']);
+                return back()->withErrors([
+                    'owner_photo' => 'Unable to save photo.',
+                ]);
             }
-            $owner->update(['avatar_path' => $path]);
-            if ($oldPath && str_starts_with($oldPath, 'shop-profiles/owners/')) {
-                \Illuminate\Support\Facades\Storage::disk('public')->delete($oldPath);
+
+            $owner->update([
+                'avatar_path' => $path,
+            ]);
+
+            if (
+                $oldPath &&
+                str_starts_with(
+                    $oldPath,
+                    'shop-profiles/owners/'
+                )
+            ) {
+                Storage::disk('public')->delete($oldPath);
             }
         }
 
         if ($request->hasFile('shop_logo')) {
-            $request->user()->mechanicProfile()->firstOrFail()->update([
-                'logo_path' => $request->file('shop_logo')->store('shop-profiles/logos', 'public'),
-            ]);
-        }
 
-        return back()->with('success', 'Profile photo updated.');
-    }
+            $path = $request->file('shop_logo')
+                ->store('shop-profiles/logos', 'public');
 
-    public function updateTeamMember(Request $request, MechanicShopMember $member): RedirectResponse
-    {
-        $profile = $request->user()->mechanicProfile()->firstOrFail();
-        abort_if($member->mechanic_profile_id !== $profile->id, 404);
-
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:32'],
-            'specialization' => ['nullable', 'string', 'max:120'],
-            'years_experience' => ['nullable', 'integer', 'between:0,60'],
-            'is_active' => ['required', 'boolean'],
-            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-        ]);
-
-        if ($request->hasFile('avatar')) {
-            $data['avatar_path'] = $request->file('avatar')->store('shop-profiles/mechanics', 'public');
-        }
-        unset($data['avatar']);
-
-        $updated = DB::transaction(function () use ($profile, $member, $data): bool {
-            MechanicProfile::query()->whereKey($profile->id)->lockForUpdate()->firstOrFail();
-            $member = $profile->members()->whereKey($member->id)->lockForUpdate()->firstOrFail();
-            if (! (bool) $data['is_active'] && $member->serviceRequests()->whereIn('service_status', self::ACTIVE_SERVICE_STATUSES)->exists()) {
-                return false;
-            }
-            $member->update($data);
-            if (!$profile->hasAvailableMechanic()) {
-                $profile->update(['is_online' => false]);
+            if (!$path) {
+                return back()->withErrors([
+                    'shop_logo' => 'Unable to save logo.',
+                ]);
             }
 
-            return true;
-        });
-
-        if (! $updated) {
-            return back()->withErrors(['team' => 'This mechanic has an active request and cannot be made unavailable.']);
+            $request->user()
+                ->mechanicProfile()
+                ->firstOrFail()
+                ->update([
+                    'logo_path' => $path,
+                ]);
         }
 
-        if (!$profile->hasAvailableMechanic()) {
-            $this->notifyNoActiveMechanics($request);
-        }
-
-        return back()->with('success', 'Mechanic information updated.');
+        return back()->with(
+            'success',
+            'Profile photo updated.'
+        );
     }
 
-    public function removeTeamMember(Request $request, MechanicShopMember $member): RedirectResponse
-    {
-        $profile = $request->user()->mechanicProfile()->firstOrFail();
-        abort_if($member->mechanic_profile_id !== $profile->id, 404);
+    // REMOVE MECHANIC
 
-        $removed = DB::transaction(function () use ($member, $profile): bool {
-            MechanicProfile::query()->whereKey($profile->id)->lockForUpdate()->firstOrFail();
-            $member = $profile->members()->whereKey($member->id)->lockForUpdate()->firstOrFail();
+    public function removeTeamMember(
+        Request $request,
+        MechanicShopMember $member
+    ): RedirectResponse {
 
-            if ($member->serviceRequests()->whereIn('service_status', self::ACTIVE_SERVICE_STATUSES)->exists()) {
+        $profile = $request->user()
+            ->mechanicProfile()
+            ->firstOrFail();
+
+        abort_unless(
+            (int) $member->mechanic_profile_id
+                === (int) $profile->id,
+            404
+        );
+
+        $removed = DB::transaction(function () use (
+            $profile,
+            $member
+        ): bool {
+
+            $lockedProfile = MechanicProfile::query()
+                ->whereKey($profile->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $member = $lockedProfile->members()
+                ->whereKey($member->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (
+                $member->serviceRequests()
+                    ->whereIn(
+                        'service_status',
+                        self::ACTIVE_SERVICE_STATUSES
+                    )
+                    ->exists()
+            ) {
                 return false;
             }
 
             $member->delete();
 
-            if (!$profile->hasAvailableMechanic()) {
-                $profile->update(['is_online' => false]);
+            if (!$lockedProfile->activeMembers()->exists()) {
+                $lockedProfile->update([
+                    'is_online' => false,
+                ]);
             }
 
             return true;
         });
 
-        if (! $removed) {
-            return back()->withErrors(['team' => 'A mechanic assigned to an active request cannot be removed.']);
+        if (!$removed) {
+            return back()->withErrors([
+                'team' =>
+                    'A mechanic with an active request cannot be removed.',
+            ]);
         }
 
-        if (!$profile->hasAvailableMechanic()) {
-            $this->notifyNoActiveMechanics($request);
+        $this->recheckDispatch();
+
+        return back()->with(
+            'success',
+            'Mechanic removed.'
+        );
+    }
+
+    // ADD SHOP SERVICE
+
+    public function storeShopService(
+        Request $request
+    ): RedirectResponse {
+
+        $profile = $request->user()
+            ->mechanicProfile()
+            ->firstOrFail();
+
+        $data = $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:100',
+                'unique:mechanic_shop_services,name,NULL,id,mechanic_profile_id,'.$profile->id,
+            ],
+        ]);
+
+        DB::transaction(function () use (
+            $profile,
+            $data
+        ): void {
+
+            $lockedProfile = MechanicProfile::query()
+                ->whereKey($profile->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedProfile->shopServices()->create([
+                'name' => $data['name'],
+                'is_enabled' => true,
+            ]);
+
+            $this->syncShopServices(
+                $lockedProfile,
+                null,
+                $data['name']
+            );
+        });
+
+        $this->recheckDispatch();
+
+        return back()->with(
+            'success',
+            'Service added to your shop.'
+        );
+    }
+
+    // EDIT SHOP SERVICE
+
+    public function updateShopService(
+        Request $request,
+        MechanicShopService $service
+    ): RedirectResponse {
+
+        $profile = $request->user()
+            ->mechanicProfile()
+            ->firstOrFail();
+
+        abort_unless(
+            (int) $service->mechanic_profile_id
+                === (int) $profile->id,
+            404
+        );
+
+        $data = $request->validate([
+            'name' => [
+                'required',
+                'string',
+                'max:100',
+                'unique:mechanic_shop_services,name,'.$service->id.',id,mechanic_profile_id,'.$profile->id,
+            ],
+        ]);
+
+        DB::transaction(function () use (
+            $profile,
+            $service,
+            $data
+        ): void {
+
+            $lockedProfile = MechanicProfile::query()
+                ->whereKey($profile->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $service = $lockedProfile->shopServices()
+                ->whereKey($service->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $oldName = $service->name;
+
+            $service->update($data);
+
+            $this->syncShopServices(
+                $lockedProfile,
+                $oldName,
+                $service->is_enabled ? $service->name : null
+            );
+        });
+
+        $this->recheckDispatch();
+
+        return back()->with(
+            'success',
+            'Service updated.'
+        );
+    }
+
+    // ENABLE OR DISABLE SHOP SERVICE
+
+    public function toggleShopService(
+        Request $request,
+        MechanicShopService $service
+    ): RedirectResponse {
+
+        $profile = $request->user()
+            ->mechanicProfile()
+            ->firstOrFail();
+
+        abort_unless(
+            (int) $service->mechanic_profile_id
+                === (int) $profile->id,
+            404
+        );
+
+        DB::transaction(function () use (
+            $profile,
+            $service
+        ): void {
+
+            $lockedProfile = MechanicProfile::query()
+                ->whereKey($profile->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $service = $lockedProfile->shopServices()
+                ->whereKey($service->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $service->update([
+                'is_enabled' => !$service->is_enabled,
+            ]);
+
+            $this->syncShopServices(
+                $lockedProfile,
+                $service->name,
+                $service->is_enabled ? $service->name : null
+            );
+        });
+
+        $this->recheckDispatch();
+
+        return back()->with(
+            'success',
+            'Service availability updated.'
+        );
+    }
+
+    // REMOVE SHOP SERVICE
+
+    public function removeShopService(
+        Request $request,
+        MechanicShopService $service
+    ): RedirectResponse {
+
+        $profile = $request->user()
+            ->mechanicProfile()
+            ->firstOrFail();
+
+        abort_unless(
+            (int) $service->mechanic_profile_id
+                === (int) $profile->id,
+            404
+        );
+
+        DB::transaction(function () use (
+            $profile,
+            $service
+        ): void {
+
+            $lockedProfile = MechanicProfile::query()
+                ->whereKey($profile->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $service = $lockedProfile->shopServices()
+                ->whereKey($service->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $oldName = $service->name;
+
+            $service->delete();
+
+            $this->syncShopServices(
+                $lockedProfile,
+                $oldName,
+                null
+            );
+        });
+
+        $this->recheckDispatch();
+
+        return back()->with(
+            'success',
+            'Service removed.'
+        );
+    }
+
+    // SYNCHRONIZE SHOP SERVICES
+
+    private function syncShopServices(
+        MechanicProfile $profile,
+        ?string $oldName,
+        ?string $newName
+    ): void {
+
+        $services = ShopServiceCatalog::normalize(
+            $profile->services ?? []
+        );
+
+        if ($oldName !== null) {
+
+            $normalized = ShopServiceCatalog::normalize([
+                $oldName,
+            ]);
+
+            $oldKey = mb_strtolower(
+                $normalized[0] ?? $oldName
+            );
+
+            $services = array_values(array_filter(
+                $services,
+                fn ($service) =>
+                    mb_strtolower($service) !== $oldKey
+            ));
         }
 
-        return back()->with('success', 'Mechanic removed from your shop.');
-    }
+        if ($newName !== null) {
+            $services[] = $newName;
+        }
 
-    public function storeShopService(Request $request): RedirectResponse
-    {
-        $profile = $request->user()->mechanicProfile()->firstOrFail();
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:120', 'distinct', 'unique:mechanic_shop_services,name,NULL,id,mechanic_profile_id,'.$profile->id],
+        $services = ShopServiceCatalog::normalize($services);
+
+        if (count($services) > 50) {
+            throw ValidationException::withMessages([
+                'name' => 'Maximum of 50 services allowed.',
+            ]);
+        }
+
+        $profile->update([
+            'services' => $services,
         ]);
-        $profile->shopServices()->create($data);
-
-        return back()->with('success', 'Service added to your shop.');
     }
 
-    public function updateShopService(Request $request, MechanicShopService $service): RedirectResponse
-    {
-        $profile = $request->user()->mechanicProfile()->firstOrFail();
-        abort_if($service->mechanic_profile_id !== $profile->id, 404);
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:120', 'unique:mechanic_shop_services,name,'.$service->id.',id,mechanic_profile_id,'.$profile->id],
-        ]);
-        $service->update($data);
-
-        return back()->with('success', 'Service name updated.');
-    }
-
-    public function toggleShopService(Request $request, MechanicShopService $service): RedirectResponse
-    {
-        $profile = $request->user()->mechanicProfile()->firstOrFail();
-        abort_if($service->mechanic_profile_id !== $profile->id, 404);
-        $service->update(['is_enabled' => ! $service->is_enabled]);
-
-        return back()->with('success', 'Service availability updated.');
-    }
-
-    public function removeShopService(Request $request, MechanicShopService $service): RedirectResponse
-    {
-        $profile = $request->user()->mechanicProfile()->firstOrFail();
-        abort_if($service->mechanic_profile_id !== $profile->id, 404);
-        $service->delete();
-
-        return back()->with('success', 'Service removed from your shop.');
-    }
+    // ACTIVATE OR DEACTIVATE MECHANIC
 
     public function toggleTeamMember(
         Request $request,
         MechanicShopMember $member
     ): RedirectResponse {
+
         $profile = $request->user()
             ->mechanicProfile()
             ->firstOrFail();
 
-        abort_if(
-            $member->mechanic_profile_id !== $profile->id,
+        abort_unless(
+            (int) $member->mechanic_profile_id
+                === (int) $profile->id,
             404
         );
 
         $updated = DB::transaction(function () use (
-            $member,
             $profile,
+            $member,
             $request
         ): bool {
-            MechanicProfile::query()->whereKey($profile->id)->lockForUpdate()->firstOrFail();
-            $member = MechanicShopMember::whereKey($member->id)
+
+            $lockedProfile = MechanicProfile::query()
+                ->whereKey($profile->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $member = $lockedProfile->members()
+                ->whereKey($member->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
@@ -505,11 +850,13 @@ class MechanicController extends Controller
             }
 
             $member->update([
-                'is_active' => ! $member->is_active,
+                'is_active' => !$member->is_active,
             ]);
 
-            if (!$profile->hasAvailableMechanic()) {
-                $profile->update(['is_online' => false]);
+            if (!$lockedProfile->activeMembers()->exists()) {
+                $lockedProfile->update([
+                    'is_online' => false,
+                ]);
             }
 
             AuditLog::record(
@@ -522,82 +869,163 @@ class MechanicController extends Controller
             );
 
             return true;
-        });
+        }, 3);
 
-        if (! $updated) {
+        if (!$updated) {
             return back()->withErrors([
-                'team' => 'A mechanic with an active request cannot be deactivated.',
+                'team' =>
+                    'A mechanic with an active request cannot be deactivated.',
             ]);
         }
 
-        if (!$profile->hasAvailableMechanic()) {
-            $this->notifyNoActiveMechanics($request);
-        }
+        // RECHECK WAITING RIDER REQUESTS
+
+        $this->recheckDispatch();
 
         return back()->with(
             'success',
-            'Mechanic roster updated.'
+            'Mechanic availability updated.'
         );
     }
+
+    // ACCEPT OFFER AND MANUALLY DEPLOY SELECTED MECHANIC
 
     public function acceptOffer(
         Request $request,
         DispatchAttempt $attempt
     ): RedirectResponse {
-        abort_if(
-            $attempt->mechanic_id !== $request->user()->id,
+
+        abort_unless(
+            (int) $attempt->mechanic_id
+                === (int) $request->user()->id,
             403
         );
+
+        $data = $request->validate([
+            'mechanic_shop_member_id' => [
+                'required',
+                'integer',
+                'exists:mechanic_shop_members,id',
+            ],
+        ], [
+            'mechanic_shop_member_id.required' =>
+                'Please select a qualified mechanic.',
+        ]);
 
         $profile = $request->user()
             ->mechanicProfile()
             ->firstOrFail();
 
         $result = DB::transaction(function () use (
-            $attempt,
             $request,
-            $profile
-        ): string {
+            $attempt,
+            $profile,
+            $data
+        ): array {
+
             $lockedProfile = MechanicProfile::query()
                 ->whereKey($profile->id)
                 ->lockForUpdate()
                 ->firstOrFail();
-            if (!$lockedProfile->is_verified || $lockedProfile->verification_status !== 'fully_verified' || !$lockedProfile->is_online) {
-                return 'unavailable';
-            }
-            if (!$lockedProfile->hasAvailableMechanic()) {
-                return 'unavailable';
+
+            if (
+                !$lockedProfile->is_verified ||
+                !$lockedProfile->is_online ||
+                $lockedProfile->verification_status
+                    !== 'fully_verified'
+            ) {
+                return [
+                    'status' => 'error',
+                    'message' =>
+                        'Your shop must be online and fully verified.',
+                ];
             }
 
-            $attempt = DispatchAttempt::whereKey($attempt->id)
+            $serviceRequest = ServiceRequest::query()
+                ->whereKey($attempt->service_request_id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            abort_if(
-                $attempt->mechanic_id !== $request->user()->id,
+            $attempt = DispatchAttempt::query()
+                ->whereKey($attempt->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                (int) $attempt->mechanic_id
+                    === (int) $request->user()->id,
                 403
             );
 
             if (
                 $attempt->status !== 'offered' ||
-                $attempt->expires_at->lte(now())
+                $serviceRequest->dispatch_status !== 'offered' ||
+                $serviceRequest->service_status !== 'pending' ||
+                $serviceRequest->mechanic_id ||
+                $serviceRequest->mechanic_shop_member_id
             ) {
-                if ($attempt->status === 'offered') {
-                    $attempt->update(['status' => 'expired']);
-                }
-
-                return 'expired';
+                return [
+                    'status' => 'error',
+                    'message' => 'This offer is no longer available.',
+                ];
             }
 
-            $serviceRequest = ServiceRequest::whereKey(
-                $attempt->service_request_id
-            )->lockForUpdate()->firstOrFail();
+            if (
+                $attempt->expires_at->lte(now()) ||
+                !$serviceRequest->expires_at ||
+                $serviceRequest->expires_at->lte(now())
+            ) {
 
-            abort_if(
-                $serviceRequest->dispatch_status !== 'offered',
-                409,
-                'This request is no longer available.'
+                $attempt->update([
+                    'status' => 'expired',
+                ]);
+
+                return [
+                    'status' => 'redispatch',
+                    'message' => 'This offer has expired.',
+                ];
+            }
+
+            $requestedServices =
+                ShopServiceMatcher::requestedServices(
+                    $serviceRequest
+                );
+
+            $qualifiedMembers =
+                ShopServiceMatcher::qualifiedMembers(
+                    $lockedProfile,
+                    $requestedServices,
+                    true
+                );
+
+            if ($qualifiedMembers->isEmpty()) {
+
+                $attempt->update([
+                    'status' => 'cancelled',
+                ]);
+
+                return [
+                    'status' => 'redispatch',
+                    'message' =>
+                        'No qualified mechanic is available.',
+                ];
+            }
+
+            // USE ONLY THE MECHANIC SELECTED BY THE SHOP
+
+            $member = $qualifiedMembers->first(
+                fn ($member) =>
+                    (int) $member->id ===
+                    (int) $data['mechanic_shop_member_id']
             );
+
+            if (!$member) {
+                return [
+                    'status' => 'error',
+                    'message' =>
+                        'The selected mechanic is busy, inactive, or does not match the requested specializations.',
+                ];
+            }
 
             $attempt->update([
                 'status' => 'accepted',
@@ -607,64 +1035,90 @@ class MechanicController extends Controller
             $serviceRequest->dispatchAttempts()
                 ->where('status', 'offered')
                 ->where('id', '!=', $attempt->id)
-                ->update(['status' => 'cancelled']);
+                ->update([
+                    'status' => 'cancelled',
+                ]);
 
             $serviceRequest->update([
                 'mechanic_id' => $request->user()->id,
+                'mechanic_shop_member_id' => $member->id,
                 'dispatch_status' => 'assigned',
-                'service_status' => 'accepted',
+                'service_status' => 'on_the_way',
             ]);
 
             $serviceRequest->statusHistory()->create([
                 'status' => 'accepted',
+                'note' => 'The mechanic shop accepted the request.',
                 'changed_by' => $request->user()->id,
             ]);
 
-            if (!$lockedProfile->hasAvailableMechanic()) {
-                $lockedProfile->update(['is_online' => false]);
-            }
+            $serviceRequest->statusHistory()->create([
+                'status' => 'on_the_way',
+                'note' =>
+                    $member->name.' was selected and deployed by the shop owner.',
+                'changed_by' => $request->user()->id,
+            ]);
+
+            AuditLog::record(
+                $request->user(),
+                'mechanic_shop.request_assigned',
+                details: [
+                    'service_request_reference' =>
+                        $serviceRequest->reference,
+
+                    'mechanic_shop_member_id' => $member->id,
+                    'mechanic_name' => $member->name,
+                    'requested_services' => $requestedServices,
+                    'assignment_type' => 'manual',
+                ]
+            );
 
             AuditLog::record(
                 $request->user(),
                 'mechanic.offer_accepted',
                 details: [
-                    'service_request_reference' => $serviceRequest->reference,
+                    'service_request_reference' =>
+                        $serviceRequest->reference,
                 ]
             );
 
-            return 'accepted';
-        });
+            return [
+                'status' => 'accepted',
+                'message' =>
+                    $member->name.' has been assigned and is on the way.',
+            ];
+        }, 3);
 
-        if ($result === 'unavailable') {
-            if (!$profile->hasAvailableMechanic()) {
-                $this->notifyNoActiveMechanics($request);
-                return back()->withErrors(['offer' => 'No mechanics are currently available. Add or activate a mechanic before accepting requests.']);
-            }
-            return back()->withErrors(['offer' => 'Your shop must be online and verified before accepting requests.']);
+        if ($result['status'] === 'redispatch') {
+            $this->offerNextMechanic(
+                $attempt->service_request_id
+            );
         }
 
-        if ($result !== 'accepted') {
+        if ($result['status'] !== 'accepted') {
             return back()->withErrors([
-                'offer' => 'This dispatch offer has expired.',
+                'offer' => $result['message'],
             ]);
         }
 
-        if (!$profile->hasAvailableMechanic()) {
-            $this->notifyNoActiveMechanics($request);
-        }
+        $this->recheckDispatch();
 
         return back()->with(
             'success',
-            'Request accepted.'
+            $result['message']
         );
     }
+
+    // DECLINE OFFER
 
     public function declineOffer(
         Request $request,
         DispatchAttempt $attempt
     ): RedirectResponse {
-        abort_if(
-            $attempt->mechanic_id !== $request->user()->id,
+
+        abort_unless(
+            (int) $attempt->mechanic_id
+                === (int) $request->user()->id,
             403
         );
 
@@ -672,31 +1126,36 @@ class MechanicController extends Controller
             $attempt,
             $request
         ): bool {
-            $attempt = DispatchAttempt::whereKey($attempt->id)
+
+            $serviceRequest = ServiceRequest::query()
+                ->whereKey($attempt->service_request_id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            abort_if(
-                $attempt->mechanic_id !== $request->user()->id,
+            $attempt = DispatchAttempt::query()
+                ->whereKey($attempt->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                (int) $attempt->mechanic_id
+                    === (int) $request->user()->id,
                 403
             );
 
             if (
                 $attempt->status !== 'offered' ||
-                $attempt->expires_at->lte(now())
+                $serviceRequest->dispatch_status !== 'offered'
             ) {
-                if ($attempt->status === 'offered') {
-                    $attempt->update(['status' => 'expired']);
-                }
-
                 return false;
             }
 
-            $serviceRequest = ServiceRequest::whereKey(
-                $attempt->service_request_id
-            )->lockForUpdate()->firstOrFail();
+            if ($attempt->expires_at->lte(now())) {
 
-            if ($serviceRequest->dispatch_status !== 'offered') {
+                $attempt->update([
+                    'status' => 'expired',
+                ]);
+
                 return false;
             }
 
@@ -705,24 +1164,25 @@ class MechanicController extends Controller
                 'responded_at' => now(),
             ]);
 
-            $this->offerNextMechanic(
-                $attempt->service_request_id
-            );
-
             AuditLog::record(
                 $request->user(),
                 'mechanic.offer_declined',
                 details: [
-                    'service_request_id' => $attempt->service_request_id,
+                    'service_request_id' =>
+                        $serviceRequest->id,
                 ]
             );
 
             return true;
-        });
+        }, 3);
 
-        if (! $declined) {
+        $this->offerNextMechanic(
+            $attempt->service_request_id
+        );
+
+        if (!$declined) {
             return back()->withErrors([
-                'offer' => 'This dispatch offer is no longer available.',
+                'offer' => 'This offer is no longer available.',
             ]);
         }
 
@@ -732,15 +1192,17 @@ class MechanicController extends Controller
         );
     }
 
+    // MANUAL ASSIGNMENT FOR OLDER ACCEPTED REQUESTS
+
     public function assignMechanic(
         Request $request,
         ServiceRequest $serviceRequest
     ): RedirectResponse {
-        $shopUser = $request->user();
 
-        abort_if(
-            $serviceRequest->mechanic_id !== $shopUser->id,
-            404
+        abort_unless(
+            (int) $serviceRequest->mechanic_id
+                === (int) $request->user()->id,
+            403
         );
 
         $data = $request->validate([
@@ -751,27 +1213,47 @@ class MechanicController extends Controller
             ],
         ]);
 
-        $profile = $shopUser->mechanicProfile()
+        $profile = $request->user()
+            ->mechanicProfile()
             ->firstOrFail();
 
-        $assignedMemberName = DB::transaction(function () use (
-            $data,
-            $profile,
+        $memberName = DB::transaction(function () use (
             $request,
+            $profile,
             $serviceRequest,
-            $shopUser
+            $data
         ): string {
-            $lockedProfile = MechanicProfile::query()->whereKey($profile->id)->lockForUpdate()->firstOrFail();
-            $serviceRequest = ServiceRequest::whereKey(
-                $serviceRequest->id
-            )->lockForUpdate()->firstOrFail();
+
+            $profile = MechanicProfile::query()
+                ->whereKey($profile->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $serviceRequest = ServiceRequest::query()
+                ->whereKey($serviceRequest->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                (int) $serviceRequest->mechanic_id
+                    === (int) $request->user()->id,
+                403
+            );
 
             abort_if(
-                $serviceRequest->mechanic_id !== $shopUser->id ||
                 $serviceRequest->dispatch_status !== 'assigned' ||
-                $serviceRequest->service_status !== 'accepted',
+                $serviceRequest->service_status !== 'accepted' ||
+                $serviceRequest->mechanic_shop_member_id,
                 409,
-                'Assign a mechanic before marking On the Way.'
+                'This request cannot be reassigned.'
+            );
+
+            abort_unless(
+                $profile->is_verified &&
+                $profile->is_online &&
+                $profile->verification_status === 'fully_verified',
+                422,
+                'Your shop must be verified and online.'
             );
 
             $member = $profile->activeMembers()
@@ -779,16 +1261,31 @@ class MechanicController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $busy = $member->serviceRequests()
-                ->whereIn(
-                    'service_status',
-                    self::ACTIVE_SERVICE_STATUSES
-                )
-                ->where('service_requests.id', '!=', $serviceRequest->id)
-                ->exists();
+            $requestedServices =
+                ShopServiceMatcher::requestedServices(
+                    $serviceRequest
+                );
+
+            abort_unless(
+                ShopServiceMatcher::memberIsQualified(
+                    $member,
+                    $requestedServices
+                ) &&
+                ShopServiceCatalog::supports(
+                    $profile->services ?? [],
+                    $requestedServices
+                ),
+                422,
+                'This mechanic does not match the required specializations.'
+            );
 
             abort_if(
-                $busy,
+                $member->serviceRequests()
+                    ->whereIn(
+                        'service_status',
+                        self::ACTIVE_SERVICE_STATUSES
+                    )
+                    ->exists(),
                 422,
                 'This mechanic already has an active request.'
             );
@@ -801,111 +1298,153 @@ class MechanicController extends Controller
                 $request->user(),
                 'mechanic_shop.request_assigned',
                 details: [
-                    'service_request_reference' => $serviceRequest->reference,
+                    'service_request_reference' =>
+                        $serviceRequest->reference,
                     'mechanic_shop_member_id' => $member->id,
-                    'mechanic_name' => $member->name,
                 ]
             );
 
             return $member->name;
-        });
-
-        if (!$profile->hasAvailableMechanic()) {
-            $profile->update(['is_online' => false]);
-            $this->notifyNoActiveMechanics($request);
-        }
+        }, 3);
 
         return back()->with(
             'success',
-            'Request assigned to '.$assignedMemberName.'.'
+            'Request assigned to '.$memberName.'.'
         );
     }
 
-    // The mechanic marks On the Way and confirms arrival with fresh GPS.
+    // SERVICE STATUS AND GPS ARRIVAL VERIFICATION
+
     public function updateStatus(
         Request $request,
         ServiceRequest $serviceRequest
     ): RedirectResponse {
-        abort_if(
-            $serviceRequest->mechanic_id !== $request->user()->id,
+
+        abort_unless(
+            (int) $serviceRequest->mechanic_id
+                === (int) $request->user()->id,
             403
         );
 
         $data = $request->validate([
-            'status' => ['required', 'in:on_the_way,arrived'],
-            'note' => ['nullable', 'string', 'max:1000'],
-            'gps_latitude' => ['required_if:status,arrived', 'numeric', 'between:-90,90'],
-            'gps_longitude' => ['required_if:status,arrived', 'numeric', 'between:-180,180'],
-            'gps_accuracy' => ['required_if:status,arrived', 'numeric', 'min:0', 'max:10000'],
-            'gps_captured_at' => ['required_if:status,arrived', 'integer', 'min:1'],
+            'status' => [
+                'required',
+                'in:on_the_way,arrived',
+            ],
+            'note' => [
+                'nullable',
+                'string',
+                'max:1000',
+            ],
+            'gps_latitude' => [
+                'required_if:status,arrived',
+                'numeric',
+                'between:-90,90',
+            ],
+            'gps_longitude' => [
+                'required_if:status,arrived',
+                'numeric',
+                'between:-180,180',
+            ],
+            'gps_accuracy' => [
+                'required_if:status,arrived',
+                'numeric',
+                'min:0',
+                'max:10000',
+            ],
+            'gps_captured_at' => [
+                'required_if:status,arrived',
+                'integer',
+                'min:1',
+            ],
         ]);
 
         DB::transaction(function () use (
             $serviceRequest,
-            $data,
-            $request
+            $request,
+            $data
         ): void {
-            $serviceRequest = ServiceRequest::whereKey(
-                $serviceRequest->id
-            )->lockForUpdate()->firstOrFail();
 
-            abort_if(
-                $serviceRequest->mechanic_id !== $request->user()->id,
+            $serviceRequest = ServiceRequest::query()
+                ->whereKey($serviceRequest->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            abort_unless(
+                (int) $serviceRequest->mechanic_id
+                    === (int) $request->user()->id,
                 403
             );
 
             abort_if(
-                $serviceRequest->dispatch_status !== 'assigned',
+                $serviceRequest->dispatch_status !== 'assigned' ||
+                !$serviceRequest->mechanic_shop_member_id,
                 409,
-                'This request is not assigned.'
-            );
-
-            abort_if(
-                ! $serviceRequest->mechanic_shop_member_id,
-                422,
                 'Assign a mechanic first.'
             );
 
             if ($data['status'] === 'on_the_way') {
+
                 abort_if(
                     $serviceRequest->service_status !== 'accepted',
                     422,
-                    'The mechanic can only mark On the Way after accepting the request.'
+                    'Invalid status transition.'
                 );
+
             } else {
+
                 abort_if(
                     $serviceRequest->service_status !== 'on_the_way',
                     422,
-                    'Confirm arrival only after marking On the Way.'
+                    'The mechanic must be on the way first.'
                 );
 
-                $capturedAt = CarbonImmutable::createFromTimestampMs((int) $data['gps_captured_at']);
-                $ageMilliseconds = now()->getTimestampMs() - $capturedAt->getTimestampMs();
-                $maxAge = max(10, (int) config('fixmoto.gps_max_age_seconds', 120)) * 1000;
+                $capturedAt =
+                    CarbonImmutable::createFromTimestampMs(
+                        (int) $data['gps_captured_at']
+                    );
+
+                $age = now()->getTimestampMs()
+                    - $capturedAt->getTimestampMs();
+
+                $maxAge = max(
+                    10,
+                    (int) config(
+                        'fixmoto.gps_max_age_seconds',
+                        120
+                    )
+                ) * 1000;
+
                 abort_if(
-                    $ageMilliseconds < -10_000 || $ageMilliseconds > $maxAge,
+                    $age < -10000 || $age > $maxAge,
                     422,
-                    'GPS reading is stale or has an invalid timestamp. Try again.'
+                    'GPS reading has expired.'
                 );
 
-                $maxAccuracy = (float) config('fixmoto.gps_max_accuracy_meters', 35);
                 abort_if(
-                    (float) $data['gps_accuracy'] > $maxAccuracy,
+                    (float) $data['gps_accuracy'] >
+                    (float) config(
+                        'fixmoto.gps_max_accuracy_meters',
+                        35
+                    ),
                     422,
-                    'GPS reading is not accurate enough. Move to an open area and try again.'
+                    'GPS location is not accurate enough.'
                 );
 
                 $distance = GpsDistance::meters(
                     (float) $data['gps_latitude'],
                     (float) $data['gps_longitude'],
                     (float) $serviceRequest->latitude,
-                    (float) $serviceRequest->longitude,
+                    (float) $serviceRequest->longitude
                 );
-                $radius = (float) config('fixmoto.gps_arrival_radius_meters', 50);
+
                 abort_if(
-                    $distance > $radius,
+                    $distance > (float) config(
+                        'fixmoto.gps_arrival_radius_meters',
+                        50
+                    ),
                     422,
-                    'You are '.(int) round($distance).' m from the rider. Arrival can be confirmed within '.(int) round($radius).' m.'
+                    'You are outside the allowed arrival radius.'
                 );
 
                 MechanicLocation::query()->create([
@@ -916,13 +1455,19 @@ class MechanicController extends Controller
                     'accuracy_meters' => $data['gps_accuracy'],
                     'reported_at' => $capturedAt,
                 ]);
+
+                // GPS IS RECORDED, BUT RIDER CONFIRMS ARRIVAL.
+
+                return;
             }
 
-            $serviceRequest->update(['service_status' => $data['status']]);
+            $serviceRequest->update([
+                'service_status' => $data['status'],
+            ]);
 
             $serviceRequest->statusHistory()->create([
                 'status' => $data['status'],
-                'note' => $data['note'] ?? ($data['status'] === 'arrived' ? 'GPS arrival confirmed.' : null),
+                'note' => $data['note'] ?? null,
                 'changed_by' => $request->user()->id,
             ]);
 
@@ -930,95 +1475,46 @@ class MechanicController extends Controller
                 $request->user(),
                 'mechanic.job_status_updated',
                 details: [
-                    'service_request_reference' => $serviceRequest->reference,
+                    'service_request_reference' =>
+                        $serviceRequest->reference,
                     'status' => $data['status'],
                 ]
             );
-        });
+        }, 3);
 
-        return back()->with('success', $data['status'] === 'arrived'
-            ? 'Your arrival was confirmed with GPS.'
-            : 'Mechanic is on the way.');
+        return back()->with(
+            'success',
+            $data['status'] === 'arrived'
+                ? 'GPS location verified. Waiting for rider confirmation.'
+                : 'Mechanic is on the way.'
+        );
     }
+
+    // AUTOMATIC REDISPATCH
 
     private function offerNextMechanic(
         int $serviceRequestId
     ): void {
-        $serviceRequest = ServiceRequest::findOrFail(
-            $serviceRequestId
-        );
 
-        $excluded = $serviceRequest->dispatchAttempts()
-            ->pluck('mechanic_id');
+        try {
+            app(AutomaticDispatchService::class)
+                ->dispatchRequest($serviceRequestId);
 
-        $radius = (float) config(
-            'fixmoto.dispatch_radius',
-            25
-        );
-
-        $eligibleShop = MechanicProfile::query()
-            ->where('is_verified', true)
-            ->where('is_online', true)
-            ->whereNotNull('latitude')
-            ->whereNotNull('longitude')
-            ->whereNotIn('user_id', $excluded)
-            ->whereHas('availableMembers')
-            ->get()
-            ->filter(fn (MechanicProfile $profile): bool =>
-                $profile->verification_status === 'fully_verified'
-                && $profile->hasAvailableMechanic()
-                && \App\Services\ShopServiceCatalog::supports(
-                    $profile->services ?? [],
-                    $serviceRequest->services
-                        ?: [$serviceRequest->issue_category]
-                )
-            )
-            ->map(fn (MechanicProfile $profile): array => [
-                'profile' => $profile,
-                'distance_km' => $profile->distanceTo(
-                    (float) $serviceRequest->latitude,
-                    (float) $serviceRequest->longitude
-                ),
-            ])
-            ->filter(fn (array $shop): bool => $shop['distance_km'] <= $radius
-                && ShopServiceMatcher::isQualified(
-                    $shop['profile'], $serviceRequest->services
-                        ?? [$serviceRequest->issue_category]
-                )
-            )
-            ->sortBy('distance_km')
-            ->first();
-
-        if ($eligibleShop) {
-            $profile = $eligibleShop['profile'];
-
-            DispatchAttempt::create([
-                'service_request_id' => $serviceRequest->id,
-                'mechanic_id' => $profile->user_id,
-                'status' => 'offered',
-
-                'expires_at' => now()->addSeconds(
-                    (int) config('fixmoto.response_timeout', 1200)
-                ),
-
-                'distance_km' => $eligibleShop['distance_km'],
-
-                'attempt_number' => $serviceRequest->dispatchAttempts()->count() + 1,
-            ]);
-
-            $serviceRequest->update([
-                'dispatch_status' => 'offered',
-            ]);
-        } else {
-            $serviceRequest->update([
-                'dispatch_status' => 'no_mechanics',
-            ]);
+        } catch (\Throwable $exception) {
+            report($exception);
         }
     }
-    private function notifyNoActiveMechanics(Request $request): void
-    {
-        $request->user()->notify(new MechanicAvailabilityNotice(
-            'Your shop has no available mechanics right now. Add or activate a mechanic, or wait for an assigned mechanic to finish their current request, to receive and accept more service requests.'
-        ));
+
+    // AVAILABILITY NOTIFICATION
+
+    private function notifyNoActiveMechanics(
+        Request $request
+    ): void {
+
+        $request->user()->notify(
+            new MechanicAvailabilityNotice(
+                'Your shop currently has no available mechanics. Activate a mechanic or wait until an existing request is completed.'
+            )
+        );
     }
 }

@@ -114,7 +114,6 @@ class AuthController extends Controller
             ],
 
             'password' => [
-                'exclude_unless:role,rider',
                 'required',
                 'string',
                 'min:8',
@@ -238,16 +237,9 @@ class AuthController extends Controller
             );
         }
 
-        if ($data['role'] === 'rider') {
-
-            $payload['password'] = Hash::make(
-                $data['password']
-            );
-
-        } else {
-
-            unset($payload['password']);
-        }
+        $payload['password'] = Hash::make(
+            $data['password']
+        );
 
         if ($locationMatch) {
 
@@ -642,7 +634,8 @@ class AuthController extends Controller
                     'role' => $payload['role'],
 
                     'password_setup_required' =>
-                        $payload['role'] === 'mechanic',
+                        $payload['role'] === 'mechanic'
+                        && empty($payload['password']),
 
                     'profile_photo_setup_required' =>
                         $payload['role'] === 'mechanic',

@@ -3,50 +3,153 @@
 namespace App\Services;
 
 use App\Models\MechanicProfile;
-use App\Models\MechanicShopService;
+use App\Models\MechanicShopMember;
+use App\Models\ServiceRequest;
+use Illuminate\Support\Collection;
 
 class ShopServiceMatcher
 {
-    private const ALIASES = [
-        'Flat tire' => ['Flat Tire Repair'],
-        'Battery problem' => ['Battery Replacement', 'Battery Jump-start'],
-        'Brake problem' => ['Brake Repair'],
-        'Engine problem' => ['Engine Repair', 'General Motorcycle Repair'],
-        'Electrical problem' => ['Electrical Repair'],
-        'Chain problem' => ['Chain Repair and Adjustment'],
-        'Other mechanical issue' => ['General Motorcycle Repair'],
-    ];
+    public static function requestedServices(
+        ServiceRequest $request
+    ): array {
 
-    public static function isQualified(MechanicProfile $profile, array $requested): bool
-    {
-        $enabled = $profile->shopServices()
-            ->where('is_enabled', true)
-            ->pluck('name')
-            ->map(fn (string $name) => mb_strtolower($name))
-            ->all();
+        return ShopServiceCatalog::normalize(
+            $request->services
+                ?: [$request->issue_category]
+        );
 
-        // Compatibility for older records created before shop services were introduced.
-        if ($enabled === [] && ! $profile->shopServices()->exists()) {
-            $legacy = $profile->services ?? [];
-            if ($legacy === []) {
-                $legacy = MechanicShopService::DEFAULT_SERVICES;
-            }
-            foreach ($legacy as $service) {
-                foreach (self::ALIASES[$service] ?? [$service] as $match) {
-                    $enabled[] = mb_strtolower($match);
-                }
-            }
+    }
+
+
+    public static function shopServices(
+        MechanicProfile $profile
+    ): array {
+
+        return ShopServiceCatalog::normalize(
+            $profile->services ?? []
+        );
+
+    }
+
+
+    public static function memberIsQualified(
+        MechanicShopMember $member,
+        array $requested
+    ): bool {
+
+        if (!$member->is_active) {
+
+            return false;
+
         }
 
-        foreach ($requested as $service) {
-            $matches = self::ALIASES[$service] ?? [$service];
-            foreach ($matches as $match) {
-                if (in_array(mb_strtolower($match), $enabled, true)) {
-                    return true;
-                }
-            }
+        return ShopServiceCatalog::supports(
+
+            $member->specializationList(),
+
+            $requested
+
+        );
+
+    }
+
+
+    public static function qualifiedMembers(
+        MechanicProfile $profile,
+        array $requested,
+        bool $lock = false
+    ): Collection {
+
+        $requested = ShopServiceCatalog::normalize(
+            $requested
+        );
+
+        if (
+            empty($requested) ||
+            !$profile->is_verified ||
+            $profile->verification_status !== 'fully_verified' ||
+            !$profile->is_online
+        ) {
+
+            return collect();
+
         }
 
-        return false;
+        if (!ShopServiceCatalog::supports(
+            self::shopServices($profile),
+            $requested
+        )) {
+
+            return collect();
+
+        }
+
+        if (!$profile->hasAvailableMechanic()) {
+
+            return collect();
+
+        }
+
+        $query = $profile->availableMembers()
+            ->orderBy('name');
+
+        if ($lock) {
+
+            $query->lockForUpdate();
+
+        }
+
+        return $query->get()
+
+            ->filter(
+
+                fn (MechanicShopMember $member): bool =>
+
+                    self::memberIsQualified(
+                        $member,
+                        $requested
+                    )
+
+            )
+
+            ->values();
+
+    }
+
+
+    public static function isQualified(
+        MechanicProfile $profile,
+        array $requested
+    ): bool {
+
+        return self::qualifiedMembers(
+
+            $profile,
+
+            $requested
+
+        )->isNotEmpty();
+
+    }
+
+
+    // RETAIN COMPATIBILITY WITH EXISTING CODE
+
+    public static function selectMechanic(
+        MechanicProfile $profile,
+        array $requested,
+        bool $lock = false
+    ): ?MechanicShopMember {
+
+        return self::qualifiedMembers(
+
+            $profile,
+
+            $requested,
+
+            $lock
+
+        )->first();
+
     }
 }
