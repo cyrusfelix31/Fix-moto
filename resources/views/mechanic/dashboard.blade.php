@@ -1,173 +1,1679 @@
 @extends('layouts.app')
+
 @section('title', 'Mechanic Shop Dashboard')
+
 @section('page_title', 'Mechanic shop dashboard')
 
 @section('content')
 
-<div class="page mechanic-page">
+@php
+
+    $isVerified =
+        $profile->verification_status === 'fully_verified';
+
+    $verificationLabel = $isVerified
+        ? 'Fully verified'
+        : ucfirst(
+            str_replace(
+                '_',
+                ' ',
+                $profile->verification_status
+                    ?? 'pending_verification'
+            )
+        );
+
+    $availabilityStatus = $profile->availabilityStatus();
+
+    $statusClass = match ($availabilityStatus) {
+        'Available' => 'available',
+        'Busy' => 'busy',
+        default => 'offline',
+    };
+
+@endphp
+
+<style>
+
+    /*
+    |--------------------------------------------------------------------------
+    | FIXMOTO MECHANIC DASHBOARD
+    |--------------------------------------------------------------------------
+    */
+
+    .fm-dashboard {
+        --fm-red: #e30613;
+        --fm-dark-red: #b9000b;
+        --fm-soft-red: #fce8e9;
+        --fm-text: #17191f;
+        --fm-muted: #707580;
+        --fm-border: #e2e4e8;
+        --fm-white: #ffffff;
+
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 26px 34px 48px;
+        color: var(--fm-text);
+        font-family: Inter, Segoe UI, Arial, sans-serif;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | DASHBOARD HEADER
+    |--------------------------------------------------------------------------
+    */
+
+    body:has(.fm-dashboard) {
+        background: #f5f5f7;
+    }
+
+    body:has(.fm-dashboard) .topbar {
+        min-height: 96px;
+        height: auto;
+        padding-top: 20px;
+        padding-bottom: 20px;
+        background:
+            linear-gradient(
+                125deg,
+                #ffffff 65%,
+                #f4f4f6 100%
+            );
+        border-bottom: 1px solid #e5e7eb;
+        box-shadow: 0 3px 12px rgba(0, 0, 0, .025);
+    }
+
+    body:has(.fm-dashboard) .topbar h1 {
+        margin-top: 5px;
+        font-size: clamp(20px, 2.1vw, 29px);
+        font-weight: 800;
+        letter-spacing: -.7px;
+        color: #17191f;
+    }
+
+    body:has(.fm-dashboard) .eyebrow {
+        color: #e30613;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: .15em;
+    }
+
+    body:has(.fm-dashboard) .topbar .profile-chip {
+        padding-left: 20px;
+        border-left: 1px solid #e2e4e8;
+    }
+
+    body:has(.fm-dashboard) .topbar .profile-chip img {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: #f1f2f4;
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 0 1px #e2e4e8;
+    }
+
+    body:has(.fm-dashboard) .profile-chip strong {
+        color: #17191f;
+        font-size: 14px;
+        font-weight: 750;
+    }
+
+    body:has(.fm-dashboard) .profile-chip small {
+        color: #707580;
+        font-size: 12px;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | SIDEBAR
+    |--------------------------------------------------------------------------
+    */
+
+    body:has(.fm-dashboard) .role-sidebar {
+        background:
+            radial-gradient(
+                circle at bottom left,
+                rgba(227, 6, 19, .12),
+                transparent 40%
+            ),
+            linear-gradient(
+                160deg,
+                #1b1b1f,
+                #101114
+            );
+
+        border-right: 1px solid rgba(255, 255, 255, .05);
+
+        box-shadow: 5px 0 24px rgba(0, 0, 0, .07);
+    }
+
+    body:has(.fm-dashboard) .role-sidebar nav {
+        gap: 9px;
+    }
+
+    body:has(.fm-dashboard) .role-sidebar .nav-link {
+        min-height: 46px;
+        padding: 12px 15px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 650;
+        transition: background .18s ease;
+    }
+
+    body:has(.fm-dashboard)
+    .role-sidebar
+    .nav-link.active {
+        color: #ffffff;
+        background:
+            linear-gradient(
+                100deg,
+                #e30613,
+                #850710
+            );
+        box-shadow: 0 5px 15px rgba(227, 6, 19, .18);
+    }
+
+    body:has(.fm-dashboard)
+    .role-sidebar
+    .nav-link.active svg {
+        color: #ffffff;
+    }
+
+    body:has(.fm-dashboard)
+    .role-sidebar
+    .nav-link:not(.active):hover {
+        background: rgba(255, 255, 255, .07);
+        color: #ffffff;
+    }
+
+    body:has(.fm-dashboard) .logout-form {
+        padding-top: 15px;
+        border-top: 1px solid rgba(255, 255, 255, .12);
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | VERIFICATION NOTIFICATIONS
+    |--------------------------------------------------------------------------
+    */
+
+    body:has(.fm-dashboard)
+    .mechanic-verification-notices {
+        position: relative;
+        margin: 24px 34px 0;
+        padding: 22px 24px 22px 88px;
+        border: 1px solid #efd49b;
+        border-radius: 16px;
+
+        background:
+            linear-gradient(
+                115deg,
+                #fff6e4,
+                #fffdf7
+            );
+
+        color: #5e4818;
+
+        box-shadow: 0 4px 14px rgba(115, 79, 5, .025);
+    }
+
+    body:has(.fm-dashboard)
+    .mechanic-verification-notices::before {
+        content: "";
+        position: absolute;
+        top: 22px;
+        left: 22px;
+        width: 46px;
+        height: 46px;
+        border-radius: 13px;
+        background: #faeac8;
+    }
+
+    body:has(.fm-dashboard)
+    .mechanic-verification-notices::after {
+        content: "✓";
+        position: absolute;
+        top: 32px;
+        left: 32px;
+        width: 26px;
+        height: 26px;
+        display: grid;
+        place-items: center;
+        border: 2px solid #ba7b11;
+        border-radius: 50%;
+        color: #ba7b11;
+        font-weight: 800;
+        font-size: 15px;
+    }
+
+    body:has(.fm-dashboard)
+    .mechanic-verification-notices strong {
+        display: block;
+        margin-bottom: 12px;
+        font-size: 16px;
+        font-weight: 750;
+        color: #302719;
+    }
+
+    body:has(.fm-dashboard)
+    .mechanic-verification-notices p {
+        position: relative;
+        margin: 7px 0;
+        padding-left: 15px;
+        font-size: 13px;
+        line-height: 1.65;
+        color: #71603b;
+    }
+
+    body:has(.fm-dashboard)
+    .mechanic-verification-notices p::before {
+        content: "";
+        position: absolute;
+        top: 8px;
+        left: 0;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #bf8a2b;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | GENERAL SECTION HEADER
+    |--------------------------------------------------------------------------
+    */
+
+    .fm-section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+
+    .fm-section-heading h2 {
+        margin: 0 0 5px;
+        font-size: 19px;
+        font-weight: 750;
+        letter-spacing: -.4px;
+        color: var(--fm-text);
+    }
+
+    .fm-section-heading p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.6;
+        color: var(--fm-muted);
+    }
+
+    .fm-section-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 12px;
+        border: 1px solid var(--fm-border);
+        border-radius: 9px;
+        background: #ffffff;
+        color: #676c75;
+        font-size: 11px;
+        font-weight: 650;
+        white-space: nowrap;
+    }
+
+    .fm-section-tag svg {
+        width: 15px;
+        height: 15px;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | MECHANIC AVAILABILITY ALERT
+    |--------------------------------------------------------------------------
+    */
+
+    .fm-availability-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 20px;
+        padding: 23px 24px;
+        margin-bottom: 25px;
+        border: 1px solid #f2bec2;
+        border-radius: 16px;
+
+        background:
+            linear-gradient(
+                120deg,
+                #fff7f7,
+                #fde9eb
+            );
+    }
+
+    .fm-alert-icon {
+        width: 52px;
+        height: 52px;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        border-radius: 14px;
+        color: var(--fm-red);
+        background: #fbd8dc;
+    }
+
+    .fm-alert-icon svg {
+        width: 27px;
+        height: 27px;
+        stroke-width: 1.9;
+    }
+
+    .fm-alert-content {
+        flex: 1;
+        min-width: 0;
+        padding-left: 20px;
+        border-left: 1px solid #edb5ba;
+    }
+
+    .fm-alert-content h3 {
+        margin: 0 0 7px;
+        font-size: 17px;
+        line-height: 1.4;
+        font-weight: 750;
+        color: #8b1019;
+    }
+
+    .fm-alert-content p {
+        margin: 0 0 15px;
+        color: #87535a;
+        font-size: 13px;
+        line-height: 1.75;
+    }
+
+    .fm-alert-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        min-height: 40px;
+        padding: 11px 16px;
+        border-radius: 9px;
+        background: var(--fm-red);
+        color: #ffffff !important;
+        font-size: 12px;
+        font-weight: 750;
+        text-decoration: none;
+        transition: background .18s ease;
+    }
+
+    .fm-alert-button:hover {
+        background: var(--fm-dark-red);
+    }
+
+    .fm-alert-button svg {
+        width: 17px;
+        height: 17px;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | DASHBOARD STATISTICS
+    |--------------------------------------------------------------------------
+    */
+
+    .fm-dashboard-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 17px;
+        margin-bottom: 24px;
+    }
+
+    .fm-stat-card {
+        position: relative;
+        isolation: isolate;
+        min-width: 0;
+        min-height: 175px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 22px;
+        overflow: hidden;
+
+        border: 1px solid var(--fm-border);
+        border-radius: 17px;
+        background: var(--fm-white);
+
+        box-shadow:
+            0 4px 7px rgba(15, 23, 42, .025),
+            0 8px 20px rgba(15, 23, 42, .035);
+
+        transition:
+            transform .2s ease,
+            box-shadow .2s ease;
+    }
+
+    .fm-stat-card:hover {
+        transform: translateY(-3px);
+
+        box-shadow:
+            0 10px 24px rgba(15, 23, 42, .08);
+    }
+
+    .fm-stat-card::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        width: 145px;
+        height: 145px;
+        bottom: -100px;
+        right: -35px;
+        border-radius: 50%;
+        background: #fdf0f1;
+        pointer-events: none;
+    }
+
+    .fm-stat-card.fm-verification-stat::before {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: 3px;
+        background:
+            linear-gradient(
+                90deg,
+                #e30613,
+                #ff777e
+            );
+    }
+
+    .fm-stat-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .fm-stat-label {
+        font-size: 11px;
+        font-weight: 750;
+        line-height: 1.6;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+        color: #6c717d;
+    }
+
+    .fm-stat-icon {
+        width: 45px;
+        height: 45px;
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        border-radius: 12px;
+        color: var(--fm-red);
+        background: var(--fm-soft-red);
+    }
+
+    .fm-stat-icon svg {
+        width: 23px;
+        height: 23px;
+        stroke-width: 1.9;
+    }
+
+    .fm-stat-value {
+        display: block;
+        margin-bottom: 7px;
+        color: var(--fm-text);
+        font-size: 37px;
+        line-height: 1.12;
+        font-weight: 800;
+        letter-spacing: -1.5px;
+    }
+
+    .fm-stat-value.verification {
+        font-size: 25px;
+        line-height: 1.25;
+        letter-spacing: -.6px;
+        overflow-wrap: anywhere;
+    }
+
+    .fm-stat-description {
+        display: block;
+        color: var(--fm-muted);
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | SHOP INFORMATION PANEL
+    |--------------------------------------------------------------------------
+    */
+
+    .fm-shop-panel {
+        padding: 25px;
+        border: 1px solid var(--fm-border);
+        border-radius: 18px;
+        background: #ffffff;
+
+        box-shadow:
+            0 5px 18px rgba(15, 23, 42, .04);
+    }
+
+    .fm-shop-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding-bottom: 23px;
+        border-bottom: 1px solid #eceef1;
+    }
+
+    .fm-shop-identity {
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        gap: 17px;
+    }
+
+    .fm-shop-icon {
+        width: 67px;
+        height: 67px;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        border-radius: 16px;
+        background: var(--fm-soft-red);
+        color: var(--fm-red);
+    }
+
+    .fm-shop-icon svg {
+        width: 32px;
+        height: 32px;
+        stroke-width: 1.8;
+    }
+
+    .fm-shop-details {
+        min-width: 0;
+    }
+
+    .fm-shop-eyebrow {
+        display: block;
+        margin-bottom: 5px;
+        color: var(--fm-red);
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+    }
+
+    .fm-shop-details h2 {
+        margin: 0 0 8px;
+        font-size: 23px;
+        line-height: 1.3;
+        font-weight: 800;
+        letter-spacing: -.5px;
+        color: var(--fm-text);
+        overflow-wrap: anywhere;
+    }
+
+    .fm-shop-address {
+        display: flex;
+        align-items: flex-start;
+        gap: 7px;
+        margin: 0;
+        color: var(--fm-muted);
+        font-size: 13px;
+        line-height: 1.65;
+    }
+
+    .fm-shop-address svg {
+        width: 16px;
+        height: 16px;
+        margin-top: 2px;
+        flex-shrink: 0;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | AVAILABILITY BADGES
+    |--------------------------------------------------------------------------
+    */
+
+    .fm-shop-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 9px 13px;
+        border-radius: 30px;
+        font-size: 12px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .fm-status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    .fm-shop-status.available {
+        background: #e6f6eb;
+        color: #188249;
+        border: 1px solid #c7e9d2;
+    }
+
+    .fm-shop-status.busy {
+        background: #fff2d9;
+        color: #a2680a;
+        border: 1px solid #f4dfb7;
+    }
+
+    .fm-shop-status.offline {
+        background: #f0f1f3;
+        color: #737984;
+        border: 1px solid #e3e5e9;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | QUICK SHOP OVERVIEW
+    |--------------------------------------------------------------------------
+    */
+
+    .fm-shop-overview {
+        display: flex;
+        align-items: center;
+        gap: 25px;
+        padding: 19px 0;
+        border-bottom: 1px solid #eceef1;
+    }
+
+    .fm-overview-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .fm-overview-item svg {
+        width: 19px;
+        height: 19px;
+        color: var(--fm-red);
+    }
+
+    .fm-overview-item span {
+        display: block;
+        font-size: 11px;
+        color: var(--fm-muted);
+    }
+
+    .fm-overview-item strong {
+        display: block;
+        margin-top: 3px;
+        font-size: 13px;
+        font-weight: 750;
+        color: var(--fm-text);
+    }
+
+    .fm-overview-divider {
+        width: 1px;
+        height: 32px;
+        background: #e5e7eb;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | QUICK ACTIONS HEADER
+    |--------------------------------------------------------------------------
+    */
+
+    .fm-quick-heading {
+        margin-top: 24px;
+        margin-bottom: 17px;
+    }
+
+    .fm-quick-heading h3 {
+        margin: 0 0 6px;
+        font-size: 17px;
+        font-weight: 750;
+        color: var(--fm-text);
+    }
+
+    .fm-quick-heading p {
+        margin: 0;
+        color: var(--fm-muted);
+        font-size: 12px;
+        line-height: 1.7;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | QUICK ACTION CARDS
+    |--------------------------------------------------------------------------
+    */
+
+    .fm-quick-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 15px;
+    }
+
+    .fm-action-card {
+        min-width: 0;
+        min-height: 195px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 20px;
+        border: 1px solid var(--fm-border);
+        border-radius: 13px;
+        background: #ffffff;
+        text-decoration: none;
+        color: var(--fm-text);
+
+        transition:
+            background .2s ease,
+            border-color .2s ease,
+            transform .2s ease,
+            box-shadow .2s ease;
+    }
+
+    .fm-action-card:hover {
+        border-color: #efadb2;
+        background: #fffafa;
+        transform: translateY(-2px);
+        box-shadow: 0 5px 18px rgba(227, 6, 19, .06);
+    }
+
+    .fm-action-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .fm-action-icon {
+        width: 43px;
+        height: 43px;
+        display: grid;
+        place-items: center;
+        border-radius: 11px;
+        background: var(--fm-soft-red);
+        color: var(--fm-red);
+    }
+
+    .fm-action-icon svg {
+        width: 21px;
+        height: 21px;
+        stroke-width: 1.9;
+    }
+
+    .fm-action-arrow {
+        width: 19px;
+        height: 19px;
+        color: #9196a0;
+    }
+
+    .fm-action-card:hover .fm-action-arrow {
+        color: var(--fm-red);
+    }
+
+    .fm-action-card h3 {
+        margin: 2px 0 0;
+        font-size: 15px;
+        font-weight: 750;
+        color: var(--fm-text);
+    }
+
+    .fm-action-card p {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.7;
+        color: var(--fm-muted);
+    }
+
+    .fm-action-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        margin-top: auto;
+        padding-top: 5px;
+        color: var(--fm-red);
+        font-size: 12px;
+        font-weight: 750;
+    }
+
+    .fm-action-link svg {
+        width: 15px;
+        height: 15px;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | DASHBOARD FOOTER
+    |--------------------------------------------------------------------------
+    */
+
+    .fm-dashboard-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin-top: 25px;
+        color: #9196a0;
+        font-size: 11px;
+    }
+
+    .fm-footer-brand {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .fm-footer-brand svg {
+        width: 15px;
+        height: 15px;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | ACCESSIBILITY
+    |--------------------------------------------------------------------------
+    */
+
+    .fm-dashboard a:focus-visible {
+        outline: 3px solid rgba(227, 6, 19, .3);
+        outline-offset: 4px;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | TABLET RESPONSIVE DESIGN
+    |--------------------------------------------------------------------------
+    */
+
+    @media (max-width: 1200px) {
+
+        .fm-dashboard-stats {
+            grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+        }
+
+        .fm-stat-card {
+            min-height: 155px;
+        }
+
+    }
+
+    @media (max-width: 900px) {
+
+        .fm-dashboard {
+            padding: 22px 18px 35px;
+        }
+
+        body:has(.fm-dashboard) .topbar {
+            min-height: 80px;
+            padding: 15px 18px;
+        }
+
+        body:has(.fm-dashboard)
+        .mechanic-verification-notices {
+            margin: 18px 18px 0;
+        }
+
+        .fm-quick-actions {
+            grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+        }
+
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | MOBILE RESPONSIVE DESIGN
+    |--------------------------------------------------------------------------
+    */
+
+    @media (max-width: 580px) {
+
+        .fm-dashboard {
+            padding: 20px 15px 30px;
+        }
+
+        .fm-section-heading {
+            align-items: flex-start;
+        }
+
+        .fm-section-heading h2 {
+            font-size: 18px;
+        }
+
+        .fm-section-tag {
+            display: none;
+        }
+
+        .fm-dashboard-stats {
+            grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+            gap: 11px;
+        }
+
+        .fm-stat-card {
+            min-height: 155px;
+            padding: 15px;
+            border-radius: 13px;
+        }
+
+        .fm-stat-top {
+            gap: 7px;
+        }
+
+        .fm-stat-label {
+            font-size: 9px;
+        }
+
+        .fm-stat-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+        }
+
+        .fm-stat-icon svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .fm-stat-value {
+            font-size: 30px;
+        }
+
+        .fm-stat-value.verification {
+            font-size: 20px;
+        }
+
+        .fm-stat-description {
+            font-size: 10px;
+        }
+
+        .fm-availability-alert {
+            gap: 12px;
+            padding: 16px;
+        }
+
+        .fm-alert-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+        }
+
+        .fm-alert-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .fm-alert-content {
+            padding-left: 12px;
+        }
+
+        .fm-alert-content h3 {
+            font-size: 14px;
+        }
+
+        .fm-alert-content p {
+            font-size: 12px;
+        }
+
+        .fm-alert-button {
+            font-size: 11px;
+            padding: 10px 12px;
+        }
+
+        .fm-shop-panel {
+            padding: 18px;
+        }
+
+        .fm-shop-heading {
+            flex-wrap: wrap;
+        }
+
+        .fm-shop-identity {
+            gap: 12px;
+        }
+
+        .fm-shop-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+        }
+
+        .fm-shop-icon svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .fm-shop-details h2 {
+            font-size: 19px;
+        }
+
+        .fm-shop-address {
+            font-size: 12px;
+        }
+
+        .fm-shop-overview {
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .fm-overview-divider {
+            display: none;
+        }
+
+        .fm-quick-actions {
+            grid-template-columns: 1fr;
+        }
+
+        .fm-action-card {
+            min-height: 170px;
+        }
+
+        .fm-dashboard-footer {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        body:has(.fm-dashboard)
+        .mechanic-verification-notices {
+            margin: 16px 15px 0;
+            padding: 17px 17px 17px 65px;
+        }
+
+        body:has(.fm-dashboard)
+        .mechanic-verification-notices::before {
+            top: 17px;
+            left: 15px;
+            width: 36px;
+            height: 36px;
+        }
+
+        body:has(.fm-dashboard)
+        .mechanic-verification-notices::after {
+            top: 24px;
+            left: 22px;
+            width: 22px;
+            height: 22px;
+            font-size: 12px;
+        }
+
+        body:has(.fm-dashboard)
+        .mechanic-verification-notices strong {
+            font-size: 14px;
+        }
+
+        body:has(.fm-dashboard)
+        .mechanic-verification-notices p {
+            font-size: 12px;
+        }
+
+    }
+
+    @media (max-width: 350px) {
+
+        .fm-dashboard-stats {
+            grid-template-columns: 1fr;
+        }
+
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+        .fm-dashboard *,
+        .fm-dashboard *::before,
+        .fm-dashboard *::after {
+            transition: none !important;
+            animation: none !important;
+        }
+
+    }
+
+</style>
+
+
+{{-- ==========================================
+     MECHANIC SHOP DASHBOARD
+     ========================================== --}}
+
+<div class="fm-dashboard">
+
+
+    {{-- DASHBOARD OVERVIEW HEADING --}}
+
+    <div class="fm-section-heading">
+
+        <div>
+
+            <h2>Shop overview</h2>
+
+            <p>
+                Monitor your shop operations,
+                service requests, and mechanic team.
+            </p>
+
+        </div>
+
+
+    </div>
+
+
+    {{-- ======================================
+         MECHANIC AVAILABILITY WARNING
+         ====================================== --}}
 
     @if($availableMemberCount === 0)
 
-        <section class="mechanic-availability-notice" role="status">
+        <section class="fm-availability-alert"
+                 role="status">
 
-            <strong>No mechanics are currently available</strong>
+            <div class="fm-alert-icon">
 
-            <p>
-                Your shop cannot receive or accept service
-                requests until at least one mechanic is available.
-            </p>
+                <i data-lucide="users"></i>
 
-            <a href="{{ route('mechanic.team') }}">
-                Manage mechanic availability
-            </a>
+            </div>
+
+            <div class="fm-alert-content">
+
+                <h3>
+                    No mechanics are currently available
+                </h3>
+
+                <p>
+
+                    Your shop cannot receive or accept
+                    new service requests until at least
+                    one mechanic is available.
+
+                    @if($activeJobCount > 0)
+
+                        Your mechanic team currently has
+                        {{ $activeJobCount }}
+                        active
+                        {{ $activeJobCount === 1
+                            ? 'request'
+                            : 'requests' }}.
+
+                    @endif
+
+                </p>
+
+                <a href="{{ route('mechanic.team') }}"
+                   class="fm-alert-button">
+
+                    Manage mechanic availability
+
+                    <i data-lucide="arrow-right"></i>
+
+                </a>
+
+            </div>
 
         </section>
 
     @endif
 
-    <div class="grid stats">
 
-        <article class="card stat-card">
+    {{-- ======================================
+         DASHBOARD STATISTICS
+         ====================================== --}}
+
+    <section class="fm-dashboard-stats"
+             aria-label="Shop statistics">
+
+
+        {{-- VERIFICATION STATUS --}}
+
+        <article class="fm-stat-card fm-verification-stat">
+
+            <div class="fm-stat-top">
+
+                <span class="fm-stat-label">
+
+                    Verification
+
+                </span>
+
+                <span class="fm-stat-icon">
+
+                    <i data-lucide="badge-check"></i>
+
+                </span>
+
+            </div>
 
             <div>
 
-                <span class="muted">Verification</span>
+                <strong class="fm-stat-value verification">
 
-                <strong>
-                    {{ $profile->verification_status === 'fully_verified'
-                        ? 'Fully verified'
-                        : ucfirst(str_replace('_', ' ', $profile->verification_status ?? 'pending_verification')) }}
+                    {{ $verificationLabel }}
+
                 </strong>
 
-            </div>
+                <small class="fm-stat-description">
 
-            <span class="stat-icon">
-                <i data-lucide="badge-check"></i>
-            </span>
+                    {{ $isVerified
+                        ? 'Shop account approved'
+                        : 'Shop verification status' }}
 
-        </article>
-
-        <article class="card stat-card">
-
-            <div>
-                <span class="muted">Incoming shop requests</span>
-                <strong>{{ $offerCount }}</strong>
-            </div>
-
-            <span class="stat-icon">
-                <i data-lucide="radio"></i>
-            </span>
-
-        </article>
-
-        <article class="card stat-card">
-
-            <div>
-                <span class="muted">Active requests</span>
-                <strong>{{ $activeJobCount }}</strong>
-            </div>
-
-            <span class="stat-icon">
-                <i data-lucide="briefcase"></i>
-            </span>
-
-        </article>
-
-        <article class="card stat-card">
-
-            <div>
-
-                <span class="muted">Active mechanics</span>
-
-                <strong>
-                    {{ $profile->active_members_count }}
-                </strong>
-
-                <small class="muted">
-                    {{ $teamMemberCount }} registered
                 </small>
 
             </div>
 
-            <span class="stat-icon">
-                <i data-lucide="users"></i>
-            </span>
-
         </article>
 
-    </div>
 
-    <section class="card" style="margin-top:18px">
+        {{-- INCOMING REQUESTS --}}
 
-        <div class="card-header">
+        <article class="fm-stat-card">
 
-            <div>
+            <div class="fm-stat-top">
 
-                <h2>{{ $profile->shop_name }}</h2>
+                <span class="fm-stat-label">
 
-                <p class="muted">
-                    {{ $profile->service_address }}
-                </p>
+                    Incoming shop requests
+
+                </span>
+
+                <span class="fm-stat-icon">
+
+                    <i data-lucide="radio"></i>
+
+                </span>
 
             </div>
 
-            <span class="badge {{ $profile->availabilityStatus() === 'Available' ? '' : 'amber' }}">
+            <div>
 
-                {{ $profile->availabilityStatus() }}
+                <strong class="fm-stat-value">
+
+                    {{ $offerCount }}
+
+                </strong>
+
+                <small class="fm-stat-description">
+
+                    Waiting for acceptance
+
+                </small>
+
+            </div>
+
+        </article>
+
+
+        {{-- ACTIVE REQUESTS --}}
+
+        <article class="fm-stat-card">
+
+            <div class="fm-stat-top">
+
+                <span class="fm-stat-label">
+
+                    Active requests
+
+                </span>
+
+                <span class="fm-stat-icon">
+
+                    <i data-lucide="briefcase"></i>
+
+                </span>
+
+            </div>
+
+            <div>
+
+                <strong class="fm-stat-value">
+
+                    {{ $activeJobCount }}
+
+                </strong>
+
+                <small class="fm-stat-description">
+
+                    Currently in progress
+
+                </small>
+
+            </div>
+
+        </article>
+
+
+        {{-- ACTIVE MECHANICS --}}
+
+        <article class="fm-stat-card">
+
+            <div class="fm-stat-top">
+
+                <span class="fm-stat-label">
+
+                    Active mechanics
+
+                </span>
+
+                <span class="fm-stat-icon">
+
+                    <i data-lucide="users"></i>
+
+                </span>
+
+            </div>
+
+            <div>
+
+                <strong class="fm-stat-value">
+
+                    {{ $profile->active_members_count }}
+
+                </strong>
+
+                <small class="fm-stat-description">
+
+                    {{ $teamMemberCount }} registered mechanics
+
+                </small>
+
+            </div>
+
+        </article>
+
+    </section>
+
+
+    {{-- ======================================
+         SHOP INFORMATION
+         ====================================== --}}
+
+    <section class="fm-shop-panel">
+
+
+        {{-- SHOP NAME AND STATUS --}}
+
+        <div class="fm-shop-heading">
+
+            <div class="fm-shop-identity">
+
+                <div class="fm-shop-icon">
+
+                    <i data-lucide="store"></i>
+
+                </div>
+
+                <div class="fm-shop-details">
+
+                    <span class="fm-shop-eyebrow">
+
+                        Mechanic shop
+
+                    </span>
+
+                    <h2>
+
+                        {{ $profile->shop_name }}
+
+                    </h2>
+
+                    <p class="fm-shop-address">
+
+                        <i data-lucide="map-pin"></i>
+
+                        <span>
+
+                            {{ $profile->service_address
+                                ?: 'Shop address not yet configured' }}
+
+                        </span>
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            {{-- DYNAMIC SHOP AVAILABILITY --}}
+
+            <span class="fm-shop-status {{ $statusClass }}">
+
+                <span class="fm-status-dot"></span>
+
+                {{ $availabilityStatus }}
 
             </span>
 
         </div>
 
-        <p class="muted">
-            Manage shop requests, dispatch mechanics,
-            and keep your shop information up to date
-            from the separate pages.
-        </p>
 
-        <div class="grid content-grid">
+        {{-- ==================================
+             QUICK SHOP INFORMATION
+             ================================== --}}
 
-            <a class="card mechanic-link-card"
-               href="{{ route('mechanic.shop-requests') }}">
+        <div class="fm-shop-overview">
 
-                <h2>Shop requests</h2>
+            <div class="fm-overview-item">
 
-                <p class="muted">
-                    Review incoming offers and manage active requests.
+                <i data-lucide="users"></i>
+
+                <div>
+
+                    <span>Available mechanics</span>
+
+                    <strong>
+
+                        {{ $availableMemberCount }}
+                        of
+                        {{ $profile->active_members_count }}
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <div class="fm-overview-divider"></div>
+
+
+            <div class="fm-overview-item">
+
+                <i data-lucide="briefcase"></i>
+
+                <div>
+
+                    <span>Active requests</span>
+
+                    <strong>
+
+                        {{ $activeJobCount }}
+                        {{ $activeJobCount === 1
+                            ? 'request'
+                            : 'requests' }}
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <div class="fm-overview-divider"></div>
+
+
+            <div class="fm-overview-item">
+
+                <i data-lucide="shield-check"></i>
+
+                <div>
+
+                    <span>Account status</span>
+
+                    <strong>
+
+                        {{ $verificationLabel }}
+
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        {{-- ==================================
+             QUICK ACTIONS
+             ================================== --}}
+
+        <div class="fm-quick-heading">
+
+            <h3>Quick actions</h3>
+
+            <p>
+
+                Manage shop requests, dispatch mechanics,
+                and keep your shop information up to date.
+
+            </p>
+
+        </div>
+
+
+        <div class="fm-quick-actions">
+
+
+            {{-- SHOP REQUESTS --}}
+
+            <a href="{{ route('mechanic.shop-requests') }}"
+               class="fm-action-card">
+
+                <div class="fm-action-top">
+
+                    <span class="fm-action-icon">
+
+                        <i data-lucide="briefcase"></i>
+
+                    </span>
+
+                    <i data-lucide="arrow-up-right"
+                       class="fm-action-arrow"></i>
+
+                </div>
+
+                <h3>Shop requests</h3>
+
+                <p>
+
+                    Review incoming service offers,
+                    assign qualified mechanics,
+                    and monitor active requests.
+
                 </p>
 
-                <span class="btn primary">
+                <span class="fm-action-link">
+
                     Open requests
+
+                    <i data-lucide="arrow-right"></i>
+
                 </span>
 
             </a>
 
-            <a class="card mechanic-link-card"
-               href="{{ route('mechanic.team') }}">
 
-                <h2>Mechanic team</h2>
+            {{-- MECHANIC TEAM --}}
 
-                <p class="muted">
-                    Add mechanics and manage roster availability.
+            <a href="{{ route('mechanic.team') }}"
+               class="fm-action-card">
+
+                <div class="fm-action-top">
+
+                    <span class="fm-action-icon">
+
+                        <i data-lucide="users"></i>
+
+                    </span>
+
+                    <i data-lucide="arrow-up-right"
+                       class="fm-action-arrow"></i>
+
+                </div>
+
+                <h3>Mechanic team</h3>
+
+                <p>
+
+                    Add mechanics, manage their
+                    specializations, and update
+                    team availability.
+
                 </p>
 
-                <span class="btn primary">
+                <span class="fm-action-link">
+
                     Manage team
+
+                    <i data-lucide="arrow-right"></i>
+
                 </span>
 
             </a>
 
-            <a class="card mechanic-link-card"
-               href="{{ route('mechanic.shop-profile') }}">
 
-                <h2>Shop profile</h2>
+            {{-- SHOP PROFILE --}}
 
-                <p class="muted">
-                    Edit shop details and move the location pin.
+            <a href="{{ route('mechanic.shop-profile') }}"
+               class="fm-action-card">
+
+                <div class="fm-action-top">
+
+                    <span class="fm-action-icon">
+
+                        <i data-lucide="map-pin"></i>
+
+                    </span>
+
+                    <i data-lucide="arrow-up-right"
+                       class="fm-action-arrow"></i>
+
+                </div>
+
+                <h3>Shop profile</h3>
+
+                <p>
+
+                    Update your shop information,
+                    offered repair services,
+                    and GPS location.
+
                 </p>
 
-                <span class="btn primary">
-                    Edit profile
+                <span class="fm-action-link">
+
+                    Edit shop profile
+
+                    <i data-lucide="arrow-right"></i>
+
                 </span>
 
             </a>
@@ -175,6 +1681,33 @@
         </div>
 
     </section>
+
+
+    {{-- ======================================
+         DASHBOARD FOOTER
+         ====================================== --}}
+
+    <footer class="fm-dashboard-footer">
+
+        <div class="fm-footer-brand">
+
+            <i data-lucide="wrench"></i>
+
+            <span>
+
+                FixMoto Mechanic Management System
+
+            </span>
+
+        </div>
+
+        <span>
+
+            Calapan City, Oriental Mindoro
+
+        </span>
+
+    </footer>
 
 </div>
 

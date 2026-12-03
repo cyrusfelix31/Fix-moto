@@ -3,12 +3,19 @@
 namespace App\Services;
 
 use App\Models\DispatchAttempt;
+use App\Models\DispatchSetting;
 use App\Models\MechanicProfile;
 use App\Models\ServiceRequest;
 use Illuminate\Support\Facades\DB;
 
 class AutomaticDispatchService
 {
+    /*
+    |--------------------------------------------------------------------------
+    | PROCESS WAITING RIDER REQUESTS
+    |--------------------------------------------------------------------------
+    */
+
     public function process(): int
     {
         $dispatched = 0;
@@ -17,140 +24,217 @@ class AutomaticDispatchService
             ->whereIn('dispatch_status', [
                 'pending',
                 'offered',
-                'no_mechanics',
+                'no_mechanics'
             ])
             ->where('service_status', 'pending')
             ->whereNull('mechanic_id')
             ->whereNull('mechanic_shop_member_id')
-            ->where('expires_at', '>', now())
+            ->where(function ($query) {
+                $query->whereIn('dispatch_status', [
+                    'pending',
+                    'offered'
+                ])
+                ->orWhere('expires_at', '>', now());
+            })
             ->orderBy('created_at')
+            ->orderBy('id')
             ->pluck('id');
 
         foreach ($requestIds as $requestId) {
 
-            if ($this->dispatchRequest($requestId)) {
-
+            if ($this->dispatchRequest((int) $requestId)) {
                 $dispatched++;
-
             }
-        }
-
-        // EXPIRE OLD WAITING REQUESTS
-
-        $expiredIds = ServiceRequest::query()
-            ->whereIn('dispatch_status', [
-                'pending',
-                'offered',
-            ])
-            ->where('service_status', 'pending')
-            ->whereNull('mechanic_id')
-            ->where('expires_at', '<=', now())
-            ->pluck('id');
-
-        foreach ($expiredIds as $requestId) {
-
-            $this->dispatchRequest($requestId);
 
         }
 
         return $dispatched;
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | AUTOMATIC SEQUENTIAL DISPATCH
+    |--------------------------------------------------------------------------
+    */
 
-    public function dispatchRequest(
-        int $requestId
-    ): bool {
-
+    public function dispatchRequest(int $requestId): bool
+    {
         return DB::transaction(function () use (
             $requestId
         ): bool {
 
-            $serviceRequest = ServiceRequest::query()
+            /*
+            |--------------------------------------------------------------------------
+            | LOCK SERVICE REQUEST
+            |--------------------------------------------------------------------------
+            */
+
+            $job = ServiceRequest::query()
                 ->whereKey($requestId)
                 ->lockForUpdate()
                 ->first();
 
-            if (!$serviceRequest) {
-
-                return false;
-
-            }
-
-            // ONLY PROCESS WAITING REQUESTS
+            /*
+            |--------------------------------------------------------------------------
+            | VALIDATE REQUEST STATUS
+            |--------------------------------------------------------------------------
+            */
 
             if (
-                !in_array(
-                    $serviceRequest->dispatch_status,
+                !$job
+                || !in_array(
+                    $job->dispatch_status,
                     [
                         'pending',
                         'offered',
-                        'no_mechanics',
+                        'no_mechanics'
                     ],
                     true
                 )
-                || $serviceRequest->service_status !== 'pending'
-                || $serviceRequest->mechanic_id
-                || $serviceRequest->mechanic_shop_member_id
+                || $job->service_status !== 'pending'
+                || $job->mechanic_id
+                || $job->mechanic_shop_member_id
             ) {
-
                 return false;
-
             }
 
-            // CHECK REQUEST EXPIRATION
+            $now = now();
+
+            /*
+            |--------------------------------------------------------------------------
+            | CHECK OVERALL REQUEST EXPIRATION
+            |--------------------------------------------------------------------------
+            */
 
             if (
-                !$serviceRequest->expires_at ||
-                $serviceRequest->expires_at->lte(now())
+                !$job->expires_at
+                || $job->expires_at->lte($now)
             ) {
 
-                $serviceRequest->dispatchAttempts()
+                $job->dispatchAttempts()
                     ->where('status', 'offered')
                     ->update([
-                        'status' => 'expired',
+                        'status' => 'expired'
                     ]);
 
-                $serviceRequest->update([
-                    'dispatch_status' => 'no_mechanics',
+                $job->update([
+                    'dispatch_status' => 'no_mechanics'
                 ]);
 
                 return false;
-
             }
 
-            // EXPIRE OLD OFFERS
+            /*
+            |--------------------------------------------------------------------------
+            | EXPIRE UNANSWERED OFFERS
+            |--------------------------------------------------------------------------
+            */
 
-            $serviceRequest->dispatchAttempts()
+            $job->dispatchAttempts()
                 ->where('status', 'offered')
-                ->where('expires_at', '<=', now())
+                ->where('expires_at', '<=', $now)
                 ->update([
-                    'status' => 'expired',
+                    'status' => 'expired'
                 ]);
 
-            // GET REQUESTED SERVICES
+            /*
+            |--------------------------------------------------------------------------
+            | GET REQUESTED SERVICES
+            |--------------------------------------------------------------------------
+            */
 
-            $requestedServices =
-                ShopServiceMatcher::requestedServices(
-                    $serviceRequest
-                );
+            $services =
+                ShopServiceMatcher::requestedServices($job);
 
-            if (empty($requestedServices)) {
+            /*
+            |--------------------------------------------------------------------------
+            | VALIDATE RIDER LOCATION
+            |--------------------------------------------------------------------------
+            */
+
+            if (
+                !$services
+                || !is_numeric($job->latitude)
+                || !is_numeric($job->longitude)
+            ) {
+
+                $job->dispatchAttempts()
+                    ->where('status', 'offered')
+                    ->update([
+                        'status' => 'cancelled'
+                    ]);
+
+                $job->update([
+                    'dispatch_status' => 'pending'
+                ]);
 
                 return false;
-
             }
 
-            // CHECK CURRENT OFFERS
+            $lat = (float) $job->latitude;
 
-            $currentOffers = $serviceRequest
-                ->dispatchAttempts()
+            $lng = (float) $job->longitude;
+
+            /*
+            |--------------------------------------------------------------------------
+            | READ SAVED ADMIN SETTINGS
+            |--------------------------------------------------------------------------
+            |
+            | These values are retrieved directly from the
+            | dispatch_settings database table.
+            |
+            */
+
+            $radius = DispatchSetting::radius();
+
+            $timeout = DispatchSetting::responseTimeout();
+
+            /*
+            |--------------------------------------------------------------------------
+            | CHECK MECHANIC SHOP ELIGIBILITY
+            |--------------------------------------------------------------------------
+            */
+
+            $eligible = static function (
+                MechanicProfile $shop
+            ) use (
+                $lat,
+                $lng,
+                $radius,
+                $services
+            ): bool {
+
+                return is_numeric($shop->latitude)
+
+                    && is_numeric($shop->longitude)
+
+                    && $shop->distanceTo(
+                        $lat,
+                        $lng
+                    ) <= $radius
+
+                    && ShopServiceMatcher::isQualified(
+                        $shop,
+                        $services
+                    );
+
+            };
+
+            /*
+            |--------------------------------------------------------------------------
+            | CHECK EXISTING ACTIVE OFFERS
+            |--------------------------------------------------------------------------
+            */
+
+            $offers = $job->dispatchAttempts()
                 ->where('status', 'offered')
-                ->where('expires_at', '>', now())
+                ->orderBy('distance_km')
+                ->orderBy('id')
                 ->get();
 
             $hasValidOffer = false;
 
-            foreach ($currentOffers as $offer) {
+            foreach ($offers as $offer) {
 
                 $shop = MechanicProfile::query()
                     ->where(
@@ -159,182 +243,244 @@ class AutomaticDispatchService
                     )
                     ->first();
 
+                /*
+                 * Keep only one qualified active offer.
+                 */
+
                 if (
-                    $shop &&
-                    !$hasValidOffer &&
-                    ShopServiceMatcher::isQualified(
-                        $shop,
-                        $requestedServices
-                    )
+                    !$hasValidOffer
+                    && $shop
+                    && $eligible($shop)
+                    && $offer->expires_at
+                    && $offer->expires_at->gt(now())
                 ) {
 
                     $hasValidOffer = true;
 
-                    continue;
+                } else {
+
+                    /*
+                     * Cancel invalid or duplicate offers.
+                     */
+
+                    $offer->update([
+
+                        'status' =>
+                            $offer->expires_at
+                            && $offer->expires_at->lte(now())
+
+                                ? 'expired'
+
+                                : 'cancelled',
+
+                    ]);
 
                 }
 
-                // SHOP NO LONGER QUALIFIED
-
-                $offer->update([
-                    'status' => 'cancelled',
-                ]);
-
             }
 
-            // PREVENT DUPLICATE OFFERS
+            /*
+            |--------------------------------------------------------------------------
+            | WAIT FOR CURRENT SHOP RESPONSE
+            |--------------------------------------------------------------------------
+            */
 
             if ($hasValidOffer) {
 
-                if (
-                    $serviceRequest->dispatch_status
-                        !== 'offered'
-                ) {
+                if ($job->dispatch_status !== 'offered') {
 
-                    $serviceRequest->update([
-                        'dispatch_status' => 'offered',
+                    $job->update([
+                        'dispatch_status' => 'offered'
                     ]);
 
                 }
 
                 return false;
-
             }
 
-            // EXCLUDE DECLINED AND EXPIRED OFFERS
+            /*
+            |--------------------------------------------------------------------------
+            | EXCLUDE PREVIOUSLY NOTIFIED SHOPS
+            |--------------------------------------------------------------------------
+            |
+            | Shops that already received this request
+            | will not receive another offer for it.
+            |
+            */
 
-            $excludedShopIds = $serviceRequest
-                ->dispatchAttempts()
-                ->whereIn('status', [
-                    'declined',
-                    'expired',
-                ])
-                ->pluck('mechanic_id');
+            $excluded = $job->dispatchAttempts()
+                ->pluck('mechanic_id')
+                ->unique()
+                ->values();
 
-            $radius = (float) config(
-                'fixmoto.dispatch_radius',
-                25
-            );
+            /*
+            |--------------------------------------------------------------------------
+            | FIND NEAREST QUALIFIED MECHANIC SHOP
+            |--------------------------------------------------------------------------
+            */
 
-            // FIND QUALIFIED SHOPS
+            $nearest = MechanicProfile::query()
 
-            $nearestShop = MechanicProfile::query()
                 ->where('is_verified', true)
+
                 ->where(
                     'verification_status',
                     'fully_verified'
                 )
+
                 ->where('is_online', true)
+
                 ->whereNotNull('latitude')
+
                 ->whereNotNull('longitude')
+
                 ->whereNotIn(
                     'user_id',
-                    $excludedShopIds
+                    $excluded
                 )
+
                 ->whereHas('availableMembers')
+
                 ->get()
 
-                ->map(
-                    fn (MechanicProfile $profile): array => [
+                /*
+                 * Filter using the administrator's
+                 * configured maximum dispatch radius.
+                 */
 
-                        'profile' => $profile,
+                ->filter($eligible)
 
-                        'distance_km' =>
-                            $profile->distanceTo(
-                                (float) $serviceRequest->latitude,
-                                (float) $serviceRequest->longitude
-                            ),
+                /*
+                 * Calculate distance from the rider.
+                 */
 
-                    ]
+                ->map(fn ($shop) => [
+
+                    'profile' => $shop,
+
+                    'distance_km' =>
+                        $shop->distanceTo(
+                            $lat,
+                            $lng
+                        ),
+
+                ])
+
+                /*
+                 * Nearest shop always comes first.
+                 */
+
+                ->sort(fn ($a, $b) =>
+
+                    (
+                        $a['distance_km']
+                        <=>
+                        $b['distance_km']
+                    )
+
+                    ?:
+
+                    (
+                        $a['profile']->user_id
+                        <=>
+                        $b['profile']->user_id
+                    )
+
                 )
 
-                ->filter(
-                    fn (array $shop): bool =>
-
-                        $shop['distance_km'] <= $radius
-
-                        && ShopServiceMatcher::isQualified(
-                            $shop['profile'],
-                            $requestedServices
-                        )
-                )
-
-                ->sortBy('distance_km')
                 ->first();
 
-            // KEEP WAITING UNTIL A QUALIFIED SHOP IS FOUND
+            /*
+            |--------------------------------------------------------------------------
+            | NO QUALIFIED SHOP AVAILABLE
+            |--------------------------------------------------------------------------
+            */
 
-            if (!$nearestShop) {
+            if (!$nearest) {
 
-                if (
-                    $serviceRequest->dispatch_status
-                        !== 'pending'
-                ) {
+                if ($job->dispatch_status !== 'pending') {
 
-                    $serviceRequest->update([
-                        'dispatch_status' => 'pending',
+                    $job->update([
+                        'dispatch_status' => 'pending'
                     ]);
 
                 }
 
                 return false;
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | APPLY ADMIN RESPONSE TIMEOUT
+            |--------------------------------------------------------------------------
+            */
+
+            $expires = now()->addSeconds($timeout);
+
+            /*
+            |--------------------------------------------------------------------------
+            | RESPECT OVERALL REQUEST EXPIRATION
+            |--------------------------------------------------------------------------
+            */
+
+            if ($expires->gt($job->expires_at)) {
+
+                $expires = $job->expires_at;
 
             }
 
-            $profile = $nearestShop['profile'];
-
-            // SET OFFER EXPIRATION
-
-            $offerExpiration = now()->addSeconds(
-                (int) config(
-                    'fixmoto.response_timeout',
-                    1200
-                )
-            );
+            /*
+            |--------------------------------------------------------------------------
+            | PREVENT DUPLICATE OR EXPIRED OFFERS
+            |--------------------------------------------------------------------------
+            */
 
             if (
-                $offerExpiration->gt(
-                    $serviceRequest->expires_at
-                )
+                $expires->lte(now())
+
+                || $job->dispatchAttempts()
+                    ->where('status', 'offered')
+                    ->exists()
             ) {
 
-                $offerExpiration =
-                    $serviceRequest->expires_at;
+                return false;
 
             }
 
-            // CREATE OFFER FOR THE SHOP ONLY
+            /*
+            |--------------------------------------------------------------------------
+            | CREATE OFFER FOR THE NEAREST SHOP
+            |--------------------------------------------------------------------------
+            */
 
             DispatchAttempt::create([
 
-                'service_request_id' =>
-                    $serviceRequest->id,
+                'service_request_id' => $job->id,
 
                 'mechanic_id' =>
-                    $profile->user_id,
+                    $nearest['profile']->user_id,
 
-                'status' =>
-                    'offered',
+                'status' => 'offered',
 
-                'expires_at' =>
-                    $offerExpiration,
+                'expires_at' => $expires,
 
                 'distance_km' =>
-                    $nearestShop['distance_km'],
+                    $nearest['distance_km'],
 
                 'attempt_number' =>
-                    $serviceRequest
-                        ->dispatchAttempts()
-                        ->count() + 1,
+                    (int) $job->dispatchAttempts()
+                        ->max('attempt_number') + 1,
 
             ]);
 
-            // WAIT FOR SHOP OWNER'S SELECTION
+            /*
+            |--------------------------------------------------------------------------
+            | UPDATE SERVICE REQUEST STATUS
+            |--------------------------------------------------------------------------
+            */
 
-            $serviceRequest->update([
-
-                'dispatch_status' => 'offered',
-
+            $job->update([
+                'dispatch_status' => 'offered'
             ]);
 
             return true;

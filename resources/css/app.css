@@ -135,3 +135,450 @@
 .admin-notification-item{display:grid;gap:4px;padding:9px 0;border-top:1px solid #DCDCDF;color:#171717;font-size:12px}.admin-notification-item:hover{color:#C90000}.admin-notification-item small{color:#62666D;font-size:10px}
 .photo-crop-viewport img{width:100%;height:100%;object-fit:cover}
 .mechanic-photo-setup-card{max-width:560px}.profile-photo-kicker{margin:10px 0 4px;color:#C90000;font-size:10px;font-weight:800;letter-spacing:.14em}.photo-picker-label{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 14px;border:1px solid #DCDCDF;border-radius:9px;background:#fff;color:#171717;font-size:13px;font-weight:700;cursor:pointer}.photo-crop-layout{display:grid;grid-template-columns:240px minmax(0,1fr);align-items:center;gap:18px;margin:16px 0}.photo-crop-viewport{position:relative;width:240px;height:240px;overflow:hidden;border-radius:50%;background:#F1F3F5;touch-action:none;cursor:grab}.photo-crop-viewport:active{cursor:grabbing}.photo-crop-viewport img{position:absolute;max-width:none;user-select:none;pointer-events:none}.photo-crop-controls{display:grid;gap:8px}.photo-crop-controls p{margin:0;color:#62666D;font-size:12px;line-height:1.5}.photo-crop-controls label,.photo-crop-zoom{font-size:12px;font-weight:700}.photo-crop-controls input[type=range],.photo-crop-zoom input{width:100%;accent-color:#FF0000}.photo-crop-controls small,.profile-photo-file-name{color:#62666D;font-size:11px;overflow-wrap:anywhere}.profile-photo-error{display:block;color:#a32727;margin-top:6px}.profile-photo-setup-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}.settings-photo-crop-row{display:flex;align-items:center;gap:14px;margin:10px 0}.settings-photo-crop-viewport{width:120px;height:120px;flex:none}.photo-crop-zoom{display:grid;gap:7px;min-width:0}.profile-photo-form{display:grid;justify-items:start;gap:8px;max-width:340px}.profile-photo-form input[type=file]{width:100%;max-width:280px;font-size:11px}.profile-photo-form .btn{min-height:36px}.profile-alert{grid-column:1/-1}.mechanic-availability-notice{margin:0 0 16px;border:1px solid #f0d48a;border-radius:10px;padding:13px 15px;background:#fff8e5;color:#72520a;font-size:13px}.mechanic-availability-notice strong{display:block;margin-bottom:4px}.mechanic-availability-notice p{margin:0 0 8px}.mechanic-availability-notice a{font-weight:800;color:#9a6500}@media(max-width:560px){.photo-crop-layout{grid-template-columns:1fr;justify-items:center}.photo-crop-controls{width:100%}.profile-photo-setup-actions{flex-direction:column-reverse}.profile-photo-setup-actions .btn{width:100%}}
+
+/* ==========================================================
+   FIXMOTO GLOBAL ACTION BUTTONS
+   Confirm, Accept, Approve, Reject, Decline and Cancel
+   ========================================================== */
+
+:root {
+    --fm-success: #145740;
+    --fm-success-hover: #104734;
+    --fm-success-active: #0c3829;
+    --fm-success-light: #e5f1ea;
+
+    --fm-danger: #dc2626;
+    --fm-danger-hover: #b91c1c;
+    --fm-danger-active: #991b1b;
+    --fm-danger-light: #fee2e2;
+
+    --fm-cancel-bg: #ffffff;
+    --fm-cancel-hover: #f4f5f4;
+    --fm-cancel-border: #d4d4d8;
+    --fm-cancel-text: #374151;
+
+    --fm-disabled-bg: #e5e7eb;
+    --fm-disabled-text: #9ca3af;
+}
+
+/* ==========================================================
+   CONFIRMATION BUTTONS - GREEN
+   ========================================================== */
+
+body #rider-confirmation-form .rider-confirm-btn,
+body #open-confirmation-modal,
+body #confirm-service-action,
+body .fixmoto-modal-btn.confirm-btn,
+body #rh-submit-request,
+body #rh-confirm-submit,
+body #confirm-shop-location,
+body #sp-confirm-location,
+body button[data-deploy-button],
+body button[data-arrival-submit],
+body .offer-action.primary,
+body .vf-button.vf-primary,
+body .verification-button.primary,
+body .fm-confirm-modal:not(.is-danger) .fm-confirm-submit,
+body .btn-confirm,
+body .btn-accept,
+body .btn-approve,
+body .btn-success,
+body .fm-action-confirm {
+    background: var(--fm-success) !important;
+    background-image: none !important;
+    border-color: var(--fm-success) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+    font-weight: 650;
+    transition:
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        box-shadow 0.18s ease,
+        transform 0.18s ease;
+}
+
+/* ==========================================================
+   CONFIRMATION BUTTONS - HOVER
+   ========================================================== */
+
+body #rider-confirmation-form .rider-confirm-btn:hover:not(:disabled),
+body #open-confirmation-modal:hover:not(:disabled),
+body #confirm-service-action:hover:not(:disabled),
+body .fixmoto-modal-btn.confirm-btn:hover:not(:disabled),
+body #rh-submit-request:hover:not(:disabled),
+body #rh-confirm-submit:hover:not(:disabled),
+body #confirm-shop-location:hover:not(:disabled),
+body #sp-confirm-location:hover:not(:disabled),
+body button[data-deploy-button]:hover:not(:disabled),
+body button[data-arrival-submit]:hover:not(:disabled),
+body .offer-action.primary:hover:not(:disabled),
+body .vf-button.vf-primary:hover:not(:disabled),
+body .verification-button.primary:hover:not(:disabled),
+body .fm-confirm-modal:not(.is-danger) .fm-confirm-submit:hover:not(:disabled),
+body .btn-confirm:hover:not(:disabled),
+body .btn-accept:hover:not(:disabled),
+body .btn-approve:hover:not(:disabled),
+body .btn-success:hover:not(:disabled),
+body .fm-action-confirm:hover:not(:disabled) {
+    background: var(--fm-success-hover) !important;
+    background-image: none !important;
+    border-color: var(--fm-success-hover) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(20, 87, 64, 0.15) !important;
+}
+
+/* ==========================================================
+   CONFIRMATION BUTTONS - ACTIVE
+   ========================================================== */
+
+body .fm-action-confirm:active:not(:disabled),
+body .btn-confirm:active:not(:disabled),
+body .btn-accept:active:not(:disabled),
+body .btn-approve:active:not(:disabled),
+body #open-confirmation-modal:active:not(:disabled),
+body #confirm-service-action:active:not(:disabled),
+body #rh-confirm-submit:active:not(:disabled),
+body .fm-confirm-modal:not(.is-danger) .fm-confirm-submit:active:not(:disabled) {
+    background: var(--fm-success-active) !important;
+    border-color: var(--fm-success-active) !important;
+    color: #ffffff !important;
+    transform: translateY(1px);
+}
+
+/* ==========================================================
+   REJECT AND DECLINE BUTTONS - RED
+   ========================================================== */
+
+body .offer-action.danger,
+body .btn.danger,
+body .vf-button.vf-danger,
+body .vf-button.vf-danger-outline,
+body button[data-vf-reject],
+body button[data-decision="reject"],
+body #vf-confirm-rejection,
+body .verification-button.danger,
+body .fm-confirm-modal.is-danger .fm-confirm-submit,
+body .reject-action,
+body .btn-reject,
+body .btn-decline,
+body .btn-danger,
+body .suspend-action,
+body .fm-action-reject {
+    background: var(--fm-danger) !important;
+    background-image: none !important;
+    border-color: var(--fm-danger) !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+    font-weight: 650;
+    transition:
+        background-color 0.18s ease,
+        border-color 0.18s ease,
+        box-shadow 0.18s ease,
+        transform 0.18s ease;
+}
+
+/* ==========================================================
+   REJECT AND DECLINE BUTTONS - HOVER
+   ========================================================== */
+
+body .offer-action.danger:hover:not(:disabled),
+body .btn.danger:hover:not(:disabled),
+body .vf-button.vf-danger:hover:not(:disabled),
+body .vf-button.vf-danger-outline:hover:not(:disabled),
+body button[data-vf-reject]:hover:not(:disabled),
+body button[data-decision="reject"]:hover:not(:disabled),
+body #vf-confirm-rejection:hover:not(:disabled),
+body .verification-button.danger:hover:not(:disabled),
+body .fm-confirm-modal.is-danger .fm-confirm-submit:hover:not(:disabled),
+body .reject-action:hover:not(:disabled),
+body .btn-reject:hover:not(:disabled),
+body .btn-decline:hover:not(:disabled),
+body .btn-danger:hover:not(:disabled),
+body .suspend-action:hover:not(:disabled),
+body .fm-action-reject:hover:not(:disabled) {
+    background: var(--fm-danger-hover) !important;
+    background-image: none !important;
+    border-color: var(--fm-danger-hover) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.15) !important;
+}
+
+/* ==========================================================
+   REJECT AND DECLINE BUTTONS - ACTIVE
+   ========================================================== */
+
+body .fm-action-reject:active:not(:disabled),
+body .btn-reject:active:not(:disabled),
+body .btn-decline:active:not(:disabled),
+body .btn-danger:active:not(:disabled),
+body #vf-confirm-rejection:active:not(:disabled),
+body .fm-confirm-modal.is-danger .fm-confirm-submit:active:not(:disabled) {
+    background: var(--fm-danger-active) !important;
+    border-color: var(--fm-danger-active) !important;
+    color: #ffffff !important;
+    transform: translateY(1px);
+}
+
+/* ==========================================================
+   CANCEL BUTTONS - WHITE
+   ========================================================== */
+
+body .fm-confirm-cancel,
+body .fixmoto-modal-btn.cancel-btn,
+body #cancel-confirmation,
+body #rh-cancel-submit,
+body #verification-modal-cancel,
+body #fmConfirmCancel,
+body .fm-action-cancel {
+    background: var(--fm-cancel-bg) !important;
+    background-image: none !important;
+    border: 1px solid var(--fm-cancel-border) !important;
+    color: var(--fm-cancel-text) !important;
+    box-shadow: none !important;
+    font-weight: 600;
+    transition:
+        background-color 0.18s ease,
+        border-color 0.18s ease;
+}
+
+/* ==========================================================
+   CANCEL BUTTONS - HOVER
+   ========================================================== */
+
+body .fm-confirm-cancel:hover:not(:disabled),
+body .fixmoto-modal-btn.cancel-btn:hover:not(:disabled),
+body #cancel-confirmation:hover:not(:disabled),
+body #rh-cancel-submit:hover:not(:disabled),
+body #verification-modal-cancel:hover:not(:disabled),
+body #fmConfirmCancel:hover:not(:disabled),
+body .fm-action-cancel:hover:not(:disabled) {
+    background: var(--fm-cancel-hover) !important;
+    border-color: #b9b9bf !important;
+    color: #171717 !important;
+}
+
+/* ==========================================================
+   RIDER CONFIRM SERVICE PROGRESS CARD
+   ========================================================== */
+
+body .rider-confirmation-card {
+    background: #f0f6f2 !important;
+    border: 1px solid #d9e5dd !important;
+    border-radius: 18px;
+}
+
+body .rider-confirmation-heading h3 {
+    color: var(--fm-success) !important;
+    font-weight: 750;
+}
+
+body #rider-confirmation-form {
+    width: 100%;
+    margin: 0;
+}
+
+body #rider-confirmation-form .rider-confirm-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 54px;
+    padding: 14px 20px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    background: var(--fm-success) !important;
+    background-image: none !important;
+    border-color: var(--fm-success) !important;
+    color: #ffffff !important;
+}
+
+body #rider-confirmation-form .rider-confirm-btn:hover:not(:disabled) {
+    background: var(--fm-success-hover) !important;
+    border-color: var(--fm-success-hover) !important;
+}
+
+/* ==========================================================
+   GREEN CONFIRMATION MODAL ICONS
+   ========================================================== */
+
+body .fm-confirm-modal:not(.is-danger) .fm-confirm-icon,
+body .fixmoto-modal-icon,
+body .rh-dialog-icon,
+body .verification-modal-icon.approved,
+body .fm-confirm-icon-success {
+    background: var(--fm-success-light) !important;
+    color: var(--fm-success) !important;
+}
+
+body .fm-confirm-modal:not(.is-danger) .fm-confirm-icon svg,
+body .fixmoto-modal-icon svg,
+body .rh-dialog-icon svg,
+body .verification-modal-icon.approved svg,
+body .fm-confirm-icon-success svg {
+    color: var(--fm-success) !important;
+    stroke: currentColor !important;
+}
+
+/* ==========================================================
+   RED REJECTION MODAL ICONS
+   ========================================================== */
+
+body .fm-confirm-modal.is-danger .fm-confirm-icon,
+body .verification-modal-icon.rejected,
+body .fm-confirm-icon-danger {
+    background: var(--fm-danger-light) !important;
+    color: var(--fm-danger) !important;
+}
+
+body .fm-confirm-modal.is-danger .fm-confirm-icon svg,
+body .verification-modal-icon.rejected svg,
+body .fm-confirm-icon-danger svg {
+    color: var(--fm-danger) !important;
+    stroke: currentColor !important;
+}
+
+/* ==========================================================
+   BUTTON ICONS
+   ========================================================== */
+
+body .fm-action-confirm svg,
+body .fm-action-reject svg,
+body .fm-action-cancel svg,
+body .btn-confirm svg,
+body .btn-accept svg,
+body .btn-approve svg,
+body .btn-success svg,
+body .btn-reject svg,
+body .btn-decline svg,
+body .btn-danger svg,
+body .offer-action svg,
+body .fm-confirm-submit svg,
+body .vf-button.vf-primary svg,
+body .vf-button.vf-danger svg,
+body .vf-button.vf-danger-outline svg,
+body button[data-decision="reject"] svg,
+body button[data-deploy-button] svg,
+body button[data-arrival-submit] svg,
+body #open-confirmation-modal svg,
+body #confirm-service-action svg,
+body #rh-submit-request svg,
+body #rh-confirm-submit svg {
+    color: inherit !important;
+    stroke: currentColor !important;
+    flex-shrink: 0;
+}
+
+/* ==========================================================
+   DISABLED BUTTONS - GRAY
+   ========================================================== */
+
+body #rider-confirmation-form .rider-confirm-btn:disabled,
+body #open-confirmation-modal:disabled,
+body #confirm-service-action:disabled,
+body .fixmoto-modal-btn.confirm-btn:disabled,
+body .fixmoto-modal-btn.cancel-btn:disabled,
+body #rh-submit-request:disabled,
+body #rh-confirm-submit:disabled,
+body #rh-cancel-submit:disabled,
+body #confirm-shop-location:disabled,
+body #sp-confirm-location:disabled,
+body button[data-deploy-button]:disabled,
+body button[data-arrival-submit]:disabled,
+body .offer-action:disabled,
+body .vf-button:disabled,
+body .verification-button:disabled,
+body .fm-confirm-submit:disabled,
+body .fm-confirm-cancel:disabled,
+body .fm-action-confirm:disabled,
+body .fm-action-reject:disabled,
+body .fm-action-cancel:disabled,
+body .btn-confirm:disabled,
+body .btn-accept:disabled,
+body .btn-approve:disabled,
+body .btn-reject:disabled,
+body .btn-decline:disabled,
+body .btn-success:disabled,
+body .btn-danger:disabled,
+body #vf-confirm-rejection:disabled {
+    background: var(--fm-disabled-bg) !important;
+    background-image: none !important;
+    color: var(--fm-disabled-text) !important;
+    border-color: var(--fm-disabled-bg) !important;
+    opacity: 1 !important;
+    cursor: not-allowed !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+
+/* ==========================================================
+   KEYBOARD ACCESSIBILITY
+   ========================================================== */
+
+body .fm-action-confirm:focus-visible,
+body .fm-action-reject:focus-visible,
+body .fm-action-cancel:focus-visible,
+body .btn-confirm:focus-visible,
+body .btn-reject:focus-visible,
+body .btn-accept:focus-visible,
+body .btn-approve:focus-visible,
+body #open-confirmation-modal:focus-visible,
+body #confirm-service-action:focus-visible,
+body #rh-submit-request:focus-visible,
+body #rh-confirm-submit:focus-visible,
+body .fm-confirm-submit:focus-visible,
+body .verification-button:focus-visible,
+body .vf-button:focus-visible,
+body .offer-action:focus-visible {
+    outline: 3px solid #94a3b8 !important;
+    outline-offset: 3px;
+}
+
+/* ==========================================================
+   MOBILE RESPONSIVE
+   ========================================================== */
+
+@media (max-width: 600px) {
+
+    body #rider-confirmation-form .rider-confirm-btn {
+        width: 100%;
+        min-height: 50px;
+        padding: 12px 16px;
+        font-size: 14px;
+    }
+
+    body .fm-confirm-submit,
+    body .fm-confirm-cancel,
+    body .fixmoto-modal-btn,
+    body .fm-action-confirm,
+    body .fm-action-reject,
+    body .fm-action-cancel {
+        min-height: 46px;
+    }
+
+}
+
+/* ==========================================================
+   REDUCED MOTION
+   ========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    body .fm-action-confirm,
+    body .fm-action-reject,
+    body .fm-action-cancel,
+    body .fm-confirm-submit,
+    body .offer-action,
+    body .vf-button,
+    body #open-confirmation-modal,
+    body #confirm-service-action {
+        transition: none !important;
+        transform: none !important;
+    }
+
+}
+
+/* ==========================================================
+   END OF FIXMOTO GLOBAL ACTION BUTTONS
+   ========================================================== */

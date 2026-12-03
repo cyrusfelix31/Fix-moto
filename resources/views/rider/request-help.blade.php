@@ -1,952 +1,2524 @@
-
 @extends('layouts.app')
-
-@section('title', 'Request Roadside Help')
-@section('page_title', 'Request roadside help')
+@section('title', 'Request roadside help')
+@section('page_title', 'Request Help')
 
 @section('content')
 
-<div class="page">
+@php
+    $selectedVehicle = old('vehicle_id');
+    $selectedServices = (array) old('services', []);
 
-    <nav class="rider-breadcrumb"
-         aria-label="Breadcrumb">
+    $requestConfig = [
+        'latitude' => old('latitude'),
+        'longitude' => old('longitude'),
+        'defaultLatitude' => 13.4115,
+        'defaultLongitude' => 121.1803,
+    ];
 
-        <ol>
-            <li>
-                <a href="{{ route('rider.dashboard') }}">
-                    Dashboard
-                </a>
-            </li>
+    $serviceIcons = [
+        'Flat tire' => 'circle-dot',
+        'Battery problem' => 'battery-charging',
+        'Brake problem' => 'disc',
+        'Engine problem' => 'wrench',
+        'Chain problem' => 'link',
+        'Electrical problem' => 'zap',
+        'Fuel problem' => 'fuel',
+        'Flat Tire Repair' => 'circle-dot',
+        'Battery Repair' => 'battery-charging',
+        'Brake Repair' => 'disc',
+        'Engine Repair' => 'wrench',
+    ];
+@endphp
 
-            <li aria-current="page">
-                Request help
-            </li>
-        </ol>
+<style>
+    /* ========================================
+       GENERAL LAYOUT
+       ======================================== */
 
-    </nav>
+    .rh-page {
+        --rh-primary: #d90000;
+        --rh-primary-hover: #b90000;
+        --rh-text: #171717;
+        --rh-muted: #71717a;
+        --rh-border: #e4e4e7;
+        --rh-background: #f7f7f8;
 
-    <div class="card rider-request-card">
+        width: 100%;
+        max-width: 1150px;
+        margin: 0 auto;
+        color: var(--rh-text);
+    }
 
-        <h2>Request roadside help</h2>
+    .rh-page * {
+        box-sizing: border-box;
+    }
 
-        <p class="muted request-intro">
+    .rh-wrapper {
+        padding: 16px;
+        background: #f5f5f5;
+        border: 1px solid #e5e5e5;
+        border-radius: 22px;
+    }
 
-            Complete these three steps to get help.
+    .rh-card {
+        padding: 26px;
+        background: #ffffff;
+        border: 1px solid var(--rh-border);
+        border-radius: 18px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, .025);
+    }
 
-        </p>
+    .rh-page [hidden] {
+        display: none !important;
+    }
 
-        {{-- VALIDATION ERRORS --}}
+    .rh-page button,
+    .rh-page input,
+    .rh-page textarea {
+        font-family: inherit;
+    }
 
-        @if($errors->any())
+    /* ========================================
+       HEADER
+       ======================================== */
 
-            <div class="alert error rider-error"
-                 role="alert">
+    .rh-header {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        margin-bottom: 25px;
+    }
 
+    .rh-header-icon {
+        display: grid;
+        place-items: center;
+        width: 60px;
+        height: 60px;
+        flex-shrink: 0;
+        border-radius: 16px;
+        background: #fff0f0;
+        color: var(--rh-primary);
+    }
+
+    .rh-header-icon svg {
+        width: 28px;
+        height: 28px;
+        stroke-width: 2;
+    }
+
+    .rh-header h2 {
+        margin: 0 0 7px;
+        font-size: 25px;
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--rh-text);
+    }
+
+    .rh-header p {
+        margin: 0;
+        color: var(--rh-muted);
+        font-size: 15px;
+        line-height: 1.6;
+    }
+
+    /* ========================================
+       THREE-STEP PROGRESS
+       ======================================== */
+
+    .rh-stepper {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 0 30px;
+        margin-bottom: 30px;
+        border-bottom: 1px solid var(--rh-border);
+    }
+
+    .rh-step {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    .rh-step-number {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #f3f4f6;
+        color: #71717a;
+        font-size: 14px;
+        font-weight: 750;
+    }
+
+    .rh-step-label {
+        color: #71717a;
+        font-size: 14px;
+        font-weight: 600;
+    }
+
+    .rh-step.active .rh-step-number {
+        background: var(--rh-primary);
+        color: #ffffff;
+    }
+
+    .rh-step.active .rh-step-label {
+        color: var(--rh-primary);
+    }
+
+    .rh-step.completed .rh-step-number {
+        background: var(--rh-primary);
+        color: #ffffff;
+    }
+
+    .rh-step.completed .rh-step-label {
+        color: var(--rh-text);
+    }
+
+    .rh-step-line {
+        flex: 1;
+        min-width: 15px;
+        height: 2px;
+        background: #d9d9dc;
+        border-radius: 5px;
+    }
+
+    .rh-step-line.completed {
+        background: var(--rh-primary);
+    }
+
+    /* ========================================
+       SECTION CONTAINER
+       ======================================== */
+
+    .rh-section {
+        padding: 18px;
+        border: 1px solid var(--rh-border);
+        border-radius: 18px;
+        background: #ffffff;
+    }
+
+    .rh-section-heading {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .rh-section-heading svg {
+        width: 21px;
+        height: 21px;
+        color: var(--rh-primary);
+        flex-shrink: 0;
+    }
+
+    .rh-section-heading h3 {
+        margin: 0;
+        font-size: 21px;
+        font-weight: 650;
+        color: var(--rh-text);
+    }
+
+    .rh-description {
+        color: var(--rh-muted);
+        font-size: 15px;
+        line-height: 1.7;
+        margin: 0 0 18px;
+    }
+
+    /* ========================================
+       SELECT VEHICLE
+       ======================================== */
+
+    .rh-vehicle-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .rh-vehicle-option {
+        position: relative;
+        display: block;
+        margin: 0;
+        cursor: pointer;
+    }
+
+    .rh-vehicle-option input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+    }
+
+    .rh-vehicle-card {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        width: 100%;
+        min-height: 126px;
+        padding: 17px;
+        border: 1px solid var(--rh-border);
+        border-radius: 16px;
+        background: #ffffff;
+        transition:
+            background .18s ease,
+            border-color .18s ease,
+            box-shadow .18s ease;
+    }
+
+    .rh-vehicle-option:hover .rh-vehicle-card {
+        border-color: #a1a1aa;
+        background: #fafafa;
+    }
+
+    .rh-vehicle-option input:checked + .rh-vehicle-card {
+        background: #fff7f7;
+        border-color: var(--rh-primary);
+        box-shadow: 0 0 0 2px rgba(217, 0, 0, .07);
+    }
+
+    .rh-vehicle-option input:focus-visible + .rh-vehicle-card {
+        outline: 2px solid var(--rh-primary);
+        outline-offset: 3px;
+    }
+
+    .rh-vehicle-icon {
+        display: grid;
+        place-items: center;
+        width: 55px;
+        height: 55px;
+        flex-shrink: 0;
+        border-radius: 13px;
+        background: #f1f3f5;
+        color: #525b65;
+    }
+
+    .rh-vehicle-icon svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .rh-vehicle-option input:checked
+    + .rh-vehicle-card .rh-vehicle-icon {
+        background: #ffe8e8;
+        color: var(--rh-primary);
+    }
+
+    .rh-vehicle-details {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .rh-vehicle-details h4 {
+        margin: 0 0 8px;
+        font-size: 19px;
+        font-weight: 650;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+        color: var(--rh-text);
+    }
+
+    .rh-vehicle-meta {
+        margin: 0 0 5px;
+        font-size: 14px;
+        color: var(--rh-muted);
+        line-height: 1.6;
+    }
+
+    .rh-vehicle-category {
+        margin: 0;
+        font-size: 13px;
+        color: var(--rh-muted);
+    }
+
+    .rh-radio-indicator {
+        position: relative;
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+        border: 2px solid #a1a1aa;
+        border-radius: 50%;
+        background: #ffffff;
+    }
+
+    .rh-vehicle-option input:checked
+    + .rh-vehicle-card .rh-radio-indicator {
+        border-color: var(--rh-primary);
+    }
+
+    .rh-vehicle-option input:checked
+    + .rh-vehicle-card .rh-radio-indicator::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--rh-primary);
+        transform: translate(-50%, -50%);
+    }
+
+    /* ========================================
+       ADD ANOTHER VEHICLE
+       ======================================== */
+
+    .rh-add-vehicle {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-top: 16px;
+        padding: 17px;
+        min-height: 96px;
+        border: 1px dashed #d0d0d4;
+        border-radius: 14px;
+        background: #fafafa;
+        text-decoration: none !important;
+        transition: .18s ease;
+    }
+
+    .rh-add-vehicle:hover {
+        border-color: var(--rh-primary);
+        background: #fffafa;
+    }
+
+    .rh-add-icon {
+        display: grid;
+        place-items: center;
+        width: 55px;
+        height: 55px;
+        flex-shrink: 0;
+        border-radius: 13px;
+        background: #f1f3f5;
+        color: #52525b;
+    }
+
+    .rh-add-icon svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .rh-add-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .rh-add-content h4 {
+        margin: 0 0 7px;
+        font-size: 19px;
+        color: var(--rh-text);
+        font-weight: 650;
+    }
+
+    .rh-add-content p {
+        margin: 0;
+        color: var(--rh-muted);
+        font-size: 14px;
+        line-height: 1.5;
+    }
+
+    .rh-add-arrow {
+        width: 20px;
+        height: 20px;
+        color: #71717a;
+        flex-shrink: 0;
+    }
+
+    .rh-empty-state {
+        grid-column: 1 / -1;
+        padding: 28px 18px;
+        text-align: center;
+        border: 1px dashed var(--rh-border);
+        border-radius: 14px;
+        background: #fafafa;
+    }
+
+    .rh-empty-state svg {
+        width: 35px;
+        height: 35px;
+        color: #a1a1aa;
+    }
+
+    .rh-empty-state h4 {
+        margin: 12px 0 8px;
+        font-size: 17px;
+    }
+
+    .rh-empty-state p {
+        margin: 0;
+        color: var(--rh-muted);
+        font-size: 14px;
+    }
+
+    /* ========================================
+       SELECT SERVICES
+       ======================================== */
+
+    .rh-service-toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 0 0 16px;
+    }
+
+    .rh-selected-count {
+        padding: 7px 11px;
+        border: 1px solid #f2d6d6;
+        border-radius: 8px;
+        background: #fff3f3;
+        color: var(--rh-primary);
+        font-size: 12px;
+        font-weight: 650;
+    }
+
+    .rh-service-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 13px;
+    }
+
+    .rh-service-option {
+        display: block;
+        position: relative;
+        margin: 0;
+        cursor: pointer;
+    }
+
+    .rh-service-option input {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+    }
+
+    .rh-service-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 84px;
+        padding: 15px;
+        border: 1px solid var(--rh-border);
+        border-radius: 14px;
+        background: #ffffff;
+        transition: .18s ease;
+    }
+
+    .rh-service-option:hover .rh-service-card {
+        border-color: #a1a1aa;
+        background: #fafafa;
+    }
+
+    .rh-service-option input:checked + .rh-service-card {
+        border-color: var(--rh-primary);
+        background: #fff7f7;
+    }
+
+    .rh-service-option input:focus-visible + .rh-service-card {
+        outline: 2px solid var(--rh-primary);
+        outline-offset: 3px;
+    }
+
+    .rh-service-icon {
+        display: grid;
+        place-items: center;
+        width: 43px;
+        height: 43px;
+        flex-shrink: 0;
+        border-radius: 11px;
+        background: #f3f4f6;
+        color: #52525b;
+    }
+
+    .rh-service-icon svg {
+        width: 21px;
+        height: 21px;
+    }
+
+    .rh-service-option input:checked
+    + .rh-service-card .rh-service-icon {
+        color: var(--rh-primary);
+        background: #ffe8e8;
+    }
+
+    .rh-service-name {
+        flex: 1;
+        min-width: 0;
+        font-size: 15px;
+        font-weight: 650;
+        overflow-wrap: anywhere;
+    }
+
+    .rh-checkbox-indicator {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+        border: 1.5px solid #a1a1aa;
+        border-radius: 6px;
+        background: #ffffff;
+    }
+
+    .rh-checkbox-indicator svg {
+        width: 15px;
+        height: 15px;
+        color: #ffffff;
+        opacity: 0;
+    }
+
+    .rh-service-option input:checked
+    + .rh-service-card .rh-checkbox-indicator {
+        background: var(--rh-primary);
+        border-color: var(--rh-primary);
+    }
+
+    .rh-service-option input:checked
+    + .rh-service-card .rh-checkbox-indicator svg {
+        opacity: 1;
+    }
+
+    /* ========================================
+       INPUT FIELDS
+       ======================================== */
+
+    .rh-field {
+        margin-top: 22px;
+    }
+
+    .rh-field-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 9px;
+        color: var(--rh-text);
+        font-size: 14px;
+        font-weight: 650;
+    }
+
+    .rh-optional {
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--rh-muted);
+    }
+
+    .rh-input,
+    .rh-textarea {
+        display: block;
+        width: 100%;
+        padding: 13px 14px;
+        border: 1px solid #dcdce0;
+        border-radius: 10px;
+        outline: none;
+        background: #ffffff;
+        color: var(--rh-text);
+        font-size: 14px;
+        transition: .18s ease;
+    }
+
+    .rh-input:focus,
+    .rh-textarea:focus {
+        border-color: var(--rh-primary);
+        box-shadow: 0 0 0 3px rgba(217, 0, 0, .06);
+    }
+
+    .rh-textarea {
+        min-height: 110px;
+        resize: vertical;
+        line-height: 1.6;
+    }
+
+    .rh-input-footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--rh-muted);
+    }
+
+    /* ========================================
+       LOCATION MAP
+       ======================================== */
+
+    .rh-location-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+
+    .rh-location-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        min-height: 44px;
+        padding: 11px 15px;
+        border: 1px solid #dedee2;
+        border-radius: 10px;
+        background: #ffffff;
+        color: var(--rh-text);
+        font-weight: 600;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+    .rh-location-btn svg {
+        width: 17px;
+        height: 17px;
+    }
+
+    .rh-location-btn:hover {
+        background: #f5f5f5;
+        border-color: #bdbdc3;
+    }
+
+    .rh-location-btn:disabled {
+        opacity: .6;
+        cursor: wait;
+    }
+
+    #rh-map {
+        width: 100%;
+        height: 370px;
+        min-height: 280px;
+        border: 1px solid var(--rh-border);
+        border-radius: 13px;
+        background: #f3f4f6;
+        overflow: hidden;
+        z-index: 1;
+    }
+
+    .rh-location-message {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 13px;
+        margin-top: 13px;
+        border: 1px solid #e4e4e7;
+        border-radius: 10px;
+        background: #f8f9fa;
+        color: #52525b;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .rh-location-message svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+
+    .rh-location-message.success {
+        background: #f0fdf4;
+        border-color: #bbf7d0;
+        color: #166534;
+    }
+
+    .rh-location-message.error {
+        background: #fff3f3;
+        border-color: #fecaca;
+        color: #b91c1c;
+    }
+
+    .rh-coordinate-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 14px;
+    }
+
+    .rh-coordinate-card {
+        padding: 12px;
+        border: 1px solid var(--rh-border);
+        border-radius: 10px;
+        background: #fafafa;
+    }
+
+    .rh-coordinate-card small {
+        display: block;
+        margin-bottom: 5px;
+        color: var(--rh-muted);
+        font-size: 12px;
+    }
+
+    .rh-coordinate-card strong {
+        display: block;
+        font-size: 14px;
+        font-weight: 650;
+        overflow-wrap: anywhere;
+    }
+
+    .rh-map-marker {
+        display: grid;
+        place-items: center;
+        width: 37px;
+        height: 37px;
+        border: 3px solid #ffffff;
+        border-radius: 50%;
+        background: #d90000;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 750;
+        box-shadow: 0 3px 9px rgba(0, 0, 0, .22);
+    }
+
+    /* ========================================
+       REQUEST SUMMARY
+       ======================================== */
+
+    .rh-review {
+        padding: 18px;
+        margin-top: 22px;
+        border: 1px solid var(--rh-border);
+        border-radius: 15px;
+        background: #fafafa;
+    }
+
+    .rh-review-heading {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid var(--rh-border);
+    }
+
+    .rh-review-heading svg {
+        width: 21px;
+        height: 21px;
+        color: var(--rh-primary);
+    }
+
+    .rh-review-heading h3 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 650;
+    }
+
+    .rh-review-row {
+        display: grid;
+        grid-template-columns: 140px minmax(0, 1fr);
+        gap: 14px;
+        padding: 15px 0;
+        border-bottom: 1px solid #e7e7e7;
+    }
+
+    .rh-review-row:last-child {
+        border-bottom: none;
+        padding-bottom: 0;
+    }
+
+    .rh-review-label {
+        color: var(--rh-muted);
+        font-size: 13px;
+    }
+
+    .rh-review-value {
+        color: var(--rh-text);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.6;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+    }
+
+    .rh-review-services {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .rh-review-tag {
+        padding: 6px 10px;
+        border: 1px solid #f2caca;
+        border-radius: 7px;
+        background: #fff0f0;
+        color: #b91c1c;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    /* ========================================
+       NAVIGATION BUTTONS
+       ======================================== */
+
+    .rh-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin-top: 22px;
+    }
+
+    .rh-actions.end {
+        justify-content: flex-end;
+    }
+
+    .rh-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 54px;
+        padding: 14px 20px;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        font-size: 15px;
+        font-weight: 650;
+        line-height: 1.5;
+        cursor: pointer;
+        transition: .18s ease;
+    }
+
+    .rh-btn svg {
+        width: 19px;
+        height: 19px;
+        flex-shrink: 0;
+    }
+
+    .rh-btn-primary {
+        min-width: 220px;
+        background: var(--rh-primary);
+        color: #ffffff;
+    }
+
+    .rh-btn-primary:hover:not(:disabled) {
+        background: var(--rh-primary-hover);
+    }
+
+    .rh-btn-primary:disabled {
+        background: #f3f4f6;
+        color: #a1a1aa;
+        border-color: #f3f4f6;
+        cursor: not-allowed;
+    }
+
+    .rh-btn-secondary {
+        background: #ffffff;
+        border-color: #dcdce0;
+        color: #3f3f46;
+    }
+
+    .rh-btn-secondary:hover {
+        background: #f5f5f5;
+    }
+
+    /* ========================================
+       VALIDATION MESSAGE
+       ======================================== */
+
+    .rh-validation {
+        padding: 15px;
+        margin-bottom: 20px;
+        border: 1px solid #fecaca;
+        border-radius: 11px;
+        background: #fff3f3;
+        color: #b91c1c;
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    .rh-validation strong {
+        display: block;
+        margin-bottom: 7px;
+        font-size: 14px;
+    }
+
+    .rh-validation ul {
+        margin: 0;
+        padding-left: 19px;
+    }
+
+    /* ========================================
+       SUBMISSION CONFIRMATION MODAL
+       ======================================== */
+
+    .rh-dialog {
+        width: min(460px, calc(100% - 30px));
+        max-height: 90vh;
+        overflow: auto;
+        padding: 0;
+        border: none;
+        border-radius: 20px;
+        background: #ffffff;
+        box-shadow: 0 25px 70px rgba(0, 0, 0, .2);
+    }
+
+    .rh-dialog::backdrop {
+        background: rgba(0, 0, 0, .48);
+        backdrop-filter: blur(4px);
+    }
+
+    .rh-dialog-content {
+        padding: 30px;
+        text-align: center;
+    }
+
+    .rh-dialog-icon {
+        display: grid;
+        place-items: center;
+        width: 72px;
+        height: 72px;
+        margin: 0 auto 20px;
+        border-radius: 50%;
+        background: #fff0f0;
+        color: var(--rh-primary);
+    }
+
+    .rh-dialog-icon svg {
+        width: 33px;
+        height: 33px;
+    }
+
+    .rh-dialog h3 {
+        margin: 0 0 13px;
+        font-size: 23px;
+        font-weight: 700;
+    }
+
+    .rh-dialog p {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.8;
+        color: var(--rh-muted);
+    }
+
+    .rh-dialog-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 25px;
+    }
+
+    .rh-dialog-actions .rh-btn {
+        min-width: 0;
+    }
+
+    /* ========================================
+       RESPONSIVE DESIGN
+       ======================================== */
+
+    @media (max-width: 950px) {
+        .rh-stepper {
+            gap: 8px;
+        }
+
+        .rh-step-label {
+            font-size: 12px;
+        }
+
+        .rh-vehicle-card {
+            padding: 13px;
+            gap: 11px;
+        }
+
+        .rh-vehicle-icon {
+            width: 46px;
+            height: 46px;
+        }
+
+        .rh-vehicle-details h4 {
+            font-size: 17px;
+        }
+    }
+
+    @media (max-width: 720px) {
+        .rh-wrapper {
+            padding: 8px;
+            border-radius: 17px;
+        }
+
+        .rh-card {
+            padding: 18px;
+        }
+
+        .rh-header h2 {
+            font-size: 21px;
+        }
+
+        .rh-header p {
+            font-size: 13px;
+        }
+
+        .rh-header-icon {
+            width: 50px;
+            height: 50px;
+        }
+
+        .rh-stepper {
+            justify-content: space-between;
+            gap: 7px;
+            padding-bottom: 22px;
+            margin-bottom: 22px;
+        }
+
+        .rh-step {
+            flex: 1;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 7px;
+        }
+
+        .rh-step-label {
+            font-size: 11px;
+        }
+
+        .rh-step-number {
+            width: 32px;
+            height: 32px;
+        }
+
+        .rh-step-line {
+            min-width: 10px;
+            margin-top: -20px;
+        }
+
+        .rh-vehicle-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .rh-service-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .rh-vehicle-card {
+            min-height: 106px;
+        }
+
+        .rh-section {
+            padding: 14px;
+        }
+
+        .rh-section-heading h3 {
+            font-size: 18px;
+        }
+
+        .rh-add-content h4 {
+            font-size: 16px;
+        }
+
+        .rh-add-content p {
+            font-size: 12px;
+        }
+
+        .rh-actions {
+            gap: 9px;
+        }
+
+        .rh-btn {
+            min-height: 50px;
+            padding: 12px;
+            font-size: 13px;
+        }
+
+        .rh-btn-primary {
+            min-width: 0;
+            flex: 1;
+        }
+
+        #rh-map {
+            height: 320px;
+        }
+
+        .rh-review-row {
+            grid-template-columns: 1fr;
+            gap: 6px;
+        }
+    }
+
+    @media (max-width: 380px) {
+        .rh-card {
+            padding: 12px;
+        }
+
+        .rh-section {
+            padding: 11px;
+        }
+
+        .rh-vehicle-icon,
+        .rh-add-icon {
+            width: 40px;
+            height: 40px;
+        }
+
+        .rh-vehicle-details h4 {
+            font-size: 16px;
+        }
+
+        .rh-coordinate-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .rh-location-btn {
+            width: 100%;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .rh-page * {
+            scroll-behavior: auto !important;
+            transition: none !important;
+        }
+    }
+</style>
+
+<div class="rh-page">
+
+    {{-- Validation errors --}}
+
+    @if($errors->any())
+        <div class="rh-validation" role="alert">
+            <strong>Please review your request.</strong>
+
+            <ul>
                 @foreach($errors->all() as $error)
-
-                    <div>{{ $error }}</div>
-
+                    <li>{{ $error }}</li>
                 @endforeach
+            </ul>
+        </div>
+    @endif
 
-            </div>
+    @if(session('warning'))
+        <div class="rh-validation" role="alert">
+            {{ session('warning') }}
+        </div>
+    @endif
 
-        @endif
+    <div class="rh-wrapper">
 
-        {{-- REQUEST STEPPER --}}
+        <div class="rh-card">
 
-        <nav class="request-stepper"
-             aria-label="Request steps">
+            {{-- Page header --}}
 
-            <button type="button"
-                    class="stepper-step active"
-                    data-step-target="0"
-                    aria-current="step">
+            <header class="rh-header">
 
-                <span>1</span>
+                <div class="rh-header-icon">
+                    <i data-lucide="truck"></i>
+                </div>
 
-                <b>Select Vehicle</b>
+                <div>
+                    <h2>Request roadside help</h2>
 
-            </button>
-
-            <i aria-hidden="true"></i>
-
-            <button type="button"
-                    class="stepper-step"
-                    data-step-target="1">
-
-                <span>2</span>
-
-                <b>Select Services</b>
-
-            </button>
-
-            <i aria-hidden="true"></i>
-
-            <button type="button"
-                    class="stepper-step"
-                    data-step-target="2">
-
-                <span>3</span>
-
-                <b>Location</b>
-
-            </button>
-
-        </nav>
-
-        <form id="service-request-form"
-              method="POST"
-              action="{{ route('rider.requests.store') }}"
-              class="request-wizard"
-              novalidate>
-
-            @csrf
-
-            {{-- ======================================
-                 STEP 1: SELECT VEHICLE
-                 ====================================== --}}
-
-            <section class="wizard-panel"
-                     data-wizard-step="0">
-
-                <label for="request-vehicle">
-
-                    Select Vehicle
-
-                </label>
-
-                <select id="request-vehicle"
-                        name="vehicle_id"
-                        required>
-
-                    <option value="">
-
-                        Choose one of your vehicles
-
-                    </option>
-
-                    @foreach($vehicles as $vehicle)
-
-                        <option value="{{ $vehicle->id }}"
-
-                            @selected(
-                                old('vehicle_id')
-                                    == $vehicle->id
-                            )>
-
-                            {{ $vehicleCategories[
-                                $vehicle->vehicle_category
-                            ] ?? 'Vehicle' }}
-
-                            ·
-
-                            {{ $vehicle->brand }}
-
-                            {{ $vehicle->model }}
-
-                            ({{ $vehicle->year }})
-
-                        </option>
-
-                    @endforeach
-
-                </select>
-
-                @if($vehicles->isEmpty())
-
-                    <p class="wizard-hint">
-
-                        Add your vehicle on the
-
-                        <a href="{{ route(
-                            'rider.vehicles.index'
-                        ) }}">
-
-                            Vehicles page
-
-                        </a>
-
-                        before requesting service.
-
+                    <p>
+                        Get roadside assistance from a nearby
+                        verified mechanic shop.
                     </p>
+                </div>
 
-                @endif
+            </header>
 
-                <div class="wizard-actions">
+            {{-- Step indicator --}}
 
-                    <span></span>
+            <div class="rh-stepper"
+                 aria-label="Request progress">
 
-                    <button type="button"
-                            class="btn primary"
-                            data-next
-                            @disabled($vehicles->isEmpty())>
+                <div class="rh-step active"
+                     data-step-indicator="1">
 
-                        Continue to services
+                    <span class="rh-step-number">1</span>
 
-                    </button>
+                    <span class="rh-step-label">
+                        Select Vehicle
+                    </span>
 
                 </div>
 
-            </section>
+                <div class="rh-step-line"
+                     data-step-line="1">
+                </div>
 
-            {{-- ======================================
-                 STEP 2: SELECT SERVICES
-                 ====================================== --}}
+                <div class="rh-step"
+                     data-step-indicator="2">
 
-            <section class="wizard-panel"
-                     data-wizard-step="1"
-                     hidden>
+                    <span class="rh-step-number">2</span>
 
-                <fieldset class="service-fieldset">
-
-                    <legend>
-
+                    <span class="rh-step-label">
                         Select Services
+                    </span>
 
-                    </legend>
+                </div>
 
-                    <p class="wizard-hint">
+                <div class="rh-step-line"
+                     data-step-line="2">
+                </div>
 
-                        Choose all the services you need.
+                <div class="rh-step"
+                     data-step-indicator="3">
 
-                    </p>
+                    <span class="rh-step-number">3</span>
 
-                    <p class="wizard-hint">
+                    <span class="rh-step-label">
+                        Location &amp; Review
+                    </span>
 
-                        FixMoto will find the nearest available
-                        mechanic who specializes in your
-                        selected services.
+                </div>
 
-                    </p>
+            </div>
 
-                    {{-- DYNAMIC SHOP SERVICES --}}
+            {{-- Main request form --}}
 
-                    @if(count($availableServices) === 0)
+            <form
+                method="POST"
+                action="{{ route('rider.requests.store') }}"
+                id="roadside-request-form">
 
-                        <div class="alert warning"
-                             role="status">
+                @csrf
 
-                            No mechanic shop services
-                            are currently registered.
+                {{-- ========================================
+                     STEP 1: SELECT VEHICLE
+                     ======================================== --}}
 
-                            Please try again later.
+                <div data-step-panel="1">
+
+                    <section class="rh-section">
+
+                        <div class="rh-section-heading">
+
+                            <i data-lucide="car-front"></i>
+
+                            <h3>Select Vehicle</h3>
 
                         </div>
 
-                    @endif
+                        <p class="rh-description">
+                            Choose the vehicle that needs assistance.
+                        </p>
 
-                    <div class="service-options">
+                        <div class="rh-vehicle-grid">
 
-                        @foreach($availableServices as $service)
+                            @forelse($vehicles as $vehicle)
 
-                            <label class="service-option">
+                                @php
+                                    $category = $vehicleCategories[
+                                        $vehicle->vehicle_category
+                                    ] ?? 'Vehicle';
 
-                                <input type="checkbox"
-                                       name="services[]"
-                                       value="{{ $service }}"
+                                    $vehicleName =
+                                        trim(
+                                            $vehicle->brand.' '.
+                                            $vehicle->model
+                                        );
 
-                                       @checked(
-                                           in_array(
-                                               $service,
-                                               (array) old(
-                                                   'services',
-                                                   []
-                                               ),
-                                               true
-                                           )
-                                       )>
+                                    $vehicleIcon =
+                                        $vehicle->vehicle_category === 'two_wheeled'
+                                            ? 'bike'
+                                            : 'car-front';
+                                @endphp
 
-                                <span class="service-option-icon">
+                                <label class="rh-vehicle-option">
 
-                                    <i data-lucide="{{
+                                    <input
+                                        type="radio"
+                                        name="vehicle_id"
+                                        value="{{ $vehicle->id }}"
+                                        data-vehicle-name="{{ $vehicleName }}"
+                                        data-vehicle-plate="{{ $vehicle->plate_number ?: 'No plate number' }}"
+                                        data-vehicle-category="{{ $category }}"
+                                        data-vehicle-year="{{ $vehicle->year }}"
+                                        @checked((string) $selectedVehicle === (string) $vehicle->id)
+                                        required>
 
-                                        $service === 'Flat tire'
+                                    <div class="rh-vehicle-card">
 
-                                            ? 'circle-dot'
+                                        <div class="rh-vehicle-icon">
 
-                                            : (
-                                                $service === 'Battery problem'
+                                            <i data-lucide="{{ $vehicleIcon }}"></i>
 
-                                                    ? 'battery-warning'
+                                        </div>
 
-                                                    : (
-                                                        $service === 'Electrical problem'
+                                        <div class="rh-vehicle-details">
 
-                                                            ? 'zap'
+                                            <h4>
+                                                {{ $vehicleName }}
+                                            </h4>
 
-                                                            : 'wrench'
-                                                    )
-                                            )
+                                            <p class="rh-vehicle-meta">
 
-                                    }}"></i>
+                                                {{ $vehicle->plate_number ?: 'No plate number' }}
 
-                                </span>
+                                                @if($vehicle->year)
+                                                    &bull;
+                                                    {{ $vehicle->year }}
+                                                @endif
 
-                                <span class="service-option-label">
+                                            </p>
 
-                                    {{ \App\Services\ShopServiceCatalog::label(
-                                        $service
-                                    ) }}
+                                            <p class="rh-vehicle-category">
+                                                {{ $category }}
+                                            </p>
 
-                                </span>
+                                        </div>
 
-                                <span class="service-check"
-                                      aria-hidden="true">
+                                        <span
+                                            class="rh-radio-indicator"
+                                            aria-hidden="true">
+                                        </span>
 
-                                    <i data-lucide="check"></i>
+                                    </div>
 
+                                </label>
+
+                            @empty
+
+                                <div class="rh-empty-state">
+
+                                    <i data-lucide="car-front"></i>
+
+                                    <h4>No registered vehicles</h4>
+
+                                    <p>
+                                        Register your vehicle before
+                                        requesting roadside assistance.
+                                    </p>
+
+                                </div>
+
+                            @endforelse
+
+                        </div>
+
+                        {{-- Add another vehicle --}}
+
+                        <a
+                            href="{{ route('rider.vehicles.index') }}"
+                            class="rh-add-vehicle">
+
+                            <div class="rh-add-icon">
+                                <i data-lucide="plus"></i>
+                            </div>
+
+                            <div class="rh-add-content">
+
+                                <h4>Add Another Vehicle</h4>
+
+                                <p>
+                                    Register a vehicle to your account.
+                                </p>
+
+                            </div>
+
+                            <i
+                                data-lucide="chevron-right"
+                                class="rh-add-arrow">
+                            </i>
+
+                        </a>
+
+                    </section>
+
+                    {{-- Continue button --}}
+
+                    <div class="rh-actions end">
+
+                        <button
+                            type="button"
+                            id="rh-continue-services"
+                            class="rh-btn rh-btn-primary"
+                            disabled>
+
+                            Continue to services
+
+                            <i data-lucide="arrow-right"></i>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                {{-- ========================================
+                     STEP 2: SELECT SERVICES
+                     ======================================== --}}
+
+                <div data-step-panel="2" hidden>
+
+                    <section class="rh-section">
+
+                        <div class="rh-section-heading">
+
+                            <i data-lucide="wrench"></i>
+
+                            <h3>Select Services</h3>
+
+                        </div>
+
+                        <div class="rh-service-toolbar">
+
+                            <p class="rh-description"
+                               style="margin: 0">
+
+                                Choose the services your vehicle needs.
+
+                            </p>
+
+                            <span
+                                class="rh-selected-count"
+                                id="rh-selected-count">
+
+                                0 selected
+
+                            </span>
+
+                        </div>
+
+                        <div class="rh-service-grid">
+
+                            @forelse($availableServices as $service)
+
+                                @php
+                                    $serviceLabel =
+                                        \App\Services\ShopServiceCatalog::label(
+                                            $service
+                                        );
+
+                                    $serviceIcon =
+                                        $serviceIcons[$service]
+                                        ?? $serviceIcons[$serviceLabel]
+                                        ?? 'wrench';
+                                @endphp
+
+                                <label class="rh-service-option">
+
+                                    <input
+                                        type="checkbox"
+                                        name="services[]"
+                                        value="{{ $service }}"
+                                        data-service-label="{{ $serviceLabel }}"
+                                        @checked(in_array($service, $selectedServices, true))>
+
+                                    <div class="rh-service-card">
+
+                                        <div class="rh-service-icon">
+
+                                            <i data-lucide="{{ $serviceIcon }}"></i>
+
+                                        </div>
+
+                                        <span class="rh-service-name">
+
+                                            {{ $serviceLabel }}
+
+                                        </span>
+
+                                        <span class="rh-checkbox-indicator">
+
+                                            <i data-lucide="check"></i>
+
+                                        </span>
+
+                                    </div>
+
+                                </label>
+
+                            @empty
+
+                                <div class="rh-empty-state">
+
+                                    <i data-lucide="wrench"></i>
+
+                                    <h4>No services available</h4>
+
+                                    <p>
+                                        Available mechanic services
+                                        will appear here.
+                                    </p>
+
+                                </div>
+
+                            @endforelse
+
+                        </div>
+
+                        {{-- Maximum service validation --}}
+
+                        <div
+                            class="rh-validation"
+                            id="rh-service-warning"
+                            style="margin-top: 14px; margin-bottom: 0"
+                            role="alert"
+                            hidden>
+
+                            You can select a maximum of 10 services.
+
+                        </div>
+
+                        {{-- Optional problem description --}}
+
+                        <div class="rh-field">
+
+                            <label
+                                for="problem_description"
+                                class="rh-field-label">
+
+                                Problem description
+
+                                <span class="rh-optional">
+                                    Optional
                                 </span>
 
                             </label>
 
-                        @endforeach
+                            <textarea
+                                name="problem_description"
+                                id="problem_description"
+                                class="rh-textarea"
+                                maxlength="500"
+                                placeholder="Describe the problem with your vehicle...">{{ old('problem_description') }}</textarea>
+
+                            <div class="rh-input-footer">
+
+                                <span>
+                                    Provide additional details about
+                                    the vehicle problem.
+                                </span>
+
+                                <span id="rh-description-count">
+                                    0 / 500
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    <div class="rh-actions">
+
+                        <button
+                            type="button"
+                            id="rh-back-vehicle"
+                            class="rh-btn rh-btn-secondary">
+
+                            <i data-lucide="arrow-left"></i>
+
+                            Back
+
+                        </button>
+
+                        <button
+                            type="button"
+                            id="rh-continue-location"
+                            class="rh-btn rh-btn-primary"
+                            disabled>
+
+                            Continue to location
+
+                            <i data-lucide="arrow-right"></i>
+
+                        </button>
 
                     </div>
 
-                    {{-- SELECTED SERVICES COUNTER --}}
-
-                    <p id="selected-services-count"
-                       class="wizard-hint"
-                       style="margin-top:12px"
-                       aria-live="polite">
-
-                        0 services selected
-
-                    </p>
-
-                </fieldset>
-
-                <div class="wizard-actions">
-
-                    <button type="button"
-                            class="btn outline"
-                            data-back>
-
-                        Back
-
-                    </button>
-
-                    <button type="button"
-                            class="btn primary"
-                            data-next
-                            @disabled(count($availableServices) === 0)>
-
-                        Continue to location
-
-                    </button>
-
                 </div>
 
-            </section>
+                {{-- ========================================
+                     STEP 3: LOCATION & REVIEW
+                     ======================================== --}}
 
-            {{-- ======================================
-                 STEP 3: LOCATION
-                 ====================================== --}}
+                <div data-step-panel="3" hidden>
 
-            <section class="wizard-panel"
-                     data-wizard-step="2"
-                     hidden>
+                    <section class="rh-section">
 
-                <div class="pin-heading">
+                        <div class="rh-section-heading">
 
-                    <div>
+                            <i data-lucide="map-pin"></i>
 
-                        <h3>Pin Location</h3>
+                            <h3>Location &amp; Review</h3>
 
-                        <p class="wizard-hint">
+                        </div>
 
-                            Your current location can be
-                            detected automatically.
+                        <p class="rh-description">
 
-                            You may adjust the pin if necessary.
+                            Set the location where your vehicle
+                            needs assistance.
 
                         </p>
 
-                    </div>
+                        <div class="rh-location-actions">
 
-                    <button id="gps-button"
+                            <button
+                                type="button"
+                                id="rh-detect-location"
+                                class="rh-location-btn">
+
+                                <i data-lucide="locate-fixed"></i>
+
+                                <span id="rh-gps-button-text">
+                                    Use My Current Location
+                                </span>
+
+                            </button>
+
+                            <button
+                                type="button"
+                                id="rh-reset-location"
+                                class="rh-location-btn">
+
+                                <i data-lucide="rotate-ccw"></i>
+
+                                Reset Location
+
+                            </button>
+
+                        </div>
+
+                        {{-- Map --}}
+
+                        <div
+                            id="rh-map"
+                            aria-label="Select service location">
+                        </div>
+
+                        {{-- GPS status --}}
+
+                        <div
+                            class="rh-location-message"
+                            id="rh-location-message"
+                            role="status">
+
+                            <i data-lucide="map-pin"></i>
+
+                            <span id="rh-location-message-text">
+
+                                Use your current location or
+                                click the map to place your pin.
+
+                            </span>
+
+                        </div>
+
+                        {{-- GPS coordinate fields --}}
+
+                        <input
+                            type="hidden"
+                            name="latitude"
+                            id="rh-latitude"
+                            value="{{ old('latitude') }}">
+
+                        <input
+                            type="hidden"
+                            name="longitude"
+                            id="rh-longitude"
+                            value="{{ old('longitude') }}">
+
+                        <div class="rh-coordinate-grid">
+
+                            <div class="rh-coordinate-card">
+
+                                <small>Latitude</small>
+
+                                <strong id="rh-display-latitude">
+                                    Not selected
+                                </strong>
+
+                            </div>
+
+                            <div class="rh-coordinate-card">
+
+                                <small>Longitude</small>
+
+                                <strong id="rh-display-longitude">
+                                    Not selected
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+                        {{-- Landmark --}}
+
+                        <div class="rh-field">
+
+                            <label
+                                for="rh-landmark"
+                                class="rh-field-label">
+
+                                Nearby landmark
+
+                                <span class="rh-optional">
+                                    Optional
+                                </span>
+
+                            </label>
+
+                            <input
+                                type="text"
+                                name="landmark"
+                                id="rh-landmark"
+                                class="rh-input"
+                                maxlength="255"
+                                value="{{ old('landmark') }}"
+                                placeholder="e.g. Near a gasoline station or school">
+
+                            <div class="rh-input-footer">
+
+                                <span>
+
+                                    Help the mechanic identify
+                                    your service location.
+
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                        {{-- Request summary --}}
+
+                        <div class="rh-review">
+
+                            <div class="rh-review-heading">
+
+                                <i data-lucide="clipboard-list"></i>
+
+                                <h3>Request Summary</h3>
+
+                            </div>
+
+                            <div class="rh-review-row">
+
+                                <span class="rh-review-label">
+                                    Selected vehicle
+                                </span>
+
+                                <span
+                                    class="rh-review-value"
+                                    id="rh-review-vehicle">
+
+                                    Not selected
+
+                                </span>
+
+                            </div>
+
+                            <div class="rh-review-row">
+
+                                <span class="rh-review-label">
+                                    Plate number
+                                </span>
+
+                                <span
+                                    class="rh-review-value"
+                                    id="rh-review-plate">
+
+                                    Not specified
+
+                                </span>
+
+                            </div>
+
+                            <div class="rh-review-row">
+
+                                <span class="rh-review-label">
+                                    Vehicle category
+                                </span>
+
+                                <span
+                                    class="rh-review-value"
+                                    id="rh-review-category">
+
+                                    Not selected
+
+                                </span>
+
+                            </div>
+
+                            <div class="rh-review-row">
+
+                                <span class="rh-review-label">
+                                    Selected services
+                                </span>
+
+                                <div
+                                    class="rh-review-services"
+                                    id="rh-review-services">
+
+                                    No services selected
+
+                                </div>
+
+                            </div>
+
+                            <div class="rh-review-row">
+
+                                <span class="rh-review-label">
+                                    Problem description
+                                </span>
+
+                                <span
+                                    class="rh-review-value"
+                                    id="rh-review-description">
+
+                                    Not specified
+
+                                </span>
+
+                            </div>
+
+                            <div class="rh-review-row">
+
+                                <span class="rh-review-label">
+                                    Service location
+                                </span>
+
+                                <span
+                                    class="rh-review-value"
+                                    id="rh-review-location">
+
+                                    Not selected
+
+                                </span>
+
+                            </div>
+
+                            <div class="rh-review-row">
+
+                                <span class="rh-review-label">
+                                    Nearby landmark
+                                </span>
+
+                                <span
+                                    class="rh-review-value"
+                                    id="rh-review-landmark">
+
+                                    Not specified
+
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    <div class="rh-actions">
+
+                        <button
                             type="button"
-                            class="btn outline gps-button"
-                            onclick="locateRider()">
+                            id="rh-back-services"
+                            class="rh-btn rh-btn-secondary">
 
-                        <i data-lucide="crosshair"></i>
+                            <i data-lucide="arrow-left"></i>
 
-                        Use GPS
+                            Back
 
-                    </button>
+                        </button>
 
-                </div>
+                        <button
+                            type="button"
+                            id="rh-submit-request"
+                            class="rh-btn rh-btn-primary"
+                            disabled>
 
-                {{-- GPS MAP --}}
+                            <i data-lucide="send"></i>
 
-                <div id="request-location-map"
-                     class="request-location-map"
-                     style="height:300px;"
-                     role="application"
-                     aria-label="Choose service location on map">
+                            Submit Request
 
-                </div>
-
-                {{-- GPS STATUS --}}
-
-                <p id="gps-status"
-                   class="wizard-hint"
-                   role="status"
-                   aria-live="polite">
-
-                    Detecting your current location...
-
-                </p>
-
-                {{-- GPS INFORMATION --}}
-
-                <div id="gps-details"
-                     style="display:none; margin:12px 0;">
-
-                    <p>
-
-                        <strong>Latitude:</strong>
-
-                        <span id="display-latitude">
-
-                            —
-
-                        </span>
-
-                    </p>
-
-                    <p>
-
-                        <strong>Longitude:</strong>
-
-                        <span id="display-longitude">
-
-                            —
-
-                        </span>
-
-                    </p>
-
-                    <p>
-
-                        <strong>Location accuracy:</strong>
-
-                        <span id="display-accuracy">
-
-                            —
-
-                        </span>
-
-                    </p>
-
-                </div>
-
-                {{-- HIDDEN GPS COORDINATES --}}
-
-                <input id="latitude"
-                       name="latitude"
-                       type="hidden"
-                       value="{{ old('latitude') }}">
-
-                <input id="longitude"
-                       name="longitude"
-                       type="hidden"
-                       value="{{ old('longitude') }}">
-
-                {{-- NEARBY LANDMARK --}}
-
-                <label for="landmark">
-
-                    Nearby landmark
-
-                    <span class="muted">
-
-                        (optional)
-
-                    </span>
-
-                    <input id="landmark"
-                           name="landmark"
-                           value="{{ old('landmark') }}"
-                           maxlength="255"
-                           placeholder="Street, building, or nearby landmark">
-
-                </label>
-
-                {{-- SELECTED SERVICES SUMMARY --}}
-
-                <div id="request-services-summary"
-                     style="
-                         margin:16px 0;
-                         padding:14px;
-                         border:1px solid #e5e7eb;
-                         border-radius:12px;
-                         background:#f8f9fa;
-                     ">
-
-                    <strong>
-
-                        Requested Services
-
-                    </strong>
-
-                    <div id="request-services-summary-list"
-                         style="
-                             display:grid;
-                             gap:8px;
-                             margin-top:10px;
-                         ">
+                        </button>
 
                     </div>
 
-                    <p class="wizard-hint"
-                       style="margin-bottom:0">
-
-                        Only available mechanics with matching
-                        specializations can be assigned to
-                        this request.
-
-                    </p>
-
                 </div>
 
-                {{-- REQUEST BUTTONS --}}
+            </form>
 
-                <div class="wizard-actions">
-
-                    <button type="button"
-                            class="btn outline"
-                            data-back>
-
-                        Back
-
-                    </button>
-
-                    <button id="submit-request"
-                            type="submit"
-                            class="btn amber">
-
-                        Request assistance
-
-                    </button>
-
-                </div>
-
-            </section>
-
-            {{-- VALIDATION ERROR --}}
-
-            <p class="wizard-error"
-               id="wizard-error"
-               role="alert"
-               hidden>
-
-            </p>
-
-        </form>
+        </div>
 
     </div>
 
+    {{-- ========================================
+         SUBMISSION CONFIRMATION MODAL
+         ======================================== --}}
+
+    <dialog
+        class="rh-dialog"
+        id="rh-confirmation-dialog"
+        aria-labelledby="rh-confirmation-title">
+
+        <div class="rh-dialog-content">
+
+            <div class="rh-dialog-icon">
+
+                <i data-lucide="clipboard-check"></i>
+
+            </div>
+
+            <h3 id="rh-confirmation-title">
+
+                Confirm Service Request?
+
+            </h3>
+
+            <p>
+
+                Please review your selected vehicle,
+                requested services, and pinned location.
+
+                FixMoto will search for an available,
+                qualified mechanic shop after you
+                submit your request.
+
+            </p>
+
+            <div class="rh-dialog-actions">
+
+                <button
+                    type="button"
+                    id="rh-cancel-submit"
+                    class="rh-btn rh-btn-secondary">
+
+                    Cancel
+
+                </button>
+
+                <button
+                    type="button"
+                    id="rh-confirm-submit"
+                    class="rh-btn rh-btn-primary">
+
+                    Confirm Request
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </dialog>
+
 </div>
 
+{{-- ========================================
+     JAVASCRIPT
+     ======================================== --}}
+
 <script>
+(() => {
 
-    /* ==========================================
-       GET HTML ELEMENTS
-       ========================================== */
+    'use strict';
 
-    const requestForm =
-        document.getElementById(
-            'service-request-form'
-        );
+    const config =
+        {{ \Illuminate\Support\Js::from($requestConfig) }};
 
-    const wizardPanels = [
+    let currentStep = 1;
 
-        ...document.querySelectorAll(
-            '[data-wizard-step]'
-        )
+    let map = null;
 
-    ];
-
-    const wizardSteps = [
-
-        ...document.querySelectorAll(
-            '.stepper-step'
-        )
-
-    ];
-
-    const wizardError =
-        document.getElementById(
-            'wizard-error'
-        );
-
-    const latitudeInput =
-        document.getElementById(
-            'latitude'
-        );
-
-    const longitudeInput =
-        document.getElementById(
-            'longitude'
-        );
-
-    const gpsStatus =
-        document.getElementById(
-            'gps-status'
-        );
-
-    const gpsButton =
-        document.getElementById(
-            'gps-button'
-        );
-
-    const gpsDetails =
-        document.getElementById(
-            'gps-details'
-        );
-
-    const submitButton =
-        document.getElementById(
-            'submit-request'
-        );
-
-    const selectedServicesCount =
-        document.getElementById(
-            'selected-services-count'
-        );
-
-    const servicesSummary =
-        document.getElementById(
-            'request-services-summary-list'
-        );
-
-
-    /* ==========================================
-       GPS AND WIZARD VARIABLES
-       ========================================== */
-
-    let currentWizardStep = 0;
-
-    let requestMap = null;
-
-    let requestLocationMarker = null;
+    let marker = null;
 
     let accuracyCircle = null;
 
-    let isLocating = false;
+    let hasValidLocation = false;
 
     let isSubmitting = false;
 
-    let locationRequestId = 0;
+    let confirmedSubmission = false;
 
-    let selectedAccuracy = null;
+    const get = id => document.getElementById(id);
 
-    let selectedSource = 'manual';
+    const form = get('roadside-request-form');
 
-    const maxSelectedServices = 10;
+    const vehicleRadios = Array.from(
+        document.querySelectorAll(
+            'input[name="vehicle_id"]'
+        )
+    );
 
+    const serviceCheckboxes = Array.from(
+        document.querySelectorAll(
+            'input[name="services[]"]'
+        )
+    );
 
-    /* ==========================================
-       CALAPAN SERVICE AREA
-       ========================================== */
+    const continueServices = get(
+        'rh-continue-services'
+    );
 
-    const serviceArea = {
+    const continueLocation = get(
+        'rh-continue-location'
+    );
 
-        minLatitude: 13.1,
+    const submitRequest = get(
+        'rh-submit-request'
+    );
 
-        maxLatitude: 13.7,
+    const description = get(
+        'problem_description'
+    );
 
-        minLongitude: 121.1,
+    const landmark = get(
+        'rh-landmark'
+    );
 
-        maxLongitude: 121.5
+    const latitudeInput = get(
+        'rh-latitude'
+    );
 
-    };
+    const longitudeInput = get(
+        'rh-longitude'
+    );
 
+    const detectLocation = get(
+        'rh-detect-location'
+    );
 
-    /* ==========================================
-       GET SELECTED SERVICES
-       ========================================== */
+    const confirmationDialog = get(
+        'rh-confirmation-dialog'
+    );
 
-    function getSelectedServices() {
+    const cancelSubmit = get(
+        'rh-cancel-submit'
+    );
 
-        return [
+    const confirmSubmit = get(
+        'rh-confirm-submit'
+    );
 
-            ...requestForm.querySelectorAll(
-                'input[name="services[]"]:checked'
-            )
+    /*
+    |--------------------------------------------------------------------------
+    | SELECTED VEHICLE
+    |--------------------------------------------------------------------------
+    */
 
-        ];
+    function selectedVehicle() {
 
-    }
-
-
-    /* ==========================================
-       UPDATE SELECTED SERVICES COUNTER
-       ========================================== */
-
-    function updateSelectedServices() {
-
-        const selected = getSelectedServices();
-
-        selectedServicesCount.textContent =
-
-            `${selected.length} service(s) selected`;
-
-        const serviceInputs =
-
-            requestForm.querySelectorAll(
-                'input[name="services[]"]'
-            );
-
-        serviceInputs.forEach(input => {
-
-            input.disabled =
-
-                !input.checked &&
-
-                selected.length >= maxSelectedServices;
-
-        });
-
-        updateServicesSummary();
-
-    }
-
-
-    /* ==========================================
-       DISPLAY REQUESTED SERVICES SUMMARY
-       ========================================== */
-
-    function updateServicesSummary() {
-
-        servicesSummary.replaceChildren();
-
-        const selected = getSelectedServices();
-
-        if (selected.length === 0) {
-
-            const emptyMessage =
-                document.createElement('p');
-
-            emptyMessage.textContent =
-                'No services selected.';
-
-            servicesSummary.appendChild(
-                emptyMessage
-            );
-
-            return;
-
-        }
-
-        selected.forEach(input => {
-
-            const option = input.closest(
-                '.service-option'
-            );
-
-            const label = option?.querySelector(
-                '.service-option-label'
-            )?.textContent.trim() || input.value;
-
-            const row =
-                document.createElement('div');
-
-            row.style.display = 'flex';
-
-            row.style.alignItems = 'center';
-
-            row.style.gap = '8px';
-
-            const icon =
-                document.createElement('i');
-
-            icon.setAttribute(
-                'data-lucide',
-                'circle-check'
-            );
-
-            icon.style.width = '17px';
-
-            icon.style.height = '17px';
-
-            icon.style.color = '#15803d';
-
-            icon.style.flexShrink = '0';
-
-            const text =
-                document.createElement('span');
-
-            text.textContent = label;
-
-            row.append(
-                icon,
-                text
-            );
-
-            servicesSummary.appendChild(row);
-
-        });
-
-        window.lucide?.createIcons();
+        return vehicleRadios.find(
+            input => input.checked
+        ) || null;
 
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | SELECTED SERVICES
+    |--------------------------------------------------------------------------
+    */
 
-    /* ==========================================
-       SERVICE CHECKBOX EVENTS
-       ========================================== */
+    function selectedServices() {
 
-    requestForm.querySelectorAll(
-        'input[name="services[]"]'
-    ).forEach(input => {
-
-        input.addEventListener('change', () => {
-
-            if (
-                getSelectedServices().length
-                    > maxSelectedServices
-            ) {
-
-                input.checked = false;
-
-                wizardError.textContent =
-                    'You can select up to 10 services.';
-
-                wizardError.hidden = false;
-
-            } else {
-
-                wizardError.hidden = true;
-
-            }
-
-            updateSelectedServices();
-
-        });
-
-    });
-
-
-    /* ==========================================
-       VALIDATE SERVICE LOCATION
-       ========================================== */
-
-    function isValidServiceLocation(
-        latitude,
-        longitude
-    ) {
-
-        return (
-
-            Number.isFinite(latitude) &&
-
-            Number.isFinite(longitude) &&
-
-            latitude >= serviceArea.minLatitude &&
-
-            latitude <= serviceArea.maxLatitude &&
-
-            longitude >= serviceArea.minLongitude &&
-
-            longitude <= serviceArea.maxLongitude
-
+        return serviceCheckboxes.filter(
+            input => input.checked
         );
 
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | UPDATE VEHICLE BUTTON
+    |--------------------------------------------------------------------------
+    */
 
-    /* ==========================================
-       DISPLAY GPS STATUS MESSAGE
-       ========================================== */
+    function updateVehicleSelection() {
 
-    function showGpsStatus(
-        message,
-        type = 'normal'
-    ) {
+        continueServices.disabled =
+            !selectedVehicle();
 
-        gpsStatus.textContent = message;
+        updateReview();
 
-        if (type === 'success') {
+        updateSubmitButton();
 
-            gpsStatus.style.color = '#145740';
+    }
 
-        } else if (type === 'error') {
+    vehicleRadios.forEach(input => {
 
-            gpsStatus.style.color = '#dc2626';
+        input.addEventListener(
+            'change',
+            updateVehicleSelection
+        );
+
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | UPDATE SERVICE SELECTION
+    |--------------------------------------------------------------------------
+    */
+
+    function updateServiceSelection(event) {
+
+        let services = selectedServices();
+
+        const warning = get(
+            'rh-service-warning'
+        );
+
+        if (services.length > 10) {
+
+            if (event?.target) {
+
+                event.target.checked = false;
+
+            } else {
+
+                services.slice(10).forEach(input => {
+
+                    input.checked = false;
+
+                });
+
+            }
+
+            warning.hidden = false;
 
         } else {
 
-            gpsStatus.style.color = '';
+            warning.hidden = true;
+
+        }
+
+        services = selectedServices();
+
+        get('rh-selected-count').textContent =
+            `${services.length} selected`;
+
+        continueLocation.disabled =
+            services.length === 0
+            || services.length > 10;
+
+        updateReview();
+
+        updateSubmitButton();
+
+    }
+
+    serviceCheckboxes.forEach(input => {
+
+        input.addEventListener(
+            'change',
+            updateServiceSelection
+        );
+
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | CHARACTER COUNTER
+    |--------------------------------------------------------------------------
+    */
+
+    function updateDescriptionCount() {
+
+        get('rh-description-count').textContent =
+            `${description.value.length} / 500`;
+
+        updateReview();
+
+    }
+
+    description.addEventListener(
+        'input',
+        updateDescriptionCount
+    );
+
+    landmark.addEventListener(
+        'input',
+        updateReview
+    );
+
+    /*
+    |--------------------------------------------------------------------------
+    | VALIDATE LOCATION
+    |--------------------------------------------------------------------------
+    |
+    | These coordinate limits match the existing
+    | RiderController validation.
+    |
+    */
+
+    function validLocation(latitude, longitude) {
+
+        return latitude !== null
+            && longitude !== null
+            && latitude !== ''
+            && longitude !== ''
+            && Number.isFinite(Number(latitude))
+            && Number.isFinite(Number(longitude))
+            && Number(latitude) >= 13.1
+            && Number(latitude) <= 13.7
+            && Number(longitude) >= 121.1
+            && Number(longitude) <= 121.5;
+
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | UPDATE SUBMIT BUTTON
+    |--------------------------------------------------------------------------
+    */
+
+    function updateSubmitButton() {
+
+        const services = selectedServices();
+
+        submitRequest.disabled =
+            !selectedVehicle()
+            || services.length === 0
+            || services.length > 10
+            || !hasValidLocation
+            || isSubmitting;
+
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | SHOW FORM STEP
+    |--------------------------------------------------------------------------
+    */
+
+    function showStep(step, scroll = true) {
+
+        if (step > 1 && !selectedVehicle()) {
+
+            step = 1;
+
+        }
+
+        if (
+            step > 2
+            && (
+                selectedServices().length === 0
+                || selectedServices().length > 10
+            )
+        ) {
+
+            step = 2;
+
+        }
+
+        currentStep = step;
+
+        document.querySelectorAll(
+            '[data-step-panel]'
+        ).forEach(panel => {
+
+            panel.hidden =
+                Number(panel.dataset.stepPanel) !== step;
+
+        });
+
+        document.querySelectorAll(
+            '[data-step-indicator]'
+        ).forEach(indicator => {
+
+            const number = Number(
+                indicator.dataset.stepIndicator
+            );
+
+            indicator.classList.toggle(
+                'active',
+                number === step
+            );
+
+            indicator.classList.toggle(
+                'completed',
+                number < step
+            );
+
+            if (number === step) {
+
+                indicator.setAttribute(
+                    'aria-current',
+                    'step'
+                );
+
+            } else {
+
+                indicator.removeAttribute(
+                    'aria-current'
+                );
+
+            }
+
+            const badge = indicator.querySelector(
+                '.rh-step-number'
+            );
+
+            badge.textContent =
+                number < step ? '✓' : number;
+
+        });
+
+        document.querySelectorAll(
+            '[data-step-line]'
+        ).forEach(line => {
+
+            line.classList.toggle(
+                'completed',
+                Number(line.dataset.stepLine) < step
+            );
+
+        });
+
+        if (step === 3) {
+
+            initializeMap();
+
+            setTimeout(() => {
+
+                if (map) {
+
+                    map.invalidateSize();
+
+                }
+
+            }, 150);
+
+            updateReview();
+
+        }
+
+        if (scroll) {
+
+            document.querySelector(
+                '.rh-card'
+            )?.scrollIntoView({
+
+                behavior: 'smooth',
+
+                block: 'start'
+
+            });
+
+        }
+
+        if (window.lucide) {
+
+            window.lucide.createIcons();
 
         }
 
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | NEXT AND BACK BUTTONS
+    |--------------------------------------------------------------------------
+    */
 
-    /* ==========================================
-       CLEAR INVALID LOCATION
-       ========================================== */
+    continueServices.addEventListener(
+        'click',
+        () => {
 
-    function clearRiderLocation() {
+            if (selectedVehicle()) {
 
-        selectedAccuracy = null;
+                showStep(2);
 
-        selectedSource = 'manual';
+            }
 
-        latitudeInput.value = '';
+        }
+    );
 
-        longitudeInput.value = '';
+    get('rh-back-vehicle').addEventListener(
+        'click',
+        () => showStep(1)
+    );
 
-        gpsDetails.style.display = 'none';
+    continueLocation.addEventListener(
+        'click',
+        () => {
 
-        if (requestMap && requestLocationMarker) {
+            const services = selectedServices();
 
-            requestMap.removeLayer(
-                requestLocationMarker
-            );
+            if (
+                services.length > 0
+                && services.length <= 10
+            ) {
 
-            requestLocationMarker = null;
+                showStep(3);
+
+            }
+
+        }
+    );
+
+    get('rh-back-services').addEventListener(
+        'click',
+        () => showStep(2)
+    );
+
+    /*
+    |--------------------------------------------------------------------------
+    | LOCATION STATUS MESSAGE
+    |--------------------------------------------------------------------------
+    */
+
+    function setLocationMessage(message, type = '') {
+
+        const wrapper = get(
+            'rh-location-message'
+        );
+
+        wrapper.classList.remove(
+            'success',
+            'error'
+        );
+
+        if (type) {
+
+            wrapper.classList.add(type);
 
         }
 
-        if (requestMap && accuracyCircle) {
-
-            requestMap.removeLayer(
-                accuracyCircle
-            );
-
-            accuracyCircle = null;
-
-        }
+        get(
+            'rh-location-message-text'
+        ).textContent = message;
 
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | MAP MARKER ICON
+    |--------------------------------------------------------------------------
+    */
 
-    /* ==========================================
-       SET RIDER LOCATION
-       ========================================== */
+    function createLocationIcon() {
 
-    function setRiderLocation(
+        return L.divIcon({
+
+            className: '',
+
+            html:
+                '<div class="rh-map-marker">R</div>',
+
+            iconSize: [37, 37],
+
+            iconAnchor: [18, 18],
+
+            popupAnchor: [0, -20]
+
+        });
+
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | SET SELECTED LOCATION
+    |--------------------------------------------------------------------------
+    */
+
+    function setLocation(
         latitude,
         longitude,
-        accuracy = null,
-        source = 'manual'
+        source = 'manual',
+        accuracy = null
     ) {
 
-        // CHECK VALID LOCATION
+        latitude = Number(latitude);
 
-        if (!isValidServiceLocation(
-            latitude,
-            longitude
-        )) {
+        longitude = Number(longitude);
 
-            clearRiderLocation();
+        if (!validLocation(latitude, longitude)) {
 
-            showGpsStatus(
+            setLocationMessage(
 
-                'The selected location is outside the FixMoto service area.',
+                'This location is outside the configured FixMoto service area. Please select a valid location in Calapan City.',
 
                 'error'
 
@@ -956,17 +2528,13 @@
 
         }
 
-        selectedAccuracy = accuracy;
+        if (accuracyCircle && map) {
 
-        selectedSource = source;
+            map.removeLayer(accuracyCircle);
 
-        const location = [
-            latitude,
-            longitude
-        ];
+            accuracyCircle = null;
 
-
-        // SAVE COORDINATES
+        }
 
         latitudeInput.value =
             latitude.toFixed(7);
@@ -974,170 +2542,132 @@
         longitudeInput.value =
             longitude.toFixed(7);
 
-
-        // DISPLAY COORDINATES
-
-        document.getElementById(
-            'display-latitude'
+        get(
+            'rh-display-latitude'
         ).textContent = latitude.toFixed(7);
 
-        document.getElementById(
-            'display-longitude'
+        get(
+            'rh-display-longitude'
         ).textContent = longitude.toFixed(7);
 
-        document.getElementById(
-            'display-accuracy'
-        ).textContent = Number.isFinite(accuracy)
+        hasValidLocation = true;
 
-            ? `Approximately ${Math.round(accuracy)} meters`
+        if (map) {
 
-            : 'Manually selected location';
+            if (!marker) {
 
-        gpsDetails.style.display = 'block';
+                marker = L.marker(
 
+                    [latitude, longitude],
 
-        // UPDATE MAP LOCATION
+                    {
 
-        if (requestMap) {
+                        draggable: true,
 
-            requestMap.setView(
-                location,
-                16
-            );
+                        icon: createLocationIcon()
 
-            if (requestLocationMarker) {
+                    }
 
-                requestMap.removeLayer(
-                    requestLocationMarker
+                ).addTo(map);
+
+                marker.bindPopup(
+                    'Your service location'
                 );
 
-            }
+                marker.on('dragend', () => {
 
-            if (accuracyCircle) {
+                    const previous = [
 
-                requestMap.removeLayer(
-                    accuracyCircle
-                );
+                        Number(latitudeInput.value),
 
-                accuracyCircle = null;
+                        Number(longitudeInput.value)
 
-            }
-
-
-            // CREATE DRAGGABLE MARKER
-
-            requestLocationMarker = L.marker(
-
-                location,
-
-                {
-                    draggable: true
-                }
-
-            )
-
-            .addTo(requestMap)
-
-            .bindPopup(
-                'Your service location'
-            )
-
-            .openPopup();
-
-
-            // MANUAL LOCATION ADJUSTMENT
-
-            requestLocationMarker.on(
-                'dragend',
-                event => {
-
-                    locationRequestId++;
-
-                    finishGpsRequest();
+                    ];
 
                     const position =
-                        event.target.getLatLng();
+                        marker.getLatLng();
 
-                    setRiderLocation(
+                    const accepted = setLocation(
 
                         position.lat,
 
                         position.lng,
 
-                        null,
-
                         'manual'
 
                     );
 
-                }
-            );
+                    if (!accepted) {
 
+                        marker.setLatLng(previous);
 
-            // GPS ACCURACY CIRCLE
+                    }
+
+                });
+
+            } else {
+
+                marker.setLatLng(
+                    [latitude, longitude]
+                );
+
+            }
 
             if (
-                Number.isFinite(accuracy)
+                source === 'gps'
+                && Number.isFinite(accuracy)
                 && accuracy > 0
             ) {
 
                 accuracyCircle = L.circle(
 
-                    location,
+                    [latitude, longitude],
 
                     {
 
                         radius: accuracy,
 
-                        color: '#145740',
+                        color: '#2563eb',
+
+                        fillColor: '#93c5fd',
+
+                        fillOpacity: 0.15,
 
                         weight: 1,
 
-                        fillColor: '#145740',
-
-                        fillOpacity: 0.10
+                        interactive: false
 
                     }
 
-                ).addTo(requestMap);
+                ).addTo(map);
 
             }
 
         }
 
-
-        // DISPLAY GPS SUCCESS MESSAGE
-
         if (source === 'gps') {
 
-            if (
+            const accuracyMessage =
                 Number.isFinite(accuracy)
-                && accuracy > 100
-            ) {
 
-                showGpsStatus(
+                    ? ` GPS accuracy: approximately ${Math.round(accuracy)} meters.`
 
-                    `GPS accuracy is approximately ${Math.round(accuracy)} meters. Please adjust the pin if needed.`
+                    : '';
 
-                );
+            setLocationMessage(
 
-            } else {
+                'Current location detected. Verify the pin before submitting your request.'
+                + accuracyMessage,
 
-                showGpsStatus(
+                'success'
 
-                    'Current GPS location detected. Confirm that the pin matches your actual location.',
-
-                    'success'
-
-                );
-
-            }
+            );
 
         } else {
 
-            showGpsStatus(
+            setLocationMessage(
 
-                'Service location successfully pinned on the map.',
+                'Service location selected. You can drag the pin to adjust your exact location.',
 
                 'success'
 
@@ -1145,22 +2675,36 @@
 
         }
 
+        updateReview();
+
+        updateSubmitButton();
+
         return true;
 
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | INITIALIZE LEAFLET MAP
+    |--------------------------------------------------------------------------
+    */
 
-    /* ==========================================
-       INITIALIZE LEAFLET MAP
-       ========================================== */
+    function initializeMap() {
 
-    function initializeRequestMap() {
+        if (map) {
+
+            return;
+
+        }
 
         if (typeof L === 'undefined') {
 
-            showGpsStatus(
+            get('rh-map').textContent =
+                'Unable to load the map. Please refresh the page.';
 
-                'Map service is unavailable. Please refresh the page.',
+            setLocationMessage(
+
+                'The map library could not be loaded.',
 
                 'error'
 
@@ -1170,548 +2714,614 @@
 
         }
 
-        if (!requestMap) {
+        map = L.map('rh-map', {
 
-            requestMap = L.map(
+            zoomControl: true,
 
-                'request-location-map'
+            scrollWheelZoom: true
 
-            ).setView(
+        }).setView(
 
-                [13.4112, 121.1803],
+            [
 
-                13
+                config.defaultLatitude,
+
+                config.defaultLongitude
+
+            ],
+
+            14
+
+        );
+
+        L.tileLayer(
+
+            'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+
+            {
+
+                maxZoom: 19,
+
+                attribution:
+                    '&copy; OpenStreetMap contributors'
+
+            }
+
+        ).addTo(map);
+
+        /*
+         * Allow the rider to manually pin
+         * the service location.
+         */
+
+        map.on('click', event => {
+
+            setLocation(
+
+                event.latlng.lat,
+
+                event.latlng.lng,
+
+                'manual'
 
             );
 
-
-            // OPENSTREETMAP TILE LAYER
-
-            L.tileLayer(
-
-                'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-
-                {
-
-                    attribution:
-                        '&copy; OpenStreetMap contributors',
-
-                    maxZoom: 19
-
-                }
-
-            ).addTo(requestMap);
-
-
-            // RESTORE EXISTING COORDINATES
-
-            if (
-                latitudeInput.value &&
-                longitudeInput.value
-            ) {
-
-                setRiderLocation(
-
-                    Number(latitudeInput.value),
-
-                    Number(longitudeInput.value),
-
-                    selectedAccuracy,
-
-                    selectedSource
-
-                );
-
-            }
-
-
-            // MANUAL LOCATION SELECTION
-
-            requestMap.on(
-                'click',
-                event => {
-
-                    locationRequestId++;
-
-                    finishGpsRequest();
-
-                    setRiderLocation(
-
-                        event.latlng.lat,
-
-                        event.latlng.lng,
-
-                        null,
-
-                        'manual'
-
-                    );
-
-                }
-            );
-
-        }
-
-
-        // RESIZE MAP AFTER OPENING STEP
-
-        window.setTimeout(() => {
-
-            requestMap?.invalidateSize();
-
-        }, 100);
-
-    }
-
-
-    /* ==========================================
-       DISPLAY CURRENT WIZARD STEP
-       ========================================== */
-
-    function showWizardStep(step) {
-
-        currentWizardStep = step;
-
-        wizardPanels.forEach(
-            (panel, index) => {
-
-                panel.hidden =
-                    index !== step;
-
-            }
-        );
-
-        wizardSteps.forEach(
-            (button, index) => {
-
-                button.classList.toggle(
-
-                    'active',
-
-                    index === step
-
-                );
-
-                button.classList.toggle(
-
-                    'complete',
-
-                    index < step
-
-                );
-
-                if (index === step) {
-
-                    button.setAttribute(
-
-                        'aria-current',
-
-                        'step'
-
-                    );
-
-                } else {
-
-                    button.removeAttribute(
-                        'aria-current'
-                    );
-
-                }
-
-                button.disabled =
-                    index > step;
-
-            }
-        );
-
-        wizardError.hidden = true;
-
-
-        // INITIALIZE MAP ON LOCATION STEP
-
-        if (step === 2) {
-
-            initializeRequestMap();
-
-            updateServicesSummary();
-
-        }
-
-    }
-
-
-    /* ==========================================
-       VALIDATE FORM STEPS
-       ========================================== */
-
-    function validateWizardStep(step) {
-
-        // VEHICLE VALIDATION
+        });
+
+        /*
+         * Restore previous coordinates when
+         * Laravel validation redirects back.
+         */
 
         if (
 
-            step === 0 &&
+            validLocation(
 
-            !document.getElementById(
-                'request-vehicle'
-            ).value
+                config.latitude,
+
+                config.longitude
+
+            )
 
         ) {
 
-            return 'Please select a vehicle to continue.';
+            setLocation(
+
+                config.latitude,
+
+                config.longitude,
+
+                'manual'
+
+            );
+
+            map.setView(
+
+                [
+
+                    Number(config.latitude),
+
+                    Number(config.longitude)
+
+                ],
+
+                17
+
+            );
 
         }
-
-
-        // SERVICE VALIDATION
-
-        if (step === 1) {
-
-            const selected =
-                getSelectedServices();
-
-            if (selected.length === 0) {
-
-                return 'Select at least one service to continue.';
-
-            }
-
-            if (
-                selected.length
-                    > maxSelectedServices
-            ) {
-
-                return 'You can select up to 10 services.';
-
-            }
-
-        }
-
-
-        // GPS LOCATION VALIDATION
-
-        if (step === 2) {
-
-            if (isLocating) {
-
-                return 'GPS location detection is still in progress.';
-
-            }
-
-            const latitude =
-                Number(latitudeInput.value);
-
-            const longitude =
-                Number(longitudeInput.value);
-
-            if (
-
-                !latitudeInput.value ||
-
-                !longitudeInput.value ||
-
-                !isValidServiceLocation(
-                    latitude,
-                    longitude
-                )
-
-            ) {
-
-                return 'Pin a valid service location within the Calapan service area.';
-
-            }
-
-        }
-
-        return null;
 
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | DETECT CURRENT GPS LOCATION
+    |--------------------------------------------------------------------------
+    */
 
-    /* ==========================================
-       CONTINUE BUTTON
-       ========================================== */
+    detectLocation.addEventListener(
+        'click',
+        () => {
 
-    requestForm.querySelectorAll(
-        '[data-next]'
-    ).forEach(button => {
+            initializeMap();
 
-        button.addEventListener('click', () => {
+            if (!navigator.geolocation) {
 
-            const error =
-                validateWizardStep(
-                    currentWizardStep
-                );
+                setLocationMessage(
 
-            if (error) {
-
-                wizardError.textContent = error;
-
-                wizardError.hidden = false;
-
-                return;
-
-            }
-
-            showWizardStep(
-
-                Math.min(
-
-                    currentWizardStep + 1,
-
-                    wizardPanels.length - 1
-
-                )
-
-            );
-
-        });
-
-    });
-
-
-    /* ==========================================
-       BACK BUTTON
-       ========================================== */
-
-    requestForm.querySelectorAll(
-        '[data-back]'
-    ).forEach(button => {
-
-        button.addEventListener('click', () => {
-
-            showWizardStep(
-
-                Math.max(
-                    currentWizardStep - 1,
-                    0
-                )
-
-            );
-
-        });
-
-    });
-
-
-    /* ==========================================
-       STEPPER NAVIGATION
-       ========================================== */
-
-    wizardSteps.forEach(button => {
-
-        button.addEventListener('click', () => {
-
-            const target = Number(
-                button.dataset.stepTarget
-            );
-
-            if (
-                target <= currentWizardStep
-            ) {
-
-                showWizardStep(target);
-
-            }
-
-        });
-
-    });
-
-
-    /* ==========================================
-       RESET GPS BUTTON
-       ========================================== */
-
-    function finishGpsRequest() {
-
-        isLocating = false;
-
-        gpsButton.disabled = false;
-
-        gpsButton.innerHTML = `
-
-            <i data-lucide="crosshair"></i>
-
-            Use GPS
-
-        `;
-
-        window.lucide?.createIcons();
-
-    }
-
-
-    /* ==========================================
-       AUTOMATIC GPS LOCATION DETECTION
-       ========================================== */
-
-    function locateRider() {
-
-        // PREVENT DUPLICATE GPS REQUEST
-
-        if (isLocating) {
-
-            return;
-
-        }
-
-
-        // CHECK SECURE CONNECTION
-
-        if (!window.isSecureContext) {
-
-            showGpsStatus(
-
-                'GPS requires HTTPS or localhost. You may manually pin your location.',
-
-                'error'
-
-            );
-
-            return;
-
-        }
-
-
-        // CHECK GEOLOCATION SUPPORT
-
-        if (!('geolocation' in navigator)) {
-
-            showGpsStatus(
-
-                'Your browser does not support GPS location.',
-
-                'error'
-
-            );
-
-            return;
-
-        }
-
-        isLocating = true;
-
-        const requestId =
-            ++locationRequestId;
-
-
-        // UPDATE GPS BUTTON
-
-        gpsButton.disabled = true;
-
-        gpsButton.textContent =
-            'Locating...';
-
-        showGpsStatus(
-
-            'Detecting your current location. Please allow location access.'
-
-        );
-
-
-        // GET CURRENT DEVICE LOCATION
-
-        navigator.geolocation.getCurrentPosition(
-
-            position => {
-
-                if (
-                    requestId !== locationRequestId
-                ) {
-
-                    return;
-
-                }
-
-                const latitude =
-                    position.coords.latitude;
-
-                const longitude =
-                    position.coords.longitude;
-
-                const accuracy =
-                    position.coords.accuracy;
-
-                setRiderLocation(
-
-                    latitude,
-
-                    longitude,
-
-                    accuracy,
-
-                    'gps'
-
-                );
-
-                finishGpsRequest();
-
-            },
-
-
-            // HANDLE GPS ERRORS
-
-            error => {
-
-                if (
-                    requestId !== locationRequestId
-                ) {
-
-                    return;
-
-                }
-
-                const messages = {
-
-                    1:
-                        'Location permission denied. Allow location access or manually select your location.',
-
-                    2:
-                        'Location unavailable. Enable your device location services.',
-
-                    3:
-                        'GPS request timed out. Please try again.'
-
-                };
-
-                showGpsStatus(
-
-                    messages[error.code]
-
-                        || 'Unable to detect your current location.',
+                    'Your browser does not support GPS. Please select your location manually on the map.',
 
                     'error'
 
                 );
 
-                finishGpsRequest();
-
-            },
-
-
-            // GPS OPTIONS
-
-            {
-
-                enableHighAccuracy: true,
-
-                timeout: 30000,
-
-                maximumAge: 0
+                return;
 
             }
 
+            if (!window.isSecureContext) {
+
+                setLocationMessage(
+
+                    'GPS requires HTTPS or localhost. You can still pin your location manually.',
+
+                    'error'
+
+                );
+
+                return;
+
+            }
+
+            detectLocation.disabled = true;
+
+            get(
+                'rh-gps-button-text'
+            ).textContent = 'Detecting location...';
+
+            setLocationMessage(
+
+                'Detecting your current GPS location...'
+
+            );
+
+            navigator.geolocation.getCurrentPosition(
+
+                position => {
+
+                    const latitude =
+                        position.coords.latitude;
+
+                    const longitude =
+                        position.coords.longitude;
+
+                    const accuracy =
+                        position.coords.accuracy;
+
+                    const accepted = setLocation(
+
+                        latitude,
+
+                        longitude,
+
+                        'gps',
+
+                        accuracy
+
+                    );
+
+                    if (accepted && map) {
+
+                        map.setView(
+
+                            [latitude, longitude],
+
+                            17
+
+                        );
+
+                    }
+
+                    detectLocation.disabled = false;
+
+                    get(
+                        'rh-gps-button-text'
+                    ).textContent =
+                        'Use My Current Location';
+
+                },
+
+                error => {
+
+                    let message =
+                        'Unable to detect your GPS location. Please select your location manually.';
+
+                    if (error.code === 1) {
+
+                        message =
+                            'Location permission was denied. Allow location access or pin your location manually.';
+
+                    } else if (error.code === 2) {
+
+                        message =
+                            'Your current location is unavailable. Please try again or pin your location manually.';
+
+                    } else if (error.code === 3) {
+
+                        message =
+                            'Location detection timed out. Please try again.';
+
+                    }
+
+                    setLocationMessage(
+
+                        message,
+
+                        'error'
+
+                    );
+
+                    detectLocation.disabled = false;
+
+                    get(
+                        'rh-gps-button-text'
+                    ).textContent =
+                        'Use My Current Location';
+
+                },
+
+                {
+
+                    enableHighAccuracy: true,
+
+                    timeout: 20000,
+
+                    maximumAge: 0
+
+                }
+
+            );
+
+        }
+    );
+
+    /*
+    |--------------------------------------------------------------------------
+    | RESET LOCATION
+    |--------------------------------------------------------------------------
+    */
+
+    get('rh-reset-location').addEventListener(
+        'click',
+        () => {
+
+            latitudeInput.value = '';
+
+            longitudeInput.value = '';
+
+            hasValidLocation = false;
+
+            config.latitude = null;
+
+            config.longitude = null;
+
+            get(
+                'rh-display-latitude'
+            ).textContent = 'Not selected';
+
+            get(
+                'rh-display-longitude'
+            ).textContent = 'Not selected';
+
+            if (marker && map) {
+
+                map.removeLayer(marker);
+
+                marker = null;
+
+            }
+
+            if (accuracyCircle && map) {
+
+                map.removeLayer(accuracyCircle);
+
+                accuracyCircle = null;
+
+            }
+
+            if (map) {
+
+                map.setView(
+
+                    [
+
+                        config.defaultLatitude,
+
+                        config.defaultLongitude
+
+                    ],
+
+                    14
+
+                );
+
+            }
+
+            setLocationMessage(
+
+                'Location cleared. Click the map or use your current location to place a new pin.'
+
+            );
+
+            updateReview();
+
+            updateSubmitButton();
+
+        }
+    );
+
+    /*
+    |--------------------------------------------------------------------------
+    | UPDATE REQUEST REVIEW
+    |--------------------------------------------------------------------------
+    */
+
+    function updateReview() {
+
+        const vehicle = selectedVehicle();
+
+        const services = selectedServices();
+
+        get(
+            'rh-review-vehicle'
+        ).textContent = vehicle
+
+            ? vehicle.dataset.vehicleName
+
+            : 'Not selected';
+
+        get(
+            'rh-review-plate'
+        ).textContent = vehicle
+
+            ? vehicle.dataset.vehiclePlate
+
+            : 'Not specified';
+
+        get(
+            'rh-review-category'
+        ).textContent = vehicle
+
+            ? vehicle.dataset.vehicleCategory
+
+            : 'Not selected';
+
+        /*
+         * Use textContent when displaying user
+         * or database values.
+         */
+
+        const serviceContainer = get(
+            'rh-review-services'
         );
+
+        serviceContainer.replaceChildren();
+
+        if (services.length === 0) {
+
+            serviceContainer.textContent =
+                'No services selected';
+
+        } else {
+
+            services.forEach(input => {
+
+                const tag = document.createElement(
+                    'span'
+                );
+
+                tag.className = 'rh-review-tag';
+
+                tag.textContent =
+                    input.dataset.serviceLabel;
+
+                serviceContainer.appendChild(tag);
+
+            });
+
+        }
+
+        get(
+            'rh-review-description'
+        ).textContent =
+
+            description.value.trim()
+
+            || 'Not specified';
+
+        get(
+            'rh-review-landmark'
+        ).textContent =
+
+            landmark.value.trim()
+
+            || 'Not specified';
+
+        get(
+            'rh-review-location'
+        ).textContent = hasValidLocation
+
+            ? `${latitudeInput.value}, ${longitudeInput.value}`
+
+            : 'Not selected';
 
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | VALIDATE REQUEST BEFORE SUBMISSION
+    |--------------------------------------------------------------------------
+    */
 
-    /* ==========================================
-       VALIDATE FORM BEFORE SUBMISSION
-       ========================================== */
+    function validateRequest() {
 
-    requestForm.addEventListener(
+        if (!selectedVehicle()) {
+
+            showStep(1);
+
+            return false;
+
+        }
+
+        const services = selectedServices();
+
+        if (
+            services.length === 0
+            || services.length > 10
+        ) {
+
+            showStep(2);
+
+            return false;
+
+        }
+
+        if (
+            !hasValidLocation
+            || !validLocation(
+                latitudeInput.value,
+                longitudeInput.value
+            )
+        ) {
+
+            showStep(3);
+
+            setLocationMessage(
+
+                'Please select a valid service location before submitting your request.',
+
+                'error'
+
+            );
+
+            return false;
+
+        }
+
+        if (description.value.length > 500) {
+
+            showStep(2);
+
+            return false;
+
+        }
+
+        if (landmark.value.length > 255) {
+
+            showStep(3);
+
+            return false;
+
+        }
+
+        return true;
+
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | OPEN CONFIRMATION MODAL
+    |--------------------------------------------------------------------------
+    */
+
+    submitRequest.addEventListener(
+        'click',
+        () => {
+
+            if (
+                isSubmitting
+                || !validateRequest()
+            ) {
+
+                return;
+
+            }
+
+            updateReview();
+
+            if (
+                confirmationDialog
+                && !confirmationDialog.open
+            ) {
+
+                confirmationDialog.showModal();
+
+            }
+
+        }
+    );
+
+    /*
+    |--------------------------------------------------------------------------
+    | CLOSE CONFIRMATION MODAL
+    |--------------------------------------------------------------------------
+    */
+
+    cancelSubmit.addEventListener(
+        'click',
+        () => {
+
+            if (!isSubmitting) {
+
+                confirmationDialog.close();
+
+            }
+
+        }
+    );
+
+    confirmationDialog.addEventListener(
+        'cancel',
+        event => {
+
+            if (isSubmitting) {
+
+                event.preventDefault();
+
+            }
+
+        }
+    );
+
+    confirmationDialog.addEventListener(
+        'click',
+        event => {
+
+            if (
+                event.target === confirmationDialog
+                && !isSubmitting
+            ) {
+
+                confirmationDialog.close();
+
+            }
+
+        }
+    );
+
+    /*
+    |--------------------------------------------------------------------------
+    | CONFIRM AND SUBMIT REQUEST
+    |--------------------------------------------------------------------------
+    */
+
+    confirmSubmit.addEventListener(
+        'click',
+        () => {
+
+            if (
+                isSubmitting
+                || !validateRequest()
+            ) {
+
+                return;
+
+            }
+
+            confirmedSubmission = true;
+
+            form.requestSubmit();
+
+        }
+    );
+
+    /*
+    |--------------------------------------------------------------------------
+    | PREVENT DUPLICATE REQUESTS
+    |--------------------------------------------------------------------------
+    */
+
+    form.addEventListener(
         'submit',
         event => {
 
@@ -1723,96 +3333,170 @@
 
             }
 
-            for (
-                let step = 0;
-                step < wizardPanels.length;
-                step++
-            ) {
+            if (!validateRequest()) {
 
-                const error =
-                    validateWizardStep(step);
+                event.preventDefault();
 
-                if (error) {
+                confirmedSubmission = false;
 
-                    event.preventDefault();
-
-                    showWizardStep(step);
-
-                    wizardError.textContent = error;
-
-                    wizardError.hidden = false;
-
-                    return;
-
-                }
+                return;
 
             }
 
+            if (!confirmedSubmission) {
 
-            // PREVENT DUPLICATE REQUESTS
+                event.preventDefault();
+
+                showStep(3);
+
+                if (!confirmationDialog.open) {
+
+                    confirmationDialog.showModal();
+
+                }
+
+                return;
+
+            }
 
             isSubmitting = true;
 
-            submitButton.disabled = true;
+            submitRequest.disabled = true;
 
-            submitButton.textContent =
-                'Finding qualified mechanic...';
+            confirmSubmit.disabled = true;
+
+            cancelSubmit.disabled = true;
+
+            confirmSubmit.textContent =
+                'Submitting...';
+
+            submitRequest.textContent =
+                'Submitting Request...';
 
         }
     );
 
-
-    /* ==========================================
-       RESTORE SUBMIT BUTTON
-       ========================================== */
+    /*
+    |--------------------------------------------------------------------------
+    | RESTORE BUTTONS AFTER BROWSER BACK
+    |--------------------------------------------------------------------------
+    */
 
     window.addEventListener(
         'pageshow',
         event => {
 
-            if (event.persisted) {
+            if (!event.persisted) {
 
-                isSubmitting = false;
-
-                submitButton.disabled = false;
-
-                submitButton.textContent =
-                    'Request assistance';
+                return;
 
             }
+
+            isSubmitting = false;
+
+            confirmedSubmission = false;
+
+            confirmSubmit.disabled = false;
+
+            cancelSubmit.disabled = false;
+
+            confirmSubmit.textContent =
+                'Confirm Request';
+
+            submitRequest.innerHTML =
+                '<i data-lucide="send"></i> Submit Request';
+
+            if (confirmationDialog.open) {
+
+                confirmationDialog.close();
+
+            }
+
+            updateSubmitButton();
+
+            if (window.lucide) {
+
+                window.lucide.createIcons();
+
+            }
+
+            map?.invalidateSize();
 
         }
     );
 
+    /*
+    |--------------------------------------------------------------------------
+    | INITIALIZE REQUEST PAGE
+    |--------------------------------------------------------------------------
+    */
 
-    /* ==========================================
-       INITIALIZE PAGE
-       ========================================== */
+    function initializePage() {
 
-    window.locateRider =
-        locateRider;
+        updateVehicleSelection();
 
-    showWizardStep(0);
+        updateServiceSelection();
 
-    updateSelectedServices();
+        updateDescriptionCount();
 
-    window.lucide?.createIcons();
+        updateReview();
 
+        /*
+         * Restore the appropriate step after
+         * a Laravel validation redirect.
+         */
 
-    // AUTOMATIC GPS DETECTION
+        if (
 
-    if (
+            selectedVehicle()
 
-        !latitudeInput.value ||
+            && selectedServices().length > 0
 
-        !longitudeInput.value
+        ) {
 
-    ) {
+            showStep(3, false);
 
-        locateRider();
+        } else if (
+
+            selectedVehicle()
+
+        ) {
+
+            showStep(2, false);
+
+        } else {
+
+            showStep(1, false);
+
+        }
+
+        if (window.lucide) {
+
+            window.lucide.createIcons();
+
+        }
 
     }
 
+    if (document.readyState === 'complete') {
+
+        initializePage();
+
+    } else {
+
+        window.addEventListener(
+
+            'load',
+
+            initializePage,
+
+            { once: true }
+
+        );
+
+    }
+
+})();
 </script>
 
 @endsection

@@ -335,7 +335,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             searchAddresses(query, version);
 
-        }, 500);
+        }, 800);
 
     });
 
@@ -417,7 +417,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 subtitle.textContent = place.type === 'barangay'
 
-                    ? 'Barangay — pin exact location'
+                    ? 'Barangay â€” pin exact location'
 
                     : 'Calapan City, Oriental Mindoro';
 
@@ -472,16 +472,131 @@ document.addEventListener('DOMContentLoaded', () => {
 
             });
 
-            if (results.length === 1 && results[0].type === 'address'
-                && Number.isFinite(Number(results[0].latitude))
-                && Number.isFinite(Number(results[0].longitude))) {
-                const place = results[0];
-                hideSuggestions();
-                addressInput.value = place.address;
-                if (openMap()) {
-                    selectLocation(Number(place.latitude), Number(place.longitude));
-                }
-            }
+            /* ==========================================
+   AUTOMATIC BARANGAY DETECTION
+   ========================================== */
+
+function hasValidCoordinates(place) {
+
+    if (!place) {
+        return false;
+    }
+
+    const latitude = Number(place.latitude);
+
+    const longitude = Number(place.longitude);
+
+    return (
+
+        place.latitude !== null
+
+        && place.latitude !== undefined
+
+        && String(place.latitude).trim() !== ''
+
+        && place.longitude !== null
+
+        && place.longitude !== undefined
+
+        && String(place.longitude).trim() !== ''
+
+        && Number.isFinite(latitude)
+
+        && Number.isFinite(longitude)
+
+        && latitude >= -90
+
+        && latitude <= 90
+
+        && longitude >= -180
+
+        && longitude <= 180
+
+    );
+
+}
+
+
+/* FIND EXACT BARANGAY MATCHES */
+
+const exactBarangayMatches = results.filter(place => {
+
+    return (
+
+        place.type === 'barangay'
+
+        && place.auto_select === true
+
+        && hasValidCoordinates(place)
+
+    );
+
+});
+
+
+/* AUTOMATICALLY SELECT MATCHING LOCATION */
+
+let automaticLocation = null;
+
+
+if (exactBarangayMatches.length === 1) {
+
+    automaticLocation = exactBarangayMatches[0];
+
+} else if (
+
+    results.length === 1
+
+    && results[0].type === 'address'
+
+    && hasValidCoordinates(results[0])
+
+) {
+
+    automaticLocation = results[0];
+
+}
+
+
+/* AUTOMATICALLY MOVE GPS MARKER */
+
+if (automaticLocation) {
+
+    hideSuggestions();
+
+    clearLocation();
+
+    addressInput.value = automaticLocation.address;
+
+    locationStatus.textContent =
+
+        automaticLocation.barangay
+
+            ? 'Barangay detected: '
+                + automaticLocation.barangay
+                + '. Please confirm your exact shop location.'
+
+            : 'Address detected. Please confirm your shop location.';
+
+
+    if (openMap()) {
+
+        const latitude = Number(
+            automaticLocation.latitude
+        );
+
+        const longitude = Number(
+            automaticLocation.longitude
+        );
+
+        selectLocation(
+            latitude,
+            longitude
+        );
+
+    }
+
+}
 
             window.lucide?.createIcons();
 
@@ -633,11 +748,11 @@ document.addEventListener('DOMContentLoaded', () => {
         get('selected-shop-address').textContent =
             'No location selected.';
 
-        get('selected-latitude').textContent = '—';
+        get('selected-latitude').textContent = 'â€”';
 
-        get('selected-longitude').textContent = '—';
+        get('selected-longitude').textContent = 'â€”';
 
-        get('selected-barangay').textContent = '—';
+        get('selected-barangay').textContent = 'â€”';
 
         mapMessage.className = 'shop-map-message';
 
@@ -719,7 +834,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         openMap();
-        mapMessage.textContent = 'Getting your current location…';
+        mapMessage.textContent = 'Getting your current locationâ€¦';
         navigator.geolocation.getCurrentPosition(position => {
             selectLocation(position.coords.latitude, position.coords.longitude);
         }, () => {
@@ -929,7 +1044,7 @@ document.addEventListener('DOMContentLoaded', () => {
             get('selected-shop-address').textContent =
                 'Location not verified';
 
-            get('selected-barangay').textContent = '—';
+            get('selected-barangay').textContent = 'â€”';
 
             mapMessage.textContent = error.message;
 

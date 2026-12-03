@@ -1132,7 +1132,7 @@
 
             <small>
 
-                JPG, JPEG, PNG or WEBP — Max 5 MB
+                JPG, JPEG, PNG or WEBP â€” Max 5 MB
 
             </small>
 
@@ -1468,121 +1468,7 @@
      ADD SHOP SERVICE MODAL
      ========================================== --}}
 
-<dialog class="sp-dialog"
-        id="sp-service-dialog"
-        aria-labelledby="sp-service-title">
-
-    <div class="sp-dialog-header">
-
-        <div>
-
-            <h2 id="sp-service-title">
-
-                Add Shop Service
-
-            </h2>
-
-            <p>
-
-                Select an existing service or add
-                a custom service.
-
-            </p>
-
-        </div>
-
-        <button type="button"
-                class="sp-icon-button"
-                data-close
-                aria-label="Close">
-
-            <i data-lucide="x"></i>
-
-        </button>
-
-    </div>
-
-    <div class="sp-dialog-form">
-
-        {{-- EXISTING SERVICES --}}
-
-        <label class="sp-field">
-
-            Available services
-
-            <select id="sp-service-select">
-
-                <option value="">
-
-                    Select a service
-
-                </option>
-
-                @foreach($defaultServices as $service)
-
-                    <option value="{{ $service }}">
-
-                        {{ \App\Services\ShopServiceCatalog::label(
-                            $service
-                        ) }}
-
-                    </option>
-
-                @endforeach
-
-            </select>
-
-        </label>
-
-
-        {{-- CUSTOM SERVICES --}}
-
-        <label class="sp-field">
-
-            Custom service
-
-            <input type="text"
-                   id="sp-custom-service"
-                   maxlength="100"
-                   placeholder="Example: Change Oil">
-
-        </label>
-
-
-        {{-- SERVICE VALIDATION ERROR --}}
-
-        <p id="sp-service-error"
-           class="sp-form-error"
-           role="status">
-
-        </p>
-
-
-        {{-- ADD SERVICE BUTTONS --}}
-
-        <div class="sp-dialog-actions">
-
-            <button type="button"
-                    class="sp-button sp-outline"
-                    data-close>
-
-                Cancel
-
-            </button>
-
-            <button type="button"
-                    id="sp-add-service"
-                    class="sp-button sp-primary">
-
-                Add Service
-
-            </button>
-
-        </div>
-
-    </div>
-
-</dialog>
+@include('mechanic.shop-service-checkbox')
 
 
 {{-- ==========================================
@@ -1673,7 +1559,7 @@
 
                     <strong id="sp-selected-latitude">
 
-                        —
+                        â€”
 
                     </strong>
 
@@ -1685,7 +1571,7 @@
 
                     <strong id="sp-selected-longitude">
 
-                        —
+                        â€”
 
                     </strong>
 

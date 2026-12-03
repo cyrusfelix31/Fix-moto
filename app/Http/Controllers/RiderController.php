@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\DispatchSetting;
 use App\Models\MechanicProfile;
 use App\Models\ServiceRequest;
 use App\Models\Vehicle;
@@ -16,7 +17,11 @@ use Illuminate\View\View;
 
 class RiderController extends Controller
 {
-    // RIDER DASHBOARD
+    /*
+    |--------------------------------------------------------------------------
+    | RIDER DASHBOARD
+    |--------------------------------------------------------------------------
+    */
 
     public function dashboard(Request $request): View
     {
@@ -29,10 +34,7 @@ class RiderController extends Controller
 
             'availableShopCount' => MechanicProfile::query()
                 ->where('is_verified', true)
-                ->where(
-                    'verification_status',
-                    'fully_verified'
-                )
+                ->where('verification_status', 'fully_verified')
                 ->where('is_online', true)
                 ->whereNotNull('latitude')
                 ->whereNotNull('longitude')
@@ -72,7 +74,12 @@ class RiderController extends Controller
         ]);
     }
 
-    // RIDER VEHICLES
+
+    /*
+    |--------------------------------------------------------------------------
+    | RIDER VEHICLES
+    |--------------------------------------------------------------------------
+    */
 
     public function vehicles(Request $request): View
     {
@@ -84,12 +91,17 @@ class RiderController extends Controller
                 ->get(),
 
             'vehicleCategories' =>
-                config('fixmoto.vehicle_categories'),
+                config('fixmoto.vehicle_categories', []),
 
         ]);
     }
 
-    // REQUEST HISTORY
+
+    /*
+    |--------------------------------------------------------------------------
+    | REQUEST HISTORY
+    |--------------------------------------------------------------------------
+    */
 
     public function history(Request $request): View
     {
@@ -104,8 +116,49 @@ class RiderController extends Controller
         ]);
     }
 
-    // REQUEST HELP
-    // DYNAMIC SERVICE OPTIONS
+
+    /*
+    |--------------------------------------------------------------------------
+    | GET ALL AVAILABLE SERVICES
+    |--------------------------------------------------------------------------
+    |
+    | Includes all 14 default services:
+    |
+    | 1. Battery Repair
+    | 2. Brake Repair
+    | 3. Chain Repair and Adjustment
+    | 4. Electrical Repair
+    | 5. Engine Repair
+    | 6. Flat Tire Repair
+    | 7. Battery Replacement
+    | 8. Tire Replacement
+    | 9. Fuel System Repair
+    | 10. Cooling System Repair
+    | 11. Clutch Repair
+    | 12. Transmission Repair
+    | 13. Spark Plug Replacement
+    | 14. Vehicle Diagnostics
+    |
+    | Also includes custom services registered by mechanic shops.
+    |
+    */
+
+    private function getAvailableShopServices(): array
+    {
+        return ShopServiceCatalog::riderOptions();
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | REQUEST HELP PAGE
+    |--------------------------------------------------------------------------
+    |
+    | Step 1: Select Vehicle
+    | Step 2: Select Services and Describe the Problem
+    | Step 3: Location and Review
+    |
+    */
 
     public function requestHelp(Request $request): View
     {
@@ -117,30 +170,142 @@ class RiderController extends Controller
                 ->get(),
 
             'vehicleCategories' =>
-                config('fixmoto.vehicle_categories'),
+                config('fixmoto.vehicle_categories', []),
 
             'availableServices' =>
-                ShopServiceCatalog::riderOptions(),
+                $this->getAvailableShopServices(),
 
         ]);
     }
 
-    // REGISTER VEHICLE
+
+    /*
+    |--------------------------------------------------------------------------
+    | ALLOWED VEHICLE TYPES
+    |--------------------------------------------------------------------------
+    */
+
+    private function allowedVehicleTypes(): array
+    {
+        return [
+
+            'two_wheeled' => [
+
+                'Scooter',
+                'Underbone',
+                'Sport',
+                'Dual sport',
+                'Classic',
+
+            ],
+
+            'four_wheeled' => [
+
+                'Car',
+                'SUV',
+                'Van',
+                'Pickup truck',
+
+            ],
+
+        ];
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | REGISTER VEHICLE
+    |--------------------------------------------------------------------------
+    */
 
     public function storeVehicle(Request $request)
     {
+        /*
+        |--------------------------------------------------------------------------
+        | NORMALIZE INPUT VALUES
+        |--------------------------------------------------------------------------
+        */
+
+        $request->merge([
+
+            'brand' => is_string(
+                $request->input('brand')
+            )
+
+                ? trim($request->input('brand'))
+
+                : $request->input('brand'),
+
+            'model' => is_string(
+                $request->input('model')
+            )
+
+                ? trim($request->input('model'))
+
+                : $request->input('model'),
+
+            'plate_number' => is_string(
+                $request->input('plate_number')
+            )
+
+                ? mb_strtoupper(
+                    trim($request->input('plate_number'))
+                )
+
+                : $request->input('plate_number'),
+
+        ]);
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | GET ALLOWED VEHICLE CATEGORIES
+        |--------------------------------------------------------------------------
+        */
+
+        $vehicleCategories = config(
+            'fixmoto.vehicle_categories',
+            []
+        );
+
+        $allowedVehicleTypes =
+            $this->allowedVehicleTypes();
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | VALIDATE VEHICLE INFORMATION
+        |--------------------------------------------------------------------------
+        */
+
         $data = $request->validate([
+
+            'vehicle_category' => [
+                'required',
+                'string',
+                Rule::in(
+                    array_keys($vehicleCategories)
+                ),
+            ],
+
+            'vehicle_type' => [
+                'required',
+                'string',
+                'max:100',
+            ],
 
             'brand' => [
                 'required',
                 'string',
                 'max:100',
+                'not_in:__other__',
             ],
 
             'model' => [
                 'required',
                 'string',
                 'max:100',
+                'not_in:__other__',
             ],
 
             'year' => [
@@ -153,31 +318,151 @@ class RiderController extends Controller
                 'nullable',
                 'string',
                 'max:30',
+                'regex:/^[A-Z0-9]+(?:[ -][A-Z0-9]+)*$/',
             ],
 
-            'vehicle_type' => [
-                'required',
-                'string',
-                'max:100',
-            ],
+        ], [
 
-            'vehicle_category' => [
-                'required',
+            'vehicle_category.required' =>
+                'Please select a vehicle category.',
 
-                Rule::in(
-                    array_keys(
-                        config('fixmoto.vehicle_categories')
-                    )
-                ),
-            ],
+            'vehicle_category.in' =>
+                'Please select a valid vehicle category.',
 
-            'notes' => [
-                'nullable',
-                'string',
-                'max:1000',
-            ],
+            'vehicle_type.required' =>
+                'Please select your vehicle type.',
+
+            'brand.required' =>
+                'Please select or enter your vehicle brand.',
+
+            'brand.not_in' =>
+                'Please enter your actual vehicle brand.',
+
+            'brand.max' =>
+                'Vehicle brand must not exceed 100 characters.',
+
+            'model.required' =>
+                'Please select or enter your vehicle model.',
+
+            'model.not_in' =>
+                'Please enter your actual vehicle model.',
+
+            'model.max' =>
+                'Vehicle model must not exceed 100 characters.',
+
+            'year.required' =>
+                'Please select the manufacturing year.',
+
+            'year.integer' =>
+                'Please enter a valid manufacturing year.',
+
+            'year.between' =>
+                'Please select a valid manufacturing year.',
+
+            'plate_number.regex' =>
+                'Plate number may contain letters, numbers, spaces, and hyphens only.',
+
+            'plate_number.max' =>
+                'Plate number must not exceed 30 characters.',
 
         ]);
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | VALIDATE VEHICLE CATEGORY AND TYPE
+        |--------------------------------------------------------------------------
+        */
+
+        $category = $data['vehicle_category'];
+
+        $allowedTypes = $allowedVehicleTypes[
+            $category
+        ] ?? [];
+
+        if (!in_array(
+
+            $data['vehicle_type'],
+
+            $allowedTypes,
+
+            true
+
+        )) {
+
+            throw ValidationException::withMessages([
+
+                'vehicle_type' =>
+                    'The selected vehicle type does not match the vehicle category.',
+
+            ]);
+
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | VALIDATE BRAND AND MODEL
+        |--------------------------------------------------------------------------
+        */
+
+        $data['brand'] = trim(
+            $data['brand']
+        );
+
+        $data['model'] = trim(
+            $data['model']
+        );
+
+        if ($data['brand'] === '') {
+
+            throw ValidationException::withMessages([
+
+                'brand' =>
+                    'Please enter a valid vehicle brand.',
+
+            ]);
+
+        }
+
+        if ($data['model'] === '') {
+
+            throw ValidationException::withMessages([
+
+                'model' =>
+                    'Please enter a valid vehicle model.',
+
+            ]);
+
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | NORMALIZE PLATE NUMBER
+        |--------------------------------------------------------------------------
+        */
+
+        $plateNumber = trim(
+            $data['plate_number'] ?? ''
+        );
+
+        $data['plate_number'] =
+
+            $plateNumber !== ''
+
+                ? mb_strtoupper($plateNumber)
+
+                : null;
+
+        $data['year'] = (int) $data['year'];
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | SAVE VEHICLE
+        |--------------------------------------------------------------------------
+        */
 
         DB::transaction(function () use (
             $request,
@@ -185,41 +470,126 @@ class RiderController extends Controller
         ): void {
 
             $vehicle = $request->user()
+
                 ->vehicles()
-                ->create($data);
+
+                ->create([
+
+                    'vehicle_category' =>
+                        $data['vehicle_category'],
+
+                    'vehicle_type' =>
+                        $data['vehicle_type'],
+
+                    'brand' =>
+                        $data['brand'],
+
+                    'model' =>
+                        $data['model'],
+
+                    'year' =>
+                        $data['year'],
+
+                    'plate_number' =>
+                        $data['plate_number'],
+
+                ]);
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | RECORD VEHICLE AUDIT LOG
+            |--------------------------------------------------------------------------
+            */
 
             AuditLog::record(
+
                 $request->user(),
+
                 'vehicle.created',
+
                 details: [
-                    'vehicle_id' => $vehicle->id,
+
+                    'vehicle_id' =>
+                        $vehicle->id,
+
+                    'vehicle_category' =>
+                        $vehicle->vehicle_category,
+
+                    'vehicle_type' =>
+                        $vehicle->vehicle_type,
+
+                    'brand' =>
+                        $vehicle->brand,
+
+                    'model' =>
+                        $vehicle->model,
+
                 ]
+
             );
 
-        });
+        }, 3);
+
 
         return redirect()
+
             ->route('rider.vehicles.index')
+
             ->with(
                 'success',
-                'Vehicle added.'
+                'Vehicle added successfully.'
             );
     }
 
-    // SUBMIT ROADSIDE ASSISTANCE REQUEST
+
+    /*
+    |--------------------------------------------------------------------------
+    | CREATE SERVICE REQUEST
+    |--------------------------------------------------------------------------
+    */
 
     public function storeRequest(Request $request)
     {
+        /*
+        |--------------------------------------------------------------------------
+        | RETRIEVE SERVICE CATALOG
+        |--------------------------------------------------------------------------
+        |
+        | All default and registered custom services.
+        |
+        */
+
         $allowedServices =
-            ShopServiceCatalog::riderOptions();
+            $this->getAvailableShopServices();
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | VALIDATE SERVICE REQUEST
+        |--------------------------------------------------------------------------
+        */
 
         $data = $request->validate([
+
+            /*
+            |--------------------------------------------------------------------------
+            | VEHICLE VALIDATION
+            |--------------------------------------------------------------------------
+            */
 
             'vehicle_id' => [
                 'required',
                 'integer',
                 'exists:vehicles,id',
             ],
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | MULTIPLE SERVICE SELECTION
+            |--------------------------------------------------------------------------
+            */
 
             'services' => [
                 'required_without:issue_category',
@@ -232,8 +602,16 @@ class RiderController extends Controller
                 'required',
                 'string',
                 'distinct',
+                'max:100',
                 Rule::in($allowedServices),
             ],
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | LEGACY SINGLE SERVICE SUPPORT
+            |--------------------------------------------------------------------------
+            */
 
             'issue_category' => [
                 'required_without:services',
@@ -243,17 +621,42 @@ class RiderController extends Controller
                 Rule::in($allowedServices),
             ],
 
+
+            /*
+            |--------------------------------------------------------------------------
+            | OPTIONAL PROBLEM DESCRIPTION
+            |--------------------------------------------------------------------------
+            |
+            | The description is located in Step 2.
+            | Riders may submit a request without a description.
+            |
+            */
+
+            'problem_description' => [
+                'nullable',
+                'string',
+                'max:500',
+            ],
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | OPTIONAL LEGACY NOTES
+            |--------------------------------------------------------------------------
+            */
+
             'notes' => [
                 'nullable',
                 'string',
                 'max:2000',
             ],
 
-            'problem_description' => [
-                'nullable',
-                'string',
-                'max:2000',
-            ],
+
+            /*
+            |--------------------------------------------------------------------------
+            | GPS LOCATION VALIDATION
+            |--------------------------------------------------------------------------
+            */
 
             'latitude' => [
                 'required',
@@ -267,6 +670,13 @@ class RiderController extends Controller
                 'between:121.1,121.5',
             ],
 
+
+            /*
+            |--------------------------------------------------------------------------
+            | NEARBY LANDMARK
+            |--------------------------------------------------------------------------
+            */
+
             'landmark' => [
                 'nullable',
                 'string',
@@ -275,8 +685,17 @@ class RiderController extends Controller
 
         ], [
 
+            'vehicle_id.required' =>
+                'Please select a vehicle.',
+
+            'vehicle_id.exists' =>
+                'The selected vehicle is not available.',
+
             'services.required_without' =>
                 'Please select at least one service.',
+
+            'services.array' =>
+                'Please select valid services.',
 
             'services.min' =>
                 'Please select at least one service.',
@@ -284,8 +703,26 @@ class RiderController extends Controller
             'services.max' =>
                 'You can select a maximum of 10 services.',
 
+            'services.*.required' =>
+                'Please select a valid service.',
+
+            'services.*.distinct' =>
+                'Duplicate services are not allowed.',
+
             'services.*.in' =>
                 'A selected service is no longer available. Please refresh the page.',
+
+            'services.*.max' =>
+                'Service names must not exceed 100 characters.',
+
+            'issue_category.in' =>
+                'The selected service is not available.',
+
+            'problem_description.string' =>
+                'Please enter a valid problem description.',
+
+            'problem_description.max' =>
+                'Problem description must not exceed 500 characters.',
 
             'latitude.required' =>
                 'Please pin your service location.',
@@ -293,64 +730,216 @@ class RiderController extends Controller
             'longitude.required' =>
                 'Please pin your service location.',
 
+            'latitude.numeric' =>
+                'Invalid latitude coordinates.',
+
+            'longitude.numeric' =>
+                'Invalid longitude coordinates.',
+
+            'latitude.between' =>
+                'Your location is outside the FixMoto service area.',
+
+            'longitude.between' =>
+                'Your location is outside the FixMoto service area.',
+
+            'landmark.max' =>
+                'Nearby landmark must not exceed 255 characters.',
+
         ]);
 
-        // VERIFY VEHICLE OWNERSHIP
+
+        /*
+        |--------------------------------------------------------------------------
+        | VERIFY VEHICLE OWNERSHIP
+        |--------------------------------------------------------------------------
+        */
 
         $vehicle = Vehicle::whereKey(
+
             $data['vehicle_id']
+
         )
+
             ->where(
+
                 'user_id',
+
                 $request->user()->id
+
             )
+
             ->firstOrFail();
 
-        // NORMALIZE REQUESTED SERVICES
+
+        /*
+        |--------------------------------------------------------------------------
+        | NORMALIZE SELECTED SERVICES
+        |--------------------------------------------------------------------------
+        */
 
         $selectedServices =
             ShopServiceCatalog::normalize(
 
                 $data['services']
-                    ?? [$data['issue_category'] ?? null]
+
+                    ?? [
+
+                        $data['issue_category'] ?? null
+
+                    ]
 
             );
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | PREVENT EMPTY SERVICE REQUESTS
+        |--------------------------------------------------------------------------
+        */
 
         if (empty($selectedServices)) {
 
             throw ValidationException::withMessages([
+
                 'services' =>
                     'Please select at least one service.',
+
             ]);
 
         }
 
-        $notes = $data['notes']
-            ?? $data['problem_description']
-            ?? '';
 
-        // CREATE WAITING SERVICE REQUEST
+        /*
+        |--------------------------------------------------------------------------
+        | PREVENT EXCESSIVE SERVICE SELECTION
+        |--------------------------------------------------------------------------
+        */
+
+        if (count($selectedServices) > 10) {
+
+            throw ValidationException::withMessages([
+
+                'services' =>
+                    'You can select a maximum of 10 services.',
+
+            ]);
+
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | VERIFY SELECTED SERVICES
+        |--------------------------------------------------------------------------
+        |
+        | Checks if all requested services are valid catalog options.
+        |
+        | Actual mechanic availability and specialization are checked
+        | during automatic dispatch.
+        |
+        */
+
+        if (!ShopServiceCatalog::supports(
+
+            $allowedServices,
+
+            $selectedServices
+
+        )) {
+
+            throw ValidationException::withMessages([
+
+                'services' =>
+                    'One or more selected services are not available in the service catalog.',
+
+            ]);
+
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | GET OPTIONAL PROBLEM DESCRIPTION
+        |--------------------------------------------------------------------------
+        */
+
+        $problemDescription = trim(
+
+            $data['problem_description'] ?? ''
+
+        );
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | CREATE SERVICE REQUEST
+        |--------------------------------------------------------------------------
+        */
 
         $serviceRequest = DB::transaction(
+
             function () use (
 
                 $request,
+
                 $vehicle,
+
                 $data,
+
                 $selectedServices,
-                $notes
+
+                $problemDescription
 
             ) {
+
+                /*
+                |--------------------------------------------------------------------------
+                | GENERATE UNIQUE REQUEST REFERENCE
+                |--------------------------------------------------------------------------
+                */
+
+                do {
+
+                    $reference =
+
+                        'FM-'
+
+                        .now()->format('Ymd')
+
+                        .'-'
+
+                        .strtoupper(
+                            bin2hex(random_bytes(3))
+                        );
+
+                } while (
+
+                    ServiceRequest::query()
+
+                        ->where('reference', $reference)
+
+                        ->exists()
+
+                );
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | SAVE SERVICE REQUEST
+                |--------------------------------------------------------------------------
+                */
 
                 $serviceRequest = ServiceRequest::create([
 
                     'reference' =>
-                        'FM-'
-                        .now()->format('Ymd')
-                        .'-'
-                        .strtoupper(
-                            bin2hex(random_bytes(3))
-                        ),
+                        $reference,
+
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | RIDER INFORMATION
+                    |--------------------------------------------------------------------------
+                    */
 
                     'rider_id' =>
                         $request->user()->id,
@@ -358,17 +947,38 @@ class RiderController extends Controller
                     'vehicle_id' =>
                         $vehicle->id,
 
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | REQUESTED SERVICES
+                    |--------------------------------------------------------------------------
+                    */
+
                     'issue_category' =>
                         $selectedServices[0],
 
                     'services' =>
                         $selectedServices,
 
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | PROBLEM DESCRIPTION
+                    |--------------------------------------------------------------------------
+                    */
+
                     'problem_description' =>
-                        $notes,
+                        $problemDescription,
 
                     'notes' =>
                         $data['notes'] ?? null,
+
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | RIDER LOCATION
+                    |--------------------------------------------------------------------------
+                    */
 
                     'latitude' =>
                         $data['latitude'],
@@ -379,27 +989,49 @@ class RiderController extends Controller
                     'landmark' =>
                         $data['landmark'] ?? null,
 
-                    'mechanic_id' => null,
 
-                    'mechanic_shop_member_id' => null,
+                    /*
+                    |--------------------------------------------------------------------------
+                    | MECHANIC ASSIGNMENT
+                    |--------------------------------------------------------------------------
+                    */
 
-                    'dispatch_status' => 'pending',
+                    'mechanic_id' =>
+                        null,
 
-                    'service_status' => 'pending',
+                    'mechanic_shop_member_id' =>
+                        null,
 
-                    'expires_at' => now()->addMinutes(
 
-                        max(
-                            1,
-                            (int) config(
-                                'fixmoto.dispatch_timeout',
-                                120
-                            )
-                        )
+                    /*
+                    |--------------------------------------------------------------------------
+                    | INITIAL REQUEST STATUS
+                    |--------------------------------------------------------------------------
+                    */
 
-                    ),
+                    'dispatch_status' =>
+                        'pending',
+
+                    'service_status' =>
+                        'pending',
+
+
+                    /*
+                    |--------------------------------------------------------------------------
+                    | REQUEST EXPIRATION
+                    |--------------------------------------------------------------------------
+                    */
+
+                    'expires_at' => now()->addMinutes(DispatchSetting::dispatchTimeout()),
 
                 ]);
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | RECORD REQUEST AUDIT LOG
+                |--------------------------------------------------------------------------
+                */
 
                 AuditLog::record(
 
@@ -412,6 +1044,9 @@ class RiderController extends Controller
                         'reference' =>
                             $serviceRequest->reference,
 
+                        'vehicle_id' =>
+                            $vehicle->id,
+
                         'requested_services' =>
                             $selectedServices,
 
@@ -422,20 +1057,41 @@ class RiderController extends Controller
 
                 );
 
+
                 return $serviceRequest;
 
             },
+
             3
+
         );
 
-        // FIND A QUALIFIED SHOP
-        // DO NOT AUTOMATICALLY SELECT A MECHANIC
+
+        /*
+        |--------------------------------------------------------------------------
+        | AUTOMATIC MECHANIC DISPATCH
+        |--------------------------------------------------------------------------
+        |
+        | The existing automatic dispatch service is responsible
+        | for checking:
+        |
+        | 1. Mechanic shop verification
+        | 2. Shop online status
+        | 3. Mechanic availability
+        | 4. Matching services
+        | 5. Matching mechanic specializations
+        | 6. Distance from rider
+        |
+        */
 
         try {
 
             app(AutomaticDispatchService::class)
+
                 ->dispatchRequest(
+
                     $serviceRequest->id
+
                 );
 
         } catch (\Throwable $exception) {
@@ -444,45 +1100,109 @@ class RiderController extends Controller
 
         }
 
+
+        /*
+        |--------------------------------------------------------------------------
+        | REFRESH REQUEST STATUS
+        |--------------------------------------------------------------------------
+        */
+
         $serviceRequest->refresh();
 
-        // KEEP REQUEST PENDING IF NO QUALIFIED SHOP EXISTS
 
-        $message =
-            $serviceRequest->dispatch_status === 'offered'
+        /*
+        |--------------------------------------------------------------------------
+        | GENERATE SUCCESS MESSAGE
+        |--------------------------------------------------------------------------
+        */
 
-                ? 'Your request was sent to a qualified mechanic shop. The shop owner will select your mechanic.'
+        $message = match (
 
-                : 'Your request has been submitted. We are searching for an available mechanic with the required specializations.';
+            $serviceRequest->dispatch_status
+
+        ) {
+
+            'offered' =>
+
+                'Your request was sent to a qualified mechanic shop. The shop owner will select your mechanic.',
+
+            'assigned' =>
+
+                'A qualified mechanic has been assigned to your request.',
+
+            'no_mechanics' =>
+
+                'No qualified mechanic is currently available for your selected services.',
+
+            default =>
+
+                'Your request has been submitted. We are searching for an available mechanic with the required specializations.',
+
+        };
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | REDIRECT TO SERVICE REQUEST PAGE
+        |--------------------------------------------------------------------------
+        */
 
         return redirect()
 
             ->route(
+
                 'rider.requests.show',
+
                 $serviceRequest
+
             )
 
             ->with(
+
                 'success',
+
                 $message
+
             );
     }
 
-    // DISPLAY SERVICE REQUEST
+
+    /*
+    |--------------------------------------------------------------------------
+    | DISPLAY SERVICE REQUEST
+    |--------------------------------------------------------------------------
+    */
 
     public function showRequest(
+
         Request $request,
+
         ServiceRequest $serviceRequest
+
     ) {
+
+        /*
+        |--------------------------------------------------------------------------
+        | VERIFY REQUEST OWNERSHIP
+        |--------------------------------------------------------------------------
+        */
 
         abort_unless(
 
             (int) $serviceRequest->rider_id
+
                 === (int) $request->user()->id,
 
             403
 
         );
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | LOAD RELATED REQUEST INFORMATION
+        |--------------------------------------------------------------------------
+        */
 
         $serviceRequest->load([
 
@@ -502,27 +1222,66 @@ class RiderController extends Controller
 
         ]);
 
+
+        /*
+        |--------------------------------------------------------------------------
+        | DISPLAY RIDER REQUEST PAGE
+        |--------------------------------------------------------------------------
+        */
+
         return view(
+
             'rider.request',
+
             compact('serviceRequest')
+
         );
     }
 
-    // RIDER CONFIRMS SERVICE PROGRESS
+
+    /*
+    |--------------------------------------------------------------------------
+    | RIDER SERVICE STATUS CONFIRMATION
+    |--------------------------------------------------------------------------
+    |
+    | Riders are responsible for confirming:
+    |
+    | 1. Mechanic arrival
+    | 2. Repair in progress
+    | 3. Service completion
+    |
+    */
 
     public function updateStatus(
+
         Request $request,
+
         ServiceRequest $serviceRequest
+
     ) {
+
+        /*
+        |--------------------------------------------------------------------------
+        | VERIFY REQUEST OWNERSHIP
+        |--------------------------------------------------------------------------
+        */
 
         abort_unless(
 
             (int) $serviceRequest->rider_id
+
                 === (int) $request->user()->id,
 
             403
 
         );
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | VALIDATE CONFIRMATION
+        |--------------------------------------------------------------------------
+        */
 
         $data = $request->validate([
 
@@ -542,34 +1301,80 @@ class RiderController extends Controller
                 'max:1000',
             ],
 
+        ], [
+
+            'status.required' =>
+                'Please select a valid service status.',
+
+            'status.in' =>
+                'The selected service status is invalid.',
+
+            'confirmed.required' =>
+                'Please confirm this action.',
+
+            'confirmed.accepted' =>
+                'You must confirm this action before continuing.',
+
         ]);
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | UPDATE SERVICE PROGRESS
+        |--------------------------------------------------------------------------
+        */
 
         DB::transaction(function () use (
 
             $request,
+
             $serviceRequest,
+
             $data
 
         ): void {
 
+            /*
+            |--------------------------------------------------------------------------
+            | LOCK REQUEST DURING STATUS UPDATE
+            |--------------------------------------------------------------------------
+            */
+
             $serviceRequest = ServiceRequest::query()
 
                 ->whereKey(
+
                     $serviceRequest->id
+
                 )
 
                 ->lockForUpdate()
 
                 ->firstOrFail();
 
+
+            /*
+            |--------------------------------------------------------------------------
+            | VERIFY OWNERSHIP AGAIN
+            |--------------------------------------------------------------------------
+            */
+
             abort_unless(
 
                 (int) $serviceRequest->rider_id
+
                     === (int) $request->user()->id,
 
                 403
 
             );
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | VERIFY DISPATCH STATUS
+            |--------------------------------------------------------------------------
+            */
 
             abort_if(
 
@@ -582,6 +1387,13 @@ class RiderController extends Controller
 
             );
 
+
+            /*
+            |--------------------------------------------------------------------------
+            | VERIFY ASSIGNED MECHANIC
+            |--------------------------------------------------------------------------
+            */
+
             abort_if(
 
                 !$serviceRequest->mechanic_shop_member_id,
@@ -592,25 +1404,47 @@ class RiderController extends Controller
 
             );
 
-            // PREVENT SKIPPING STATUS STEPS
 
-            $allowed = [
+            /*
+            |--------------------------------------------------------------------------
+            | ALLOWED SERVICE STATUS TRANSITIONS
+            |--------------------------------------------------------------------------
+            */
 
-                'on_the_way' => 'arrived',
+            $allowedTransitions = [
 
-                'arrived' => 'repairing',
+                'on_the_way' =>
+                    'arrived',
 
-                'diagnosing' => 'repairing',
+                'arrived' =>
+                    'repairing',
 
-                'repairing' => 'completed',
+                'diagnosing' =>
+                    'repairing',
+
+                'repairing' =>
+                    'completed',
 
             ];
 
+
+            /*
+            |--------------------------------------------------------------------------
+            | PREVENT INVALID STATUS TRANSITIONS
+            |--------------------------------------------------------------------------
+            */
+
+            $nextStatus =
+
+                $allowedTransitions[
+
+                    $serviceRequest->service_status
+
+                ] ?? null;
+
             abort_if(
 
-                ($allowed[
-                    $serviceRequest->service_status
-                ] ?? null) !== $data['status'],
+                $nextStatus !== $data['status'],
 
                 422,
 
@@ -618,7 +1452,12 @@ class RiderController extends Controller
 
             );
 
-            // UPDATE RIDER-CONFIRMED STATUS
+
+            /*
+            |--------------------------------------------------------------------------
+            | SAVE NEW SERVICE STATUS
+            |--------------------------------------------------------------------------
+            */
 
             $serviceRequest->update([
 
@@ -627,18 +1466,35 @@ class RiderController extends Controller
 
             ]);
 
-            $notes = [
+
+            /*
+            |--------------------------------------------------------------------------
+            | DEFAULT STATUS HISTORY MESSAGES
+            |--------------------------------------------------------------------------
+            */
+
+            $statusMessages = [
 
                 'arrived' =>
+
                     'The rider confirmed that the mechanic has arrived.',
 
                 'repairing' =>
+
                     'The rider confirmed that the repair has started.',
 
                 'completed' =>
+
                     'The rider confirmed that the service has been completed.',
 
             ];
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | RECORD SERVICE STATUS HISTORY
+            |--------------------------------------------------------------------------
+            */
 
             $serviceRequest->statusHistory()->create([
 
@@ -647,12 +1503,22 @@ class RiderController extends Controller
 
                 'note' =>
                     $data['note']
-                        ?? $notes[$data['status']],
+
+                    ?? $statusMessages[
+                        $data['status']
+                    ],
 
                 'changed_by' =>
                     $request->user()->id,
 
             ]);
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | RECORD RIDER AUDIT LOG
+            |--------------------------------------------------------------------------
+            */
 
             AuditLog::record(
 
@@ -674,14 +1540,19 @@ class RiderController extends Controller
 
         }, 3);
 
-        // MECHANIC BECOMES AVAILABLE AFTER COMPLETION
-        // AUTOMATICALLY RECHECK WAITING RIDER REQUESTS
+
+        /*
+        |--------------------------------------------------------------------------
+        | RECHECK PENDING REQUESTS AFTER COMPLETION
+        |--------------------------------------------------------------------------
+        */
 
         if ($data['status'] === 'completed') {
 
             try {
 
                 app(AutomaticDispatchService::class)
+
                     ->process();
 
             } catch (\Throwable $exception) {
@@ -689,20 +1560,38 @@ class RiderController extends Controller
                 report($exception);
 
             }
+
         }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | SUCCESS MESSAGES
+        |--------------------------------------------------------------------------
+        */
 
         $messages = [
 
             'arrived' =>
+
                 'Mechanic arrival confirmed successfully.',
 
             'repairing' =>
+
                 'Repair started successfully.',
 
             'completed' =>
+
                 'Service completed successfully.',
 
         ];
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | REDIRECT TO SERVICE REQUEST
+        |--------------------------------------------------------------------------
+        */
 
         return redirect()
 

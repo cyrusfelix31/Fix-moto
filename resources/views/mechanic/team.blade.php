@@ -4,7 +4,141 @@
 
 @section('content')
 
+<style>
+
+    .fm-team-success {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 16px 20px;
+        margin-bottom: 20px;
+        background: #ecfdf3;
+        border: 1px solid #bbf7d0;
+        border-radius: 12px;
+        color: #166534;
+        font-size: 14px;
+        font-weight: 600;
+        animation: fmSuccessEnter .25s ease;
+    }
+
+    .fm-team-success-content {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .fm-team-success-content svg {
+        width: 21px;
+        height: 21px;
+        flex-shrink: 0;
+    }
+
+    .fm-team-success-close {
+        display: grid;
+        place-items: center;
+        background: transparent;
+        border: none;
+        color: #166534;
+        cursor: pointer;
+        padding: 5px;
+        border-radius: 6px;
+    }
+
+    .fm-team-success-close:hover {
+        background: #dcfce7;
+    }
+
+    .fm-team-success-close svg {
+        width: 18px;
+        height: 18px;
+    }
+
+    .fm-team-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+    }
+
+    .fm-team-specializations {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        max-width: 300px;
+    }
+
+    .fm-team-specialization {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 9px;
+        background: #f8faf9;
+        border: 1px solid #e2e8e5;
+        border-radius: 6px;
+        color: #374151;
+        font-size: 12px;
+        font-weight: 500;
+    }
+
+    @keyframes fmSuccessEnter {
+
+        from {
+            opacity: 0;
+            transform: translateY(-8px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+        .fm-team-success {
+            animation: none;
+        }
+
+    }
+
+</style>
+
 <div class="page mechanic-page sp-page">
+
+    {{-- SUCCESS NOTIFICATION --}}
+
+    @if(session('success'))
+
+        <div class="fm-team-success"
+             id="fm-team-success"
+             role="status">
+
+            <div class="fm-team-success-content">
+
+                <i data-lucide="circle-check"></i>
+
+                <span>
+                    {{ session('success') }}
+                </span>
+
+            </div>
+
+            <button type="button"
+                    class="fm-team-success-close"
+                    id="fm-team-success-close"
+                    aria-label="Close notification">
+
+                <i data-lucide="x"></i>
+
+            </button>
+
+        </div>
+
+    @endif
+
+
+    {{-- VALIDATION ERRORS --}}
 
     @if($errors->any())
 
@@ -20,6 +154,9 @@
 
     @endif
 
+
+    {{-- MECHANIC TEAM --}}
+
     <section class="sp-card">
 
         <div class="sp-heading">
@@ -31,8 +168,11 @@
                 <p class="sp-muted">
 
                     {{ $profile->active_members_count }}
+
                     active of
+
                     {{ $teamMembers->count() }}
+
                     registered mechanics
 
                 </p>
@@ -56,6 +196,24 @@
             @endif
 
         </div>
+
+
+        {{-- MAXIMUM MECHANIC LIMIT --}}
+
+        @if($teamMembers->count() >= 50)
+
+            <p class="sp-muted"
+               style="margin-bottom:15px">
+
+                Maximum of 50 mechanics per shop
+                has been reached.
+
+            </p>
+
+        @endif
+
+
+        {{-- MECHANIC TABLE --}}
 
         <div class="table-wrap">
 
@@ -87,7 +245,16 @@
 
                     @forelse($teamMembers as $member)
 
+                        @php
+
+                            $specializations =
+                                $member->specializationList();
+
+                        @endphp
+
                         <tr>
+
+                            {{-- MECHANIC NAME AND PHOTO --}}
 
                             <td>
 
@@ -123,6 +290,9 @@
 
                             </td>
 
+
+                            {{-- CONTACT NUMBER --}}
+
                             <td>
 
                                 {{ $member->phone
@@ -130,20 +300,64 @@
 
                             </td>
 
-                            <td>
 
-                                {{ $member->specialization
-                                    ?: 'General Mechanic' }}
-
-                            </td>
+                            {{-- SPECIALIZATION --}}
 
                             <td>
 
-                                {{ $member->years_of_experience !== null
-                                    ? $member->years_of_experience.' year(s)'
-                                    : 'Not provided' }}
+                                @if(count($specializations) > 0)
+
+                                    <div class="fm-team-specializations">
+
+                                        @foreach($specializations as $service)
+
+                                            <span class="fm-team-specialization">
+
+                                                {{ \App\Services\ShopServiceCatalog::label(
+                                                    $service
+                                                ) }}
+
+                                            </span>
+
+                                        @endforeach
+
+                                    </div>
+
+                                @else
+
+                                    <span class="sp-muted">
+
+                                        General Mechanic
+
+                                    </span>
+
+                                @endif
 
                             </td>
+
+
+                            {{-- YEARS OF EXPERIENCE --}}
+
+                            <td>
+
+                                @if($member->years_of_experience !== null)
+
+                                    {{ $member->years_of_experience }}
+
+                                    {{ $member->years_of_experience == 1
+                                        ? 'year'
+                                        : 'years' }}
+
+                                @else
+
+                                    Not provided
+
+                                @endif
+
+                            </td>
+
+
+                            {{-- MECHANIC STATUS --}}
 
                             <td>
 
@@ -175,19 +389,23 @@
 
                             </td>
 
+
+                            {{-- ACTIVE REQUESTS --}}
+
                             <td>
 
                                 {{ $member->active_request_count }}
 
                             </td>
 
+
+                            {{-- MECHANIC ACTIONS --}}
+
                             <td>
 
-                                <div style="
-                                    display:flex;
-                                    flex-wrap:wrap;
-                                    gap:7px;
-                                ">
+                                <div class="fm-team-actions">
+
+                                    {{-- EDIT MECHANIC --}}
 
                                     <a href="{{ route(
                                         'mechanic.shop-profile',
@@ -200,6 +418,9 @@
                                         Edit
 
                                     </a>
+
+
+                                    {{-- ACTIVATE OR DEACTIVATE --}}
 
                                     <form method="POST"
                                           action="{{ route(
@@ -237,7 +458,10 @@
 
                             <td colspan="7"
                                 class="sp-muted"
-                                style="text-align:center">
+                                style="
+                                    text-align:center;
+                                    padding:35px;
+                                ">
 
                                 No mechanics registered yet.
 
@@ -256,5 +480,30 @@
     </section>
 
 </div>
+
+
+<script>
+
+    document.addEventListener('DOMContentLoaded', function () {
+
+        const notification =
+            document.getElementById('fm-team-success');
+
+        const closeButton =
+            document.getElementById('fm-team-success-close');
+
+        if (notification && closeButton) {
+
+            closeButton.addEventListener('click', function () {
+
+                notification.remove();
+
+            });
+
+        }
+
+    });
+
+</script>
 
 @endsection

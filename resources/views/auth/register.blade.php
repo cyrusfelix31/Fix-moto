@@ -5,17 +5,21 @@
 @section('content')
 
 @php
-    $otpChallengeId = session('otp_challenge') ?? old('challenge_id');
+    $otpChallengeId = session('otp_challenge')
+        ?? old('challenge_id');
 
-    $otpEmail = session('otp_email') ?? old('otp_email');
+    $otpEmail = session('otp_email')
+        ?? old('otp_email');
 
     $otpResendSeconds = session('otp_resend_seconds')
         ?? old('otp_resend_remaining')
         ?? config('fixmoto.otp_resend_seconds', 60);
 @endphp
 
+
 <link rel="stylesheet"
       href="{{ asset('css/shop-registration.css') }}?v=9">
+
 
 <section class="auth-card wide fixmoto-registration">
 
@@ -85,6 +89,7 @@
 
             </label>
 
+
             <label>
 
                 <input type="radio"
@@ -135,6 +140,7 @@
 
             </div>
 
+
             <div class="registration-grid">
 
 
@@ -165,7 +171,7 @@
                 </label>
 
 
-                {{-- OWNER CONTACT --}}
+                {{-- OWNER CONTACT NUMBER --}}
 
                 <label>
 
@@ -229,7 +235,9 @@
                             <strong>Upload Valid ID</strong>
 
                             <small>
+
                                 PDF, JPG or PNG — Max 5 MB
+
                             </small>
 
                             <input type="file"
@@ -239,8 +247,6 @@
                                    disabled>
 
                         </label>
-
-                        
 
                     </div>
 
@@ -277,6 +283,7 @@
 
             </div>
 
+
             <div class="registration-grid">
 
 
@@ -297,7 +304,9 @@
                 </label>
 
 
-                {{-- SHOP ADDRESS WITH GPS --}}
+                {{-- ==================================
+                     SHOP ADDRESS WITH AUTOMATIC GPS
+                     ================================== --}}
 
                 <div class="registration-full shop-address-section">
 
@@ -307,19 +316,27 @@
 
                     </label>
 
+
                     <div class="shop-address-wrapper">
 
                         <div class="shop-address-input-group">
+
+
+                            {{-- ADDRESS SEARCH INPUT --}}
 
                             <input type="text"
                                    id="service-address"
                                    name="service_address"
                                    value="{{ old('service_address') }}"
-                                   placeholder="Search address in Calapan City"
+                                   placeholder="Enter barangay or shop address"
                                    maxlength="1000"
                                    autocomplete="off"
-                                   aria-describedby="shop-location-status"
+                                   spellcheck="false"
+                                   aria-describedby="shop-address-hint shop-location-status"
                                    disabled>
+
+
+                            {{-- GPS MAP BUTTON --}}
 
                             <button type="button"
                                     id="open-shop-map"
@@ -335,7 +352,7 @@
                         </div>
 
 
-                        {{-- ADDRESS RECOMMENDATIONS --}}
+                        {{-- AUTOMATIC ADDRESS SUGGESTIONS --}}
 
                         <div id="address-suggestions"
                              class="address-suggestions"
@@ -345,19 +362,31 @@
 
                     </div>
 
-                    <small class="address-hint">
 
-                        Search for a barangay, street,
-                        subdivision or landmark within Calapan City.
+                    {{-- ADDRESS SEARCH INSTRUCTIONS --}}
 
-                        Click the GPS icon to manually pin
-                        your exact shop location.
+                    <small id="shop-address-hint"
+                           class="address-hint">
+
+                        Enter a barangay, street, subdivision,
+                        or landmark within Calapan City.
+
+                        The GPS map will automatically locate
+                        a matching barangay when coordinates
+                        are available.
+
+                        You can also click the GPS icon to
+                        adjust your exact shop location.
 
                     </small>
 
+
+                    {{-- GPS LOCATION STATUS --}}
+
                     <p id="shop-location-status"
                        class="shop-location-status"
-                       role="status">
+                       role="status"
+                       aria-live="polite">
 
                         @if(old('latitude') && old('longitude'))
 
@@ -365,14 +394,14 @@
 
                         @else
 
-                            No shop location selected.
+                            Please confirm your shop location.
 
                         @endif
 
                     </p>
 
 
-                    {{-- GPS COORDINATES --}}
+                    {{-- HIDDEN GPS COORDINATES --}}
 
                     <input type="hidden"
                            name="latitude"
@@ -457,7 +486,9 @@
                     <strong>Upload Business Permit</strong>
 
                     <small>
+
                         PDF, JPG or PNG — Max 5 MB
+
                     </small>
 
                     <input type="file"
@@ -467,6 +498,9 @@
                            disabled>
 
                 </label>
+
+
+                {{-- BUSINESS PERMIT EXPIRATION --}}
 
                 <label class="document-expiration">
 
@@ -503,7 +537,9 @@
                     <strong>Upload Mayor's Permit</strong>
 
                     <small>
+
                         PDF, JPG or PNG — Max 5 MB
+
                     </small>
 
                     <input type="file"
@@ -513,6 +549,9 @@
                            disabled>
 
                 </label>
+
+
+                {{-- MAYOR'S PERMIT EXPIRATION --}}
 
                 <label class="document-expiration">
 
@@ -549,7 +588,9 @@
                     <strong>Upload BIR Certificate</strong>
 
                     <small>
+
                         PDF, JPG or PNG — Max 5 MB
+
                     </small>
 
                     <input type="file"
@@ -561,6 +602,7 @@
                 </label>
 
             </div>
+
 
             <small class="address-hint">
 
@@ -597,6 +639,7 @@
                 </div>
 
             </div>
+
 
             <div class="registration-grid">
 
@@ -681,7 +724,7 @@
         </section>
 
 
-        {{-- REGISTER BUTTON --}}
+        {{-- CREATE ACCOUNT BUTTON --}}
 
         <button type="submit"
                 id="registration-submit"
@@ -729,11 +772,13 @@
 
         </span>
 
+
         <h2 id="registration-otp-title">
 
             Verify your email
 
         </h2>
+
 
         <p>
 
@@ -744,6 +789,7 @@
             <strong>{{ $otpEmail }}</strong>.
 
         </p>
+
 
         <p class="muted">
 
@@ -795,15 +841,18 @@
 
             @csrf
 
+
             <input type="hidden"
                    name="challenge_id"
                    value="{{ $otpChallengeId }}">
+
 
             <label for="registration-otp-code">
 
                 Verification code
 
             </label>
+
 
             <input id="registration-otp-code"
                    type="text"
@@ -816,6 +865,7 @@
                    required
                    autofocus>
 
+
             <button type="submit"
                     class="btn primary">
 
@@ -826,30 +876,45 @@
         </form>
 
 
+        {{-- OTP HELP INFORMATION --}}
+
         <div class="registration-otp-help">
 
-    <strong>
-        Didn't receive your verification code?
-    </strong>
+            <strong>
 
-    <p>Check your Spam or Junk folder.</p>
+                Didn't receive your verification code?
 
-    <p>
-        Make sure your email address is correct and active.
-    </p>
+            </strong>
 
-    <p>
-        You may request another code after the countdown.
-    </p>
+            <p>
 
-    <p>
-        To correct your email, return to registration
-        and submit your details again.
-    </p>
+                Check your Spam or Junk folder.
 
-</div>
+            </p>
 
-{{-- RESEND OTP FORM --}}
+            <p>
+
+                Make sure your email address is correct and active.
+
+            </p>
+
+            <p>
+
+                You may request another code after the countdown.
+
+            </p>
+
+            <p>
+
+                To correct your email, return to registration
+                and submit your details again.
+
+            </p>
+
+        </div>
+
+
+        {{-- RESEND OTP FORM --}}
 
         <form method="POST"
               action="{{ route('register.resend-otp') }}"
@@ -857,9 +922,11 @@
 
             @csrf
 
+
             <input type="hidden"
                    name="challenge_id"
                    value="{{ $otpChallengeId }}">
+
 
             <button type="submit"
                     id="registration-resend-otp"
@@ -868,6 +935,7 @@
                 Resend code
 
             </button>
+
 
             <span id="registration-resend-countdown"
                   role="status">
@@ -902,6 +970,9 @@
 
     <div class="shop-map-modal-content">
 
+
+        {{-- MAP MODAL HEADER --}}
+
         <div class="shop-map-modal-header">
 
             <div>
@@ -914,12 +985,14 @@
 
                 <p>
 
-                    Select your exact business location
-                    within Calapan City.
+                    Confirm your detected barangay location
+                    or adjust the GPS marker to your exact
+                    business location within Calapan City.
 
                 </p>
 
             </div>
+
 
             <button type="button"
                     id="close-shop-map"
@@ -933,7 +1006,9 @@
         </div>
 
 
-        {{-- REAL LEAFLET MAP --}}
+        {{-- ==================================
+             LEAFLET MAP CONTAINER
+             ================================== --}}
 
         <div id="shop-location-map"
              class="shop-picker-map"
@@ -954,6 +1029,9 @@
 
             </strong>
 
+
+            {{-- GPS COORDINATES --}}
+
             <div class="shop-coordinate-grid">
 
                 <div>
@@ -967,6 +1045,7 @@
                     </strong>
 
                 </div>
+
 
                 <div>
 
@@ -982,6 +1061,9 @@
 
             </div>
 
+
+            {{-- AUTOMATIC BARANGAY DETECTION --}}
+
             <div>
 
                 <small>Detected barangay</small>
@@ -996,11 +1078,16 @@
 
         </div>
 
+
+        {{-- MAP LOCATION STATUS --}}
+
         <p id="shop-map-message"
            class="shop-map-message"
-           role="status">
+           role="status"
+           aria-live="polite">
 
-            Click the map to place your shop location pin.
+            Verify the selected location and adjust
+            the GPS marker if necessary.
 
         </p>
 
@@ -1008,6 +1095,9 @@
         {{-- MAP ACTION BUTTONS --}}
 
         <div class="shop-map-actions">
+
+
+            {{-- USE CURRENT GPS LOCATION --}}
 
             <button type="button"
                     id="use-current-shop-location"
@@ -1019,6 +1109,9 @@
 
             </button>
 
+
+            {{-- CANCEL LOCATION --}}
+
             <button type="button"
                     id="cancel-shop-location"
                     class="btn outline">
@@ -1026,6 +1119,9 @@
                 Cancel
 
             </button>
+
+
+            {{-- CONFIRM GPS LOCATION --}}
 
             <button type="button"
                     id="confirm-shop-location"
@@ -1049,25 +1145,26 @@
 
 <script>
 
-if (typeof window.L === 'undefined') {
+    if (typeof window.L === 'undefined') {
 
-    const leafletCSS = document.createElement('link');
+        const leafletCSS = document.createElement('link');
 
-    leafletCSS.rel = 'stylesheet';
+        leafletCSS.rel = 'stylesheet';
 
-    leafletCSS.href =
-        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+        leafletCSS.href =
+            'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
 
-    document.head.appendChild(leafletCSS);
+        document.head.appendChild(leafletCSS);
 
-    const leafletScript = document.createElement('script');
 
-    leafletScript.src =
-        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+        const leafletScript = document.createElement('script');
 
-    document.head.appendChild(leafletScript);
+        leafletScript.src =
+            'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
 
-}
+        document.head.appendChild(leafletScript);
+
+    }
 
 </script>
 
@@ -1078,19 +1175,19 @@ if (typeof window.L === 'undefined') {
 
 <script>
 
-window.FixMotoRegistrationConfig = {
+    window.FixMotoRegistrationConfig = {
 
-    cityBoundary: {{ Js::from($cityBoundary ?? null) }},
+        cityBoundary: {{ Js::from($cityBoundary ?? null) }},
 
-    searchUrl: @json(route('locations.search')),
+        searchUrl: @json(route('locations.search')),
 
-    reverseUrl: @json(route('locations.reverse')),
+        reverseUrl: @json(route('locations.reverse')),
 
-    maxDocumentYears: @json(
-        config('fixmoto.document_expiration_max_years', 20)
-    )
+        maxDocumentYears: @json(
+            config('fixmoto.document_expiration_max_years', 20)
+        )
 
-};
+    };
 
 </script>
 
@@ -1099,12 +1196,16 @@ window.FixMotoRegistrationConfig = {
      UPDATED REGISTRATION JAVASCRIPT
      ====================================== --}}
 
-<script src="{{ asset('js/shop-registration.js') }}?v=5"
+<script src="{{ asset('js/shop-registration.js') }}?v=6"
         defer>
 </script>
+
+
+{{-- REGISTRATION FIELD VALIDATION --}}
 
 <script src="{{ asset('js/registration-validation.js') }}?v=5"
         defer>
 </script>
+
 
 @endsection
