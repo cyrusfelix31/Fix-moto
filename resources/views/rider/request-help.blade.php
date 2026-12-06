@@ -1454,7 +1454,7 @@
                             <p class="rh-description"
                                style="margin: 0">
 
-                                Choose the services your vehicle needs.
+                                Choose basic roadside services that can be performed with portable tools.
 
                             </p>
 
@@ -1468,7 +1468,126 @@
 
                         </div>
 
-                        <div class="rh-service-grid">
+                        <div style="
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:16px;
+    margin:20px 0;
+    padding:20px;
+    background:#fff5f5;
+    border:1px solid #fecaca;
+    border-radius:14px;
+">
+
+    <div style="
+        display:flex;
+        align-items:center;
+        gap:14px;
+    ">
+
+        <div style="
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            width:48px;
+            height:48px;
+            background:#fee2e2;
+            color:#c90000;
+            border-radius:12px;
+        ">
+
+            <i data-lucide="calendar-days"></i>
+
+        </div>
+
+        <div>
+
+            <h3 style="
+                font-size:16px;
+                font-weight:700;
+                margin:0 0 5px;
+            ">
+
+                Need a major repair?
+
+            </h3>
+
+            <p style="
+                font-size:13px;
+                color:#737373;
+                margin:0;
+            ">
+
+                Book an appointment for services
+                that require mechanic shop equipment.
+
+            </p>
+
+        </div>
+
+    </div>
+
+    <a
+        id="appointment-link"
+        href="{{ route('rider.appointments.create') }}"
+        style="
+            display:inline-flex;
+            align-items:center;
+            justify-content:center;
+            gap:8px;
+            background:#c90000;
+            color:#ffffff;
+            padding:12px 18px;
+            border-radius:9px;
+            font-size:13px;
+            font-weight:700;
+            text-decoration:none;
+        "
+    >
+
+        <i data-lucide="calendar-plus"></i>
+
+        Book Appointment
+
+    </a>
+
+</div>
+
+<script>
+document.addEventListener('click', function(event) {
+
+    const link = event.target.closest('#appointment-link');
+
+    if (!link) {
+        return;
+    }
+
+    const vehicle = document.querySelector(
+        'input[name="vehicle_id"]:checked'
+    );
+
+    if (vehicle) {
+
+        const url = new URL(
+            link.href,
+            window.location.href
+        );
+
+        url.searchParams.set(
+            'vehicle_id',
+            vehicle.value
+        );
+
+        link.href = url.toString();
+
+    }
+
+});
+</script>
+
+<div class="rh-service-grid">
 
                             @forelse($availableServices as $service)
 

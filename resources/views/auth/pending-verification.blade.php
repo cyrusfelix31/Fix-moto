@@ -470,7 +470,7 @@
 
                                             <small>
 
-                                                PDF, JPG or PNG — Max 5 MB
+                                                PDF, JPG or PNG
 
                                             </small>
 

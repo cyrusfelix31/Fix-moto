@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
@@ -103,6 +104,12 @@
                 ],
 
                 [
+                    'rider.appointments',
+                    'calendar-days',
+                    'Appointments'
+                ],
+
+                [
                     'rider.history',
                     'history',
                     'History'
@@ -120,10 +127,6 @@
             |--------------------------------------------------------------------------
             | MECHANIC SHOP NAVIGATION
             |--------------------------------------------------------------------------
-            |
-            | Separate Service History has been removed.
-            | Previous service records are available in Reports.
-            |
             */
 
             'mechanic' => [
@@ -138,6 +141,12 @@
                     'mechanic.shop-requests',
                     'clipboard-list',
                     'Shop Requests'
+                ],
+
+                [
+                    'mechanic.appointments',
+                    'calendar-days',
+                    'Appointment Requests'
                 ],
 
                 [
@@ -178,6 +187,12 @@
                     'admin.live-dispatch',
                     'map-pin',
                     'Live Dispatch'
+                ],
+
+                [
+                    'admin.appointments',
+                    'calendar-days',
+                    'Appointments'
                 ],
 
                 [
@@ -280,8 +295,6 @@
 
                 @foreach($navigation as [$routeName, $icon, $label])
 
-                    {{-- Prevent errors from missing routes --}}
-
                     @if(\Illuminate\Support\Facades\Route::has($routeName))
 
                         @php
@@ -325,6 +338,63 @@
 
                                 && request()->routeIs(
                                     'rider.vehicles.*'
+                                )
+                            ) {
+
+                                $isActive = true;
+
+                            }
+
+                            /*
+                            |--------------------------------------------------------------------------
+                            | RIDER APPOINTMENTS
+                            |--------------------------------------------------------------------------
+                            */
+
+                            if (
+                                $routeName === 'rider.appointments'
+
+                                && request()->routeIs(
+                                    'rider.appointments',
+                                    'rider.appointments.*'
+                                )
+                            ) {
+
+                                $isActive = true;
+
+                            }
+
+                            /*
+                            |--------------------------------------------------------------------------
+                            | MECHANIC APPOINTMENTS
+                            |--------------------------------------------------------------------------
+                            */
+
+                            if (
+                                $routeName === 'mechanic.appointments'
+
+                                && request()->routeIs(
+                                    'mechanic.appointments',
+                                    'mechanic.appointments.*'
+                                )
+                            ) {
+
+                                $isActive = true;
+
+                            }
+
+                            /*
+                            |--------------------------------------------------------------------------
+                            | ADMIN APPOINTMENTS
+                            |--------------------------------------------------------------------------
+                            */
+
+                            if (
+                                $routeName === 'admin.appointments'
+
+                                && request()->routeIs(
+                                    'admin.appointments',
+                                    'admin.appointments.*'
                                 )
                             ) {
 
@@ -624,10 +694,6 @@
 
 {{-- ==================================
      INITIALIZE LUCIDE ICONS
-
-     Sidebar functionality is handled by
-     resources/js/app.js to avoid duplicate
-     click event listeners.
 =================================== --}}
 
 <script>

@@ -41,6 +41,9 @@ class MechanicProfile extends Model
     {
         return [
             'services' => 'array',
+            'appointments_enabled' => 'boolean',
+            'appointment_slots' => 'array',
+            'appointment_days' => 'array',
             'is_verified' => 'boolean',
             'is_online' => 'boolean',
             'latitude' => 'decimal:7',
@@ -50,7 +53,9 @@ class MechanicProfile extends Model
 
     public function members(): HasMany
     {
-        return $this->hasMany(MechanicShopMember::class);
+        return $this->hasMany(
+            MechanicShopMember::class
+        );
     }
 
     public function activeMembers(): HasMany
@@ -59,10 +64,21 @@ class MechanicProfile extends Model
             ->where('is_active', true);
     }
 
-    public function availableMembers(): HasMany
+    public function availableMembers(bool $protectAppointments = true): HasMany
     {
-        return $this->members()
+        $query = $this->members()
             ->where('is_active', true)
+            ->whereDoesntHave(
+                'appointments',
+                fn ($q) => $q->whereIn(
+                    'status',
+                    [
+                        'checked_in',
+                        'repairing',
+                        'awaiting_completion',
+                    ]
+                )
+            )
             ->whereDoesntHave(
                 'serviceRequests',
                 fn ($query) => $query->whereIn(
@@ -70,11 +86,44 @@ class MechanicProfile extends Model
                     self::ACTIVE_SERVICE_STATUSES
                 )
             );
+
+        if ($protectAppointments) {
+
+            $now = now('Asia/Manila');
+
+            $minutes = max(
+                15,
+                (int) config(
+                    'fixmoto.appointment_dispatch_buffer_minutes',
+                    120
+                )
+            );
+
+            $query->whereDoesntHave(
+                'appointments',
+                fn ($q) => $q
+                    ->where('status', 'confirmed')
+                    ->whereBetween('scheduled_at', [
+                        $now->copy()
+                            ->subHour()
+                            ->format('Y-m-d H:i:s'),
+
+                        $now->copy()
+                            ->addMinutes($minutes)
+                            ->format('Y-m-d H:i:s'),
+                    ])
+            );
+
+        }
+
+        return $query;
+
     }
 
     public function availableMechanicCount(): int
     {
-        $freeMembers = $this->availableMembers()->count();
+        $freeMembers = $this->availableMembers()
+            ->count();
 
         $waitingForAssignment = ServiceRequest::query()
             ->where('mechanic_id', $this->user_id)
@@ -85,7 +134,10 @@ class MechanicProfile extends Model
             )
             ->count();
 
-        return max(0, $freeMembers - $waitingForAssignment);
+        return max(
+            0,
+            $freeMembers - $waitingForAssignment
+        );
     }
 
     public function hasAvailableMechanic(): bool
@@ -119,22 +171,31 @@ class MechanicProfile extends Model
 
     public function shopServices(): HasMany
     {
-        return $this->hasMany(MechanicShopService::class);
+        return $this->hasMany(
+            MechanicShopService::class
+        );
     }
 
     public function documents(): HasMany
     {
-        return $this->hasMany(MechanicDocument::class);
+        return $this->hasMany(
+            MechanicDocument::class
+        );
     }
 
     public function mechanic(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'user_id');
+        return $this->belongsTo(
+            User::class,
+            'user_id'
+        );
     }
 
     public function barangay(): BelongsTo
     {
-        return $this->belongsTo(Barangay::class);
+        return $this->belongsTo(
+            Barangay::class
+        );
     }
 
     public function allDocumentsApproved(): bool
@@ -143,17 +204,26 @@ class MechanicProfile extends Model
             ->get()
             ->keyBy('document_type');
 
-        foreach (MechanicDocument::TYPES as $type => $label) {
+        foreach (
+            MechanicDocument::TYPES
+            as $type => $label
+        ) {
             $document = $documents->get($type);
 
-            if (!$document || $document->status !== 'approved') {
+            if (
+                !$document ||
+                $document->status !== 'approved'
+            ) {
                 return false;
             }
 
             if (
                 in_array(
                     $type,
-                    ['business_permit', 'mayors_permit'],
+                    [
+                        'business_permit',
+                        'mayors_permit',
+                    ],
                     true
                 )
                 && !$document->expiration_date
@@ -176,14 +246,18 @@ class MechanicProfile extends Model
             ->keyBy('document_type');
 
         $total = count(MechanicDocument::TYPES);
+
         $approved = 0;
 
-        foreach (MechanicDocument::TYPES as $type => $label) {
+        foreach (
+            MechanicDocument::TYPES
+            as $type => $label
+        ) {
             $document = $documents->get($type);
 
             if (
-                $document?->status === 'approved' &&
-                !$document->isExpired()
+                $document?->status === 'approved'
+                && !$document->isExpired()
             ) {
                 $approved++;
             }
@@ -191,9 +265,13 @@ class MechanicProfile extends Model
 
         return [
             'approved' => $approved,
+
             'total' => $total,
+
             'percentage' => $total
-                ? (int) round($approved / $total * 100)
+                ? (int) round(
+                    $approved / $total * 100
+                )
                 : 0,
         ];
     }
@@ -205,14 +283,18 @@ class MechanicProfile extends Model
             ->keyBy('document_type');
 
         $approved = 0;
+
         $complete = true;
 
-        foreach (MechanicDocument::TYPES as $type => $label) {
+        foreach (
+            MechanicDocument::TYPES
+            as $type => $label
+        ) {
             $document = $documents->get($type);
 
             if (
-                $document?->status === 'approved' &&
-                !$document->isExpired()
+                $document?->status === 'approved'
+                && !$document->isExpired()
             ) {
                 $approved++;
             } else {
@@ -235,10 +317,14 @@ class MechanicProfile extends Model
 
         $this->update([
             'verification_status' => $status,
-            'is_verified' => $status === 'fully_verified',
-            'is_online' => $status === 'fully_verified'
-                ? $this->is_online
-                : false,
+
+            'is_verified' =>
+                $status === 'fully_verified',
+
+            'is_online' =>
+                $status === 'fully_verified'
+                    ? $this->is_online
+                    : false,
         ]);
 
         return $status;
@@ -248,6 +334,7 @@ class MechanicProfile extends Model
         float $latitude,
         float $longitude
     ): float {
+
         $earthRadius = 6371;
 
         $latitudeDifference = deg2rad(
@@ -258,7 +345,8 @@ class MechanicProfile extends Model
             $longitude - (float) $this->longitude
         );
 
-        $distance = sin($latitudeDifference / 2) ** 2
+        $distance =
+            sin($latitudeDifference / 2) ** 2
             + cos(deg2rad((float) $this->latitude))
             * cos(deg2rad($latitude))
             * sin($longitudeDifference / 2) ** 2;

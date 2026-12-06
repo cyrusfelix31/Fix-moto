@@ -41,6 +41,11 @@ class MechanicShopMember extends Model
         );
     }
 
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class);
+    }
+
     public function serviceRequests(): HasMany
     {
         return $this->hasMany(

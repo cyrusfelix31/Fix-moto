@@ -72,6 +72,12 @@ class AdminController extends Controller
 
         return view('admin.dashboard', [
 
+            'appointmentOverview' =>
+                \App\Services\AppointmentOverview::forUser(
+                    request()->user()
+                ),
+
+
             'shopCount' => $shopCount,
 
             'verifiedShopCount' => $verifiedShopCount,

@@ -2,6 +2,12 @@
 
 return [
 
+    'appointment_dispatch_buffer_minutes' => (int) env(
+        'FIXMOTO_APPOINTMENT_BUFFER_MINUTES',
+        120
+    ),
+
+
     /*
     |--------------------------------------------------------------------------
     | AUTOMATIC DISPATCH CONFIGURATION

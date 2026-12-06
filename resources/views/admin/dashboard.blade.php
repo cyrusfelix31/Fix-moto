@@ -235,6 +235,8 @@
          DASHBOARD STATISTICS
          ===================================== --}}
 
+    @include('appointments.dashboard-overview', ['appointmentRoute' => 'admin.appointments'])
+
     <section class="admin-stats">
 
         {{-- REGISTERED SHOPS --}}

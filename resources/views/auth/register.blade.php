@@ -237,7 +237,7 @@
 
                             <small>
 
-                                PDF, JPG or PNG â€” Max 5 MB
+                                PDF, JPG or PNG
 
                             </small>
 
@@ -489,7 +489,7 @@
 
                     <small>
 
-                        PDF, JPG or PNG â€” Max 5 MB
+                        PDF, JPG or PNG
 
                     </small>
 
@@ -540,7 +540,7 @@
 
                     <small>
 
-                        PDF, JPG or PNG â€” Max 5 MB
+                        PDF, JPG or PNG
 
                     </small>
 
@@ -591,7 +591,7 @@
 
                     <small>
 
-                        PDF, JPG or PNG â€” Max 5 MB
+                        PDF, JPG or PNG
 
                     </small>
 

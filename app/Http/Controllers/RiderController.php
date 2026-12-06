@@ -29,6 +29,12 @@ class RiderController extends Controller
 
         return view('rider.dashboard', [
 
+            'appointmentOverview' =>
+                \App\Services\AppointmentOverview::forUser(
+                    request()->user()
+                ),
+
+
             'vehicleCount' =>
                 $user->vehicles()->count(),
 
@@ -540,7 +546,7 @@ class RiderController extends Controller
 
     private function getAvailableShopServices(): array
     {
-        return ShopServiceCatalog::riderOptions();
+        return \App\Services\AppointmentServiceCatalog::roadsideOptions();
     }
 
 

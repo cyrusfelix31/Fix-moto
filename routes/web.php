@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\MechanicAccountSetupController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\MechanicController;
@@ -376,6 +377,61 @@ Route::middleware([
             'updateStatus',
         ])->name('requests.status');
 
+
+        /*
+        |--------------------------------------------------------------------------
+        | RIDER APPOINTMENTS - NEW FEATURE
+        |--------------------------------------------------------------------------
+        |
+        | View appointments
+        | Book new appointments
+        | Select preferred mechanic shop
+        | Check qualified shops and available schedules
+        | Submit appointment requests
+        | Cancel appointments
+        | Confirm completed repairs
+        |
+        */
+
+        // View all rider appointments
+
+        Route::get('/appointments', [
+            AppointmentController::class,
+            'index',
+        ])->name('appointments');
+
+
+        // Create new appointment
+
+        Route::get('/appointments/create', [
+            AppointmentController::class,
+            'create',
+        ])->name('appointments.create');
+
+
+        // Get qualified shops and available time slots
+
+        Route::get('/appointments/options', [
+            AppointmentController::class,
+            'options',
+        ])->name('appointments.options');
+
+
+        // Submit new appointment
+
+        Route::post('/appointments', [
+            AppointmentController::class,
+            'store',
+        ])->name('appointments.store');
+
+
+        // Update appointment status
+
+        Route::patch('/appointments/{appointment}', [
+            AppointmentController::class,
+            'update',
+        ])->name('appointments.update');
+
     });
 
 
@@ -420,6 +476,43 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
+        | MECHANIC APPOINTMENT REQUESTS - NEW FEATURE
+        |--------------------------------------------------------------------------
+        |
+        | Manage incoming appointment requests
+        | Accept or decline appointments
+        | Assign qualified mechanic
+        | Update appointment repair progress
+        | Manage appointment schedule
+        |
+        */
+
+        // View appointment requests
+
+        Route::get('/appointments', [
+            AppointmentController::class,
+            'index',
+        ])->name('appointments');
+
+
+        // Accept, decline or update appointment
+
+        Route::patch('/appointments/{appointment}', [
+            AppointmentController::class,
+            'update',
+        ])->name('appointments.update');
+
+
+        // Update appointment availability and schedule
+
+        Route::post('/appointment-settings', [
+            AppointmentController::class,
+            'settings',
+        ])->name('appointments.settings');
+
+
+        /*
+        |--------------------------------------------------------------------------
         | MECHANIC TEAM
         |--------------------------------------------------------------------------
         */
@@ -457,8 +550,6 @@ Route::middleware([
         | - Accommodation filtering
         | - Mechanic response time
         | - Mechanic arrival waiting time
-        |
-        | Separate Mechanic Service History is removed.
         |
         */
 
@@ -789,6 +880,25 @@ Route::middleware([
             AdminController::class,
             'usersMechanics',
         ])->name('users-mechanics');
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | ADMIN APPOINTMENT MONITORING - NEW FEATURE
+        |--------------------------------------------------------------------------
+        |
+        | View all appointment transactions
+        | Monitor appointment statuses
+        | Search appointment records
+        | Filter appointments
+        | Print appointment reports
+        |
+        */
+
+        Route::get('/appointments', [
+            AppointmentController::class,
+            'index',
+        ])->name('appointments');
 
 
         /*

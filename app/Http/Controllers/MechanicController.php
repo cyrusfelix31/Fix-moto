@@ -55,6 +55,12 @@ class MechanicController extends Controller
             ->firstOrFail();
 
         return view('mechanic.dashboard', [
+
+            'appointmentOverview' =>
+                \App\Services\AppointmentOverview::forUser(
+                    request()->user()
+                ),
+
             'profile' => $profile,
 
             'offerCount' => DispatchAttempt::query()
@@ -510,6 +516,14 @@ class MechanicController extends Controller
                 ->firstOrFail();
 
             if (
+                $member->appointments()
+                    ->whereIn('status', [
+                        'confirmed',
+                        'checked_in',
+                        'repairing',
+                        'awaiting_completion',
+                    ])
+                    ->exists() ||
                 $member->serviceRequests()
                     ->whereIn(
                         'service_status',
@@ -534,7 +548,7 @@ class MechanicController extends Controller
         if (!$removed) {
             return back()->withErrors([
                 'team' =>
-                    'A mechanic with an active request cannot be removed.',
+                    'A mechanic with an active request or confirmed appointment cannot be removed.',
             ]);
         }
 
@@ -838,13 +852,22 @@ class MechanicController extends Controller
                 ->firstOrFail();
 
             if (
-                $member->is_active &&
-                $member->serviceRequests()
-                    ->whereIn(
-                        'service_status',
-                        self::ACTIVE_SERVICE_STATUSES
-                    )
-                    ->exists()
+                $member->is_active && (
+                    $member->appointments()
+                        ->whereIn('status', [
+                            'confirmed',
+                            'checked_in',
+                            'repairing',
+                            'awaiting_completion',
+                        ])
+                        ->exists() ||
+                    $member->serviceRequests()
+                        ->whereIn(
+                            'service_status',
+                            self::ACTIVE_SERVICE_STATUSES
+                        )
+                        ->exists()
+                )
             ) {
                 return false;
             }
@@ -874,7 +897,7 @@ class MechanicController extends Controller
         if (!$updated) {
             return back()->withErrors([
                 'team' =>
-                    'A mechanic with an active request cannot be deactivated.',
+                    'A mechanic with an active request or confirmed appointment cannot be deactivated.',
             ]);
         }
 
@@ -1279,15 +1302,12 @@ class MechanicController extends Controller
                 'This mechanic does not match the required specializations.'
             );
 
-            abort_if(
-                $member->serviceRequests()
-                    ->whereIn(
-                        'service_status',
-                        self::ACTIVE_SERVICE_STATUSES
-                    )
+            abort_unless(
+                $profile->availableMembers()
+                    ->whereKey($member->id)
                     ->exists(),
                 422,
-                'This mechanic already has an active request.'
+                'This mechanic is busy or reserved for an upcoming appointment.'
             );
 
             $serviceRequest->update([

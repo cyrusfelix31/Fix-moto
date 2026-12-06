@@ -600,6 +600,19 @@
 
         <div>
 
+            <strong>Service Type:</strong>
+
+            {{ [
+                'all' => 'All Services',
+                'roadside' => 'Request Help',
+                'appointment' => 'Appointments'
+            ][$filters['service_type'] ?? 'all'] }}
+
+        </div>
+
+
+        <div>
+
             <strong>Search Keyword:</strong>
 
             {{ $filters['search'] ?? 'All records' }}
@@ -760,6 +773,18 @@
 
         @foreach($stats as $label => $value)
 
+            @continue(
+                in_array(
+                    strtolower(trim($label)),
+                    [
+                        'average arrival wait',
+                        'average waiting time',
+                        'average wait',
+                    ],
+                    true
+                )
+            )
+
             <div class="summary-card {{ strtolower($label) }}">
 
                 <span>
@@ -803,7 +828,7 @@
                         <th>Completed</th>
                         <th>Pending</th>
                         <th>Cancelled</th>
-                        <th>Average Wait</th>
+                        
 
                     </tr>
 
@@ -853,11 +878,7 @@
 
                             </td>
 
-                            <td>
-
-                                {{ $item['average_wait'] }}
-
-                            </td>
+                            
 
                         </tr>
 
@@ -865,7 +886,7 @@
 
                         <tr>
 
-                            <td colspan="6" class="empty">
+                            <td colspan="5" class="empty">
 
                                 No matching performance records.
 
@@ -975,7 +996,7 @@
                     <th>Specialization</th>
                     <th>Barangay / City</th>
                     <th>Vehicle</th>
-                    <th>Waiting Time</th>
+                    
                     <th>Status</th>
 
                 </tr>
@@ -998,9 +1019,94 @@
 
                             </strong>
 
+                            <br>
+
+                            {{ $record['type_label']
+                                ?? 'Request Help' }}
+
+                            
+
                         </td>
 
-                        <td>{{ $record['date'] }}</td>
+                        <td>{{-- FM_REPORT_SCHEDULE_DISPLAY --}}
+
+@if(($record['service_type'] ?? 'roadside') === 'appointment')
+
+    @php
+
+        $printScheduleText = trim(
+            preg_replace(
+                '/\s+PHT$/i',
+                '',
+                $record['scheduled_at'] ?? ''
+            )
+        );
+
+        $printSchedule = null;
+
+        if ($printScheduleText !== '') {
+
+            try {
+
+                $printSchedule =
+                    \Carbon\CarbonImmutable::parse(
+                        $printScheduleText,
+                        'Asia/Manila'
+                    );
+
+            } catch (\Throwable $exception) {
+
+                $printSchedule = null;
+
+            }
+
+        }
+
+    @endphp
+
+    @if($printSchedule)
+
+        <small>Appointment Date</small>
+
+        <br>
+
+        <strong>
+
+            {{ $printSchedule->format('M d, Y') }}
+
+        </strong>
+
+        <br>
+
+        <small>Appointment Time</small>
+
+        <br>
+
+        <strong>
+
+            {{ $printSchedule->format('h:i A') }} PHT
+
+        </strong>
+
+    @else
+
+        Schedule not recorded
+
+    @endif
+
+    <br>
+
+    <small>
+
+        Booked: {{ $record['date'] }}
+
+    </small>
+
+@else
+
+    {{ $record['date'] }}
+
+@endif</td>
 
                         <td>{{ $record['rider'] }}</td>
 
@@ -1040,21 +1146,7 @@
 
                         <td>{{ $record['vehicle'] }}</td>
 
-                        <td>
-
-                            {{ $durationLabel($record['wait']) }}
-
-                            <br>
-
-                            <span class="muted">
-
-                                Response:
-
-                                {{ $durationLabel($record['response']) }}
-
-                            </span>
-
-                        </td>
+                        
 
                         <td>
 
@@ -1064,7 +1156,10 @@
 
                             </span>
 
-                            @if($record['report_status'] === 'pending')
+                            @if(
+    $record['report_status'] === 'pending'
+    || ($record['service_type'] ?? '') === 'appointment'
+)
 
                                 <br>
 
@@ -1085,7 +1180,7 @@
                     <tr>
 
                         <td
-                            colspan="{{ $role === 'admin' ? 11 : 12 }}"
+                            colspan="{{ $role === 'admin' ? 10 : 11 }}"
                             class="empty"
                         >
 
@@ -1109,17 +1204,7 @@
 
         <strong>Report Notes:</strong>
 
-        <p>
-
-            Waiting time is calculated from service request
-            submission until the recorded mechanic arrival.
-
-            Response time is calculated from request submission
-            until recorded acceptance.
-
-            Missing timestamps are displayed as Not recorded.
-
-        </p>
+        
 
         <p>
 

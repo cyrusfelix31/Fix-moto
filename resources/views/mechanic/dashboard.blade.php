@@ -1687,6 +1687,8 @@
          DASHBOARD FOOTER
          ====================================== --}}
 
+    @include('appointments.dashboard-overview', ['appointmentRoute' => 'mechanic.appointments'])
+
     <footer class="fm-dashboard-footer">
 
         <div class="fm-footer-brand">

@@ -14,6 +14,8 @@
         <div class="card stat-card"><div><span class="muted">Completed</span><strong>{{ $completedRequestCount }}</strong></div><span class="stat-icon"><i data-lucide="circle-check"></i></span></div>
     </div>
 
+    @include('appointments.dashboard-overview', ['appointmentRoute' => 'rider.appointments'])
+
     <div class="grid content-grid">
         <section class="card map-card">
             <div class="card-header rider-map-header">

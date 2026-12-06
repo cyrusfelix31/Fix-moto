@@ -110,7 +110,7 @@
 
     .report-stats {
         display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
         gap: 12px;
         margin-bottom: 10px;
     }
@@ -857,6 +857,85 @@
 
 @endpush
 
+@push('styles')
+<style>
+
+    .fm-report-schedule {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+        min-width: 155px;
+        padding: 5px 0;
+        line-height: 1.5;
+    }
+
+    .fm-report-schedule-label {
+        display: block;
+        color: #737373;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .fm-report-schedule-date {
+        display: block;
+        color: #171717;
+        font-size: 13px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .fm-report-schedule-time {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 9px;
+        background: #e8f5ed;
+        border: 1px solid #c7e7d3;
+        border-radius: 7px;
+        color: #15803d;
+        font-size: 13px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .fm-report-schedule-zone {
+        font-size: 10px;
+        color: #737373;
+    }
+
+    .fm-report-booked-date {
+        width: 100%;
+        margin-top: 7px;
+        padding-top: 8px;
+        border-top: 1px solid #eeeeee;
+        color: #737373;
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    .fm-report-roadside-date {
+        min-width: 120px;
+        font-size: 13px;
+        line-height: 1.6;
+        color: #262626;
+    }
+
+    @@media (max-width: 768px) {
+
+        .fm-report-schedule {
+            min-width: 140px;
+        }
+
+        .fm-report-schedule-date,
+        .fm-report-schedule-time {
+            font-size: 12px;
+        }
+
+    }
+
+</style>
+
+@endpush
 @section('content')
 
 @php
@@ -1030,6 +1109,18 @@
 
         @foreach($stats as $label => $value)
 
+            @continue(
+                in_array(
+                    strtolower(trim($label)),
+                    [
+                        'average arrival wait',
+                        'average waiting time',
+                        'average wait',
+                    ],
+                    true
+                )
+            )
+
             @php
 
                 $statClass =
@@ -1106,7 +1197,7 @@
 
                 <p>
 
-                    Calapan City Â· Refine records by
+                    Calapan City &middot; Refine records by
                     location, service or date.
 
                 </p>
@@ -1252,6 +1343,62 @@
             </div>
 
 <div class="report-filter-grid">
+
+    {{-- SERVICE TYPE FILTER --}}
+
+    <div class="report-field">
+
+        <label for="report-service-type">
+
+            Service Type
+
+        </label>
+
+        <select
+            name="service_type"
+            id="report-service-type"
+        >
+
+            <option
+                value="all"
+                @selected(
+                    ($filters['service_type'] ?? 'all')
+                    === 'all'
+                )
+            >
+
+                All Services
+
+            </option>
+
+            <option
+                value="roadside"
+                @selected(
+                    ($filters['service_type'] ?? 'all')
+                    === 'roadside'
+                )
+            >
+
+                Request Help
+
+            </option>
+
+            <option
+                value="appointment"
+                @selected(
+                    ($filters['service_type'] ?? 'all')
+                    === 'appointment'
+                )
+            >
+
+                Appointments
+
+            </option>
+
+        </select>
+
+    </div>
+
 
                 {{-- BARANGAY FILTER --}}
 
@@ -1740,7 +1887,7 @@
 
                 <p>
 
-                    View detailed roadside assistance
+                    View detailed roadside assistance and appointment
                     transactions.
 
                 </p>
@@ -1765,7 +1912,21 @@
 
                         <th>Reference</th>
 
-                        <th>Date and Time</th>
+                        <th>
+    @if(($filters['service_type'] ?? 'all') === 'appointment')
+
+        Appointment Date &amp; Time
+
+    @elseif(($filters['service_type'] ?? 'all') === 'roadside')
+
+        Request Date &amp; Time
+
+    @else
+
+        Service Date &amp; Time
+
+    @endif
+</th>
 
                         <th>Rider</th>
 
@@ -1785,7 +1946,7 @@
 
                         <th>Vehicle</th>
 
-                        <th>Waiting Time</th>
+                        
 
                         <th>Status</th>
 
@@ -1804,7 +1965,9 @@
                             <td class="report-reference">
 
                                 @if(
-                                    $role === 'rider'
+                                    ($record['service_type'] ?? 'roadside')
+                                        === 'roadside'
+                                    && $role === 'rider'
                                     && \Illuminate\Support\Facades\Route::has(
                                         'rider.requests.show'
                                     )
@@ -1825,13 +1988,124 @@
 
                                 @endif
 
+                                <span class="report-muted">
+
+                                    {{ $record['type_label']
+                                        ?? 'Request Help' }}
+
+                                </span>
+
+                                
+
                             </td>
 
                             {{-- DATE AND TIME --}}
 
                             <td>
 
-                                {{ $record['date'] }}
+                                {{-- FM_REPORT_SCHEDULE_DISPLAY --}}
+
+@if(($record['service_type'] ?? 'roadside') === 'appointment')
+
+    @php
+
+        $reportScheduleText = trim(
+            preg_replace(
+                '/\s+PHT$/i',
+                '',
+                $record['scheduled_at'] ?? ''
+            )
+        );
+
+        $reportSchedule = null;
+
+        if ($reportScheduleText !== '') {
+
+            try {
+
+                $reportSchedule =
+                    \Carbon\CarbonImmutable::parse(
+                        $reportScheduleText,
+                        'Asia/Manila'
+                    );
+
+            } catch (\Throwable $exception) {
+
+                $reportSchedule = null;
+
+            }
+
+        }
+
+    @endphp
+
+    <div class="fm-report-schedule">
+
+        @if($reportSchedule)
+
+            <span class="fm-report-schedule-label">
+
+                Appointment Date
+
+            </span>
+
+            <strong class="fm-report-schedule-date">
+
+                {{ $reportSchedule->format('M d, Y') }}
+
+            </strong>
+
+            <span class="fm-report-schedule-label">
+
+                Appointment Time
+
+            </span>
+
+            <strong class="fm-report-schedule-time">
+
+                {{ $reportSchedule->format('h:i A') }}
+
+            </strong>
+
+            <small class="fm-report-schedule-zone">
+
+                Philippine Time
+
+            </small>
+
+        @else
+
+            <span>
+
+                Schedule not recorded
+
+            </span>
+
+        @endif
+
+        <div class="fm-report-booked-date">
+
+            <small>
+
+                Booked on:
+
+                {{ $record['date'] }}
+
+            </small>
+
+        </div>
+
+    </div>
+
+@else
+
+    <div class="fm-report-roadside-date">
+
+        {{ $record['date'] }}
+
+    </div>
+
+@endif
 
                             </td>
 
@@ -1905,25 +2179,9 @@
 
                             </td>
 
-                            {{-- WAITING AND RESPONSE TIME --}}
+                            
 
-                            <td>
-
-                                {{ $durationLabel(
-                                    $record['wait']
-                                ) }}
-
-                                <span class="report-muted">
-
-                                    Response:
-
-                                    {{ $durationLabel(
-                                        $record['response']
-                                    ) }}
-
-                                </span>
-
-                            </td>
+                            
 
                             {{-- SERVICE STATUS --}}
 
@@ -1939,7 +2197,9 @@
 
                                 @if(
                                     $record['report_status']
-                                    === 'pending'
+                                        === 'pending'
+                                    || ($record['service_type'] ?? '')
+                                        === 'appointment'
                                 )
 
                                     <span class="report-muted">
@@ -1959,7 +2219,7 @@
                         <tr>
 
                             <td
-                                colspan="{{ $role === 'admin' ? 10 : 11 }}"
+                                colspan="{{ $role === 'admin' ? 9 : 10 }}"
                                 class="report-empty"
                             >
 
@@ -2048,8 +2308,7 @@
 
                     <p>
 
-                        Review service performance
-                        and arrival waiting time.
+                        Review service performance and completed transactions.
 
                     </p>
 
@@ -2075,7 +2334,7 @@
 
                             <th>Cancelled</th>
 
-                            <th>Average Wait</th>
+                            
 
                         </tr>
 
@@ -2143,13 +2402,9 @@
 
                                 </td>
 
-                                {{-- AVERAGE WAIT --}}
+                                
 
-                                <td>
-
-                                    {{ $item['average_wait'] }}
-
-                                </td>
+                                
 
                             </tr>
 
@@ -2158,7 +2413,7 @@
                             <tr>
 
                                 <td
-                                    colspan="6"
+                                    colspan="5"
                                     class="report-empty"
                                 >
 

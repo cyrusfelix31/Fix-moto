@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Barangay;
+use App\Models\Appointment;
 use App\Models\MechanicProfile;
 use App\Models\ServiceRequest;
 use App\Services\BarangayLocator;
@@ -38,6 +39,10 @@ class ReportController extends Controller
 
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:150'],
+            'service_type' => [
+                'nullable',
+                'in:all,roadside,appointment',
+            ],
             'status' => [
                 'nullable',
                 'in:all,completed,pending,cancelled,expired'
@@ -62,6 +67,9 @@ class ReportController extends Controller
             ],
             'print' => ['nullable', 'boolean'],
         ]);
+
+        $filters['service_type'] =
+            $filters['service_type'] ?? 'all';
 
         $filters['status'] =
             $filters['status'] ?? 'all';
@@ -242,7 +250,9 @@ class ReportController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $jobs = $query
+        $jobs = $filters['service_type'] === 'appointment'
+            ? collect()
+            : $query
             ->latest('created_at')
             ->latest('id')
             ->get();
@@ -711,6 +721,15 @@ class ReportController extends Controller
 
                 'id' => $job->id,
 
+                'service_type' => 'roadside',
+
+                'type_label' => 'Request Help',
+
+                'sort_at' =>
+                    $job->created_at?->getTimestamp() ?? 0,
+
+                'scheduled_at' => null,
+
                 'reference' => $job->reference,
 
                 'date' => $job->created_at
@@ -785,6 +804,478 @@ class ReportController extends Controller
         |--------------------------------------------------------------------------
         */
 
+
+        /*
+        |--------------------------------------------------------------------------
+        | APPOINTMENT REPORT RECORDS
+        |--------------------------------------------------------------------------
+        |
+        | Rider: Own appointments only.
+        | Mechanic: Own shop appointments only.
+        | Admin: All appointment records.
+        |
+        */
+
+        if ($filters['service_type'] !== 'roadside') {
+
+            $appointments = Appointment::query()
+                ->with([
+                    'rider',
+                    'vehicle',
+                    'shop',
+                    'member',
+                ]);
+
+            /*
+            |--------------------------------------------------------------------------
+            | ROLE BASED ACCESS
+            |--------------------------------------------------------------------------
+            */
+
+            if ($role === 'rider') {
+
+                $appointments->where(
+                    'rider_id',
+                    $user->id
+                );
+
+            } elseif ($role === 'mechanic') {
+
+                $profileId = $user->mechanicProfile?->id;
+
+                if ($profileId) {
+
+                    $appointments->where(
+                        'mechanic_profile_id',
+                        $profileId
+                    );
+
+                } else {
+
+                    $appointments->whereRaw('1 = 0');
+
+                }
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | DATE FILTER
+            |--------------------------------------------------------------------------
+            */
+
+            if (!empty($filters['from'])) {
+
+                $appointments->whereDate(
+                    'scheduled_at',
+                    '>=',
+                    $filters['from']
+                );
+
+            }
+
+            if (!empty($filters['to'])) {
+
+                $appointments->whereDate(
+                    'scheduled_at',
+                    '<=',
+                    $filters['to']
+                );
+
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | PROCESS APPOINTMENT RECORDS
+            |--------------------------------------------------------------------------
+            */
+
+            foreach ($appointments->get() as $appointment) {
+
+                $shop = $appointment->shop;
+
+                $member = $appointment->member;
+
+                $vehicle = $appointment->vehicle;
+
+                $shopId = $shop?->id;
+
+                $memberId = $member?->id;
+
+                /*
+                |--------------------------------------------------------------------------
+                | VEHICLE INFORMATION
+                |--------------------------------------------------------------------------
+                */
+
+                $vehicleType =
+                    $vehicle?->vehicle_category
+                    ?: $vehicle?->vehicle_type
+                    ?: 'Unknown';
+
+                $brand = $vehicle?->brand ?? '';
+
+                $model = $vehicle?->model ?? '';
+
+                $vehicleDetails = trim(
+                    $brand . ' ' .
+                    $model . ' ' .
+                    ($vehicle?->year ?? '')
+                );
+
+                /*
+                |--------------------------------------------------------------------------
+                | REQUESTED SERVICES
+                |--------------------------------------------------------------------------
+                */
+
+                $requested = ShopServiceCatalog::normalize(
+                    $appointment->services ?? []
+                );
+
+                $labels = array_map(
+                    fn ($service) =>
+                        ShopServiceCatalog::label($service),
+                    $requested
+                );
+
+                /*
+                |--------------------------------------------------------------------------
+                | MECHANIC SPECIALIZATION
+                |--------------------------------------------------------------------------
+                */
+
+                $specializations = $member
+
+                    ? ShopServiceCatalog::normalize(
+                        $member->specializationList()
+                    )
+
+                    : [];
+
+                $specializationLabels = array_map(
+                    fn ($specialization) =>
+                        ShopServiceCatalog::label($specialization),
+                    $specializations
+                );
+
+                /*
+                |--------------------------------------------------------------------------
+                | APPOINTMENT SHOP LOCATION
+                |--------------------------------------------------------------------------
+                */
+
+                $location = $shop
+
+                    ? $this->getLocation(
+                        $shop,
+                        $locator,
+                        $barangays
+                    )
+
+                    : [];
+
+                if ($shop?->barangay_id) {
+
+                    $barangay = $barangays->firstWhere(
+                        'id',
+                        $shop->barangay_id
+                    );
+
+                    if ($barangay) {
+
+                        $location = [
+                            'barangay_id' => $barangay->id,
+                            'barangay_name' => $barangay->name,
+                            'within_city' => true,
+                        ];
+                    }
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | FILTER OPTIONS
+                |--------------------------------------------------------------------------
+                */
+
+                if ($shopId) {
+
+                    $shops[$shopId] = $shop->shop_name;
+
+                }
+
+                if ($memberId) {
+
+                    $mechanics[$memberId] = $member->name;
+
+                }
+
+                $vehicles[$vehicleType] = $vehicleType;
+
+                foreach ($requested as $service) {
+
+                    $services[$service] =
+                        ShopServiceCatalog::label($service);
+
+                }
+
+                foreach ($specializations as $specialization) {
+
+                    $specializationOptions[$specialization] =
+                        ShopServiceCatalog::label(
+                            $specialization
+                        );
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | ADMIN MECHANIC SHOP FILTER
+                |--------------------------------------------------------------------------
+                */
+
+                if (
+                    $role === 'admin'
+                    && !empty($filters['shop'])
+                    && (int) $shopId !==
+                        (int) $filters['shop']
+                ) {
+                    continue;
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | MECHANIC NAME FILTER
+                |--------------------------------------------------------------------------
+                */
+
+                if (
+                    $role === 'mechanic'
+                    && !empty($filters['mechanic'])
+                    && (int) $memberId !==
+                        (int) $filters['mechanic']
+                ) {
+                    continue;
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | SERVICE FILTER
+                |--------------------------------------------------------------------------
+                */
+
+                if (
+                    !empty($filters['service'])
+                    && !in_array(
+                        $filters['service'],
+                        $requested,
+                        true
+                    )
+                ) {
+                    continue;
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | SPECIALIZATION FILTER
+                |--------------------------------------------------------------------------
+                */
+
+                if (
+                    !empty($filters['specialization'])
+                    && !in_array(
+                        $filters['specialization'],
+                        $specializations,
+                        true
+                    )
+                ) {
+                    continue;
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | BARANGAY FILTER
+                |--------------------------------------------------------------------------
+                */
+
+                if (
+                    !empty($filters['barangay'])
+                    && (int) ($location['barangay_id'] ?? 0)
+                        !== (int) $filters['barangay']
+                ) {
+                    continue;
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | VEHICLE TYPE FILTER
+                |--------------------------------------------------------------------------
+                */
+
+                if (
+                    !empty($filters['vehicle'])
+                    && $vehicleType !== $filters['vehicle']
+                ) {
+                    continue;
+                }
+
+                /*
+                |--------------------------------------------------------------------------
+                | APPOINTMENT STATUS MAPPING
+                |--------------------------------------------------------------------------
+                */
+
+                $reportStatus = match ($appointment->status) {
+
+                    'completed' => 'completed',
+
+                    'cancelled',
+                    'declined' => 'cancelled',
+
+                    'expired',
+                    'no_show' => 'expired',
+
+                    default => 'pending',
+
+                };
+
+                /*
+                |--------------------------------------------------------------------------
+                | ACCOMMODATION STATUS
+                |--------------------------------------------------------------------------
+                */
+
+                $accommodation = match ($appointment->status) {
+
+                    'confirmed',
+                    'checked_in',
+                    'repairing',
+                    'awaiting_completion',
+                    'completed' => 'accommodated',
+
+                    'cancelled',
+                    'declined' => 'cancelled',
+
+                    'expired',
+                    'no_show' => 'unaccommodated',
+
+                    default => 'pending',
+
+                };
+
+                /*
+                |--------------------------------------------------------------------------
+                | ADD APPOINTMENT TO REPORT COLLECTION
+                |--------------------------------------------------------------------------
+                */
+
+                $rows->push([
+
+                    'id' => $appointment->id,
+
+                    'service_type' => 'appointment',
+
+                    'type_label' => 'Appointment',
+
+                    'sort_at' =>
+                        $appointment->created_at
+                            ?->getTimestamp() ?? 0,
+
+                    'scheduled_at' =>
+                        $appointment->getRawOriginal('scheduled_at')
+                            ? \Carbon\CarbonImmutable::parse(
+                                $appointment->getRawOriginal('scheduled_at'),
+                                'Asia/Manila'
+                            )->format('M d, Y h:i A') . ' PHT'
+                            : null,
+
+                    'reference' =>
+                        $appointment->reference,
+
+                    'date' =>
+                        $appointment->created_at
+                            ?->timezone('Asia/Manila')
+                            ->format('M d, Y h:i A')
+                            ?? 'Not recorded',
+
+                    'rider' =>
+                        $appointment->rider?->name
+                        ?? 'Unknown',
+
+                    'shop_id' => $shopId,
+
+                    'shop' =>
+                        $shop?->shop_name
+                        ?? 'Not assigned',
+
+                    'member_id' => $memberId,
+
+                    'member' =>
+                        $member?->name
+                        ?? 'Not assigned',
+
+                    'barangay' =>
+                        $location['barangay_name']
+                        ?? 'Unmatched',
+
+                    'city' =>
+                        ($location['within_city'] ?? false)
+                            ? 'Calapan City'
+                            : 'Unverified location',
+
+                    'vehicle' =>
+                        $vehicleType .
+                        ($vehicleDetails !== ''
+                            ? ' - ' . $vehicleDetails
+                            : ''),
+
+                    'vehicle_type' => $vehicleType,
+
+                    'vehicle_brand' => $brand,
+
+                    'vehicle_model' => $model,
+
+                    'services' =>
+                        implode(', ', $labels)
+                        ?: 'Not recorded',
+
+                    'service_keys' => $requested,
+
+                    'service_labels' => $labels,
+
+                    'specialization' =>
+                        implode(
+                            ', ',
+                            $specializationLabels
+                        )
+                        ?: 'Not recorded',
+
+                    'accommodation' => $accommodation,
+
+                    'report_status' => $reportStatus,
+
+                    'status' => $appointment->statusLabel(),
+
+                    // Arrival waiting time is only
+                    // applicable to roadside requests.
+
+                    'wait' => null,
+
+                    'response' => null,
+
+                ]);
+
+            }
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | SORT ALL TRANSACTIONS
+        |--------------------------------------------------------------------------
+        */
+
+        $rows = $rows
+            ->sortByDesc('sort_at')
+            ->values();
+
         $search = trim($filters['search'] ?? '');
 
         if ($search !== '') {
@@ -796,6 +1287,8 @@ class ReportController extends Controller
                 $fields = [
 
                     $row['reference'] ?? '',
+                    $row['type_label'] ?? '',
+                    $row['scheduled_at'] ?? '',
 
                     $row['date'] ?? '',
 
@@ -853,6 +1346,8 @@ class ReportController extends Controller
         | REPORT STATISTICS
         |--------------------------------------------------------------------------
         */
+
+
 
         $waitingRecords = $rows->whereNotNull('wait');
 

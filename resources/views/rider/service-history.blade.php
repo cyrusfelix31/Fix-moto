@@ -383,7 +383,225 @@
 
     </div>
 
-    {{-- HISTORY RECORDS --}}
+    @php
+    $historyType = request('type', 'all');
+
+    if (!in_array($historyType, [
+        'all',
+        'roadside',
+        'appointment'
+    ], true)) {
+        $historyType = 'all';
+    }
+
+    $historyTypes = [
+        'all' => [
+            'label' => 'All Services',
+            'icon' => 'layout-grid',
+        ],
+        'roadside' => [
+            'label' => 'Request Service',
+            'icon' => 'wrench',
+        ],
+        'appointment' => [
+            'label' => 'Appointments',
+            'icon' => 'calendar-days',
+        ],
+    ];
+@endphp
+
+<style>
+    .fm-history-filter {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 18px;
+        margin-bottom: 24px;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 14px;
+    }
+
+    .fm-history-filter-title {
+        font-size: 13px;
+        font-weight: 750;
+        margin-right: 8px;
+        color: #262626;
+    }
+
+    .fm-history-filter a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 42px;
+        padding: 10px 18px;
+        border: 1px solid #dddddd;
+        border-radius: 9px;
+        background: #ffffff;
+        color: #525252;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none !important;
+        transition: .2s ease;
+    }
+
+    .fm-history-filter a:hover {
+        background: #fff1f1;
+        color: #c90000;
+        border-color: #c90000;
+    }
+
+    .fm-history-filter a.active {
+        background: #c90000;
+        border-color: #c90000;
+        color: #ffffff !important;
+    }
+
+    .fm-history-filter svg {
+        width: 17px;
+        height: 17px;
+        flex-shrink: 0;
+    }
+
+    .fm-history-group-title {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 22px 0 16px;
+        font-size: 18px;
+        font-weight: 750;
+        color: #171717;
+    }
+
+    .fm-history-group-title svg {
+        width: 20px;
+        height: 20px;
+        color: #c90000;
+    }
+
+    .fm-history-success {
+        padding: 15px 18px;
+        margin-bottom: 20px;
+        border: 1px solid #bbf7d0;
+        border-radius: 10px;
+        background: #f0fdf4;
+        color: #166534;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .fm-history-error {
+        padding: 15px 18px;
+        margin-bottom: 20px;
+        border: 1px solid #fecaca;
+        border-radius: 10px;
+        background: #fef2f2;
+        color: #b91c1c;
+        font-size: 13px;
+    }
+
+    @@media (max-width: 600px) {
+        .fm-history-filter {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 7px;
+            padding: 12px;
+        }
+
+        .fm-history-filter-title {
+            grid-column: 1 / -1;
+        }
+
+        .fm-history-filter a {
+            flex-direction: column;
+            text-align: center;
+            padding: 10px 5px;
+            font-size: 11px;
+        }
+    }
+</style>
+
+@if(session('success'))
+    <div class="fm-history-success" role="status">
+        {{ session('success') }}
+    </div>
+@endif
+
+@if($errors->any() || session('error'))
+    <div class="fm-history-error" role="alert">
+
+        @if(session('error'))
+            <p>{{ session('error') }}</p>
+        @endif
+
+        @foreach($errors->all() as $error)
+            <p>{{ $error }}</p>
+        @endforeach
+
+    </div>
+@endif
+
+<nav class="fm-history-filter" aria-label="Service type">
+
+    <span class="fm-history-filter-title">
+        Service Type
+    </span>
+
+    @foreach($historyTypes as $value => $item)
+
+        <a
+            href="{{ route('rider.history', ['type' => $value]) }}"
+            class="{{ $historyType === $value ? 'active' : '' }}"
+            @if($historyType === $value)
+                aria-current="page"
+            @endif
+        >
+
+            <i data-lucide="{{ $item['icon'] }}"></i>
+
+            {{ $item['label'] }}
+
+        </a>
+
+    @endforeach
+
+</nav>
+
+@if(in_array($historyType, ['all', 'appointment'], true))
+
+    @if($historyType === 'all')
+
+        <h2 class="fm-history-group-title">
+
+            <i data-lucide="calendar-days"></i>
+
+            Scheduled Appointments
+
+        </h2>
+
+    @endif
+
+    @include('rider.appointment-history')
+
+@endif
+
+@if(in_array($historyType, ['all', 'roadside'], true))
+
+    @if($historyType === 'all')
+
+        <h2 class="fm-history-group-title">
+
+            <i data-lucide="wrench"></i>
+
+            Roadside Service Requests
+
+        </h2>
+
+    @endif
+
+{{-- HISTORY RECORDS --}}
 
     <div class="history-list">
 
@@ -604,10 +822,12 @@
     @if($records->hasPages())
 
         <div class="history-pagination">
-            {{ $records->links() }}
+            {{ $records->withQueryString()->links() }}
         </div>
 
     @endif
+
+@endif
 
 </div>
 

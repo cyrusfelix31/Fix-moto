@@ -716,10 +716,226 @@
         }
 
     }
+
+    /* REPORT SEARCH BAR */
+
+    .report-search-section {
+        margin-bottom: 18px;
+    }
+
+    .report-search-label {
+        display: block;
+        font-size: 13px;
+        font-weight: 650;
+        color: #404040;
+        margin-bottom: 8px;
+    }
+
+    .report-search-box {
+        display: flex;
+        align-items: center;
+        position: relative;
+        width: 100%;
+        border: 1px solid #d4d4d4;
+        border-radius: 10px;
+        background: #ffffff;
+        transition: .2s ease;
+    }
+
+    .report-search-box:hover {
+        border-color: #a3a3a3;
+    }
+
+    .report-search-box:focus-within {
+        border-color: #c90000;
+        box-shadow: 0 0 0 3px rgba(201,0,0,.08);
+    }
+
+    .report-search-icon {
+        position: absolute;
+        left: 14px;
+        display: flex;
+        align-items: center;
+        color: #737373;
+        pointer-events: none;
+    }
+
+    .report-search-icon svg {
+        width: 19px;
+        height: 19px;
+    }
+
+    .report-search-input {
+        width: 100%;
+        min-width: 0;
+        height: 46px;
+        padding: 0 45px 0 44px;
+        background: transparent;
+        border: none !important;
+        outline: none !important;
+        box-shadow: none !important;
+        border-radius: 10px;
+        box-sizing: border-box;
+        font-size: 13px;
+        color: #171717;
+    }
+
+    .report-search-input::placeholder {
+        color: #737373;
+    }
+
+    .report-search-input::-webkit-search-cancel-button {
+        display: none;
+    }
+
+    .report-search-clear {
+        position: absolute;
+        right: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border: none;
+        border-radius: 7px;
+        background: #f5f5f5;
+        color: #737373;
+        cursor: pointer;
+    }
+
+    .report-search-clear:hover {
+        background: #fee2e2;
+        color: #c90000;
+    }
+
+    .report-search-clear svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .report-search-clear[hidden] {
+        display: none !important;
+    }
+
+    .report-search-clear:focus-visible {
+        outline: 2px solid #c90000;
+        outline-offset: 2px;
+    }
+
+    .report-search-result {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 12px;
+        margin-top: 10px;
+        background: #f8f8f8;
+        border: 1px solid #eeeeee;
+        border-radius: 8px;
+        color: #525252;
+        font-size: 12px;
+    }
+
+    .report-search-result strong {
+        color: #171717;
+    }
+
+    @@media (max-width: 560px) {
+
+        .report-search-input {
+            font-size: 16px;
+            height: 44px;
+        }
+
+        .report-search-section {
+            margin-bottom: 14px;
+        }
+
+    }
+
 </style>
 
 @endpush
 
+@push('styles')
+<style>
+
+    .fm-report-schedule {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+        min-width: 155px;
+        padding: 5px 0;
+        line-height: 1.5;
+    }
+
+    .fm-report-schedule-label {
+        display: block;
+        color: #737373;
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .fm-report-schedule-date {
+        display: block;
+        color: #171717;
+        font-size: 13px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .fm-report-schedule-time {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 9px;
+        background: #e8f5ed;
+        border: 1px solid #c7e7d3;
+        border-radius: 7px;
+        color: #15803d;
+        font-size: 13px;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .fm-report-schedule-zone {
+        font-size: 10px;
+        color: #737373;
+    }
+
+    .fm-report-booked-date {
+        width: 100%;
+        margin-top: 7px;
+        padding-top: 8px;
+        border-top: 1px solid #eeeeee;
+        color: #737373;
+        font-size: 11px;
+        line-height: 1.5;
+    }
+
+    .fm-report-roadside-date {
+        min-width: 120px;
+        font-size: 13px;
+        line-height: 1.6;
+        color: #262626;
+    }
+
+    @@media (max-width: 768px) {
+
+        .fm-report-schedule {
+            min-width: 140px;
+        }
+
+        .fm-report-schedule-date,
+        .fm-report-schedule-time {
+            font-size: 12px;
+        }
+
+    }
+
+</style>
+
+@endpush
 @section('content')
 
 @php
@@ -969,7 +1185,7 @@
 
                 <p>
 
-                    Calapan City · Refine records by
+                    Calapan City &middot; Refine records by
                     location, service or date.
 
                 </p>
@@ -983,7 +1199,194 @@
             action="{{ route($routeName) }}"
         >
 
-            <div class="report-filter-grid">
+            
+            {{-- GLOBAL REPORT SEARCH --}}
+
+            <div class="report-search-section">
+
+                <label
+                    for="report-search"
+                    class="report-search-label"
+                >
+                    Search Service Records
+                </label>
+
+                <div class="report-search-box">
+
+                    <span class="report-search-icon">
+
+                        <svg
+                            width="19"
+                            height="19"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            aria-hidden="true"
+                        >
+
+                            <circle
+                                cx="11"
+                                cy="11"
+                                r="8"
+                            />
+
+                            <path d="m21 21-4.35-4.35"/>
+
+                        </svg>
+
+                    </span>
+
+                    <input
+
+                        type="search"
+
+                        id="report-search"
+
+                        name="search"
+
+                        class="report-search-input"
+
+                        value="{{ $filters['search'] ?? '' }}"
+
+                        placeholder="{{ match($role) {
+
+                            'admin' =>
+                                'Search reference, rider, mechanic shop, service...',
+
+                            'mechanic' =>
+                                'Search reference, rider, mechanic, service...',
+
+                            default =>
+                                'Search reference, mechanic, vehicle, service...',
+
+                        } }}"
+
+                        maxlength="150"
+
+                        autocomplete="off"
+
+                    >
+
+                    <button
+
+                        type="button"
+
+                        id="report-search-clear"
+
+                        class="report-search-clear"
+
+                        aria-label="Clear search"
+
+                        @if(empty($filters['search']))
+                            hidden
+                        @endif
+
+                    >
+
+                        <svg
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            aria-hidden="true"
+                        >
+
+                            <path d="M18 6 6 18"/>
+
+                            <path d="m6 6 12 12"/>
+
+                        </svg>
+
+                    </button>
+
+                </div>
+
+                @if(!empty($filters['search']))
+
+                    <div class="report-search-result">
+
+                        Showing
+
+                        <strong>
+
+                            {{ $records->total() }}
+
+                        </strong>
+
+                        matching records for
+
+                        <strong>
+
+                            "{{ $filters['search'] }}"
+
+                        </strong>
+
+                    </div>
+
+                @endif
+
+            </div>
+
+<div class="report-filter-grid">
+
+    {{-- SERVICE TYPE FILTER --}}
+
+    <div class="report-field">
+
+        <label for="report-service-type">
+
+            Service Type
+
+        </label>
+
+        <select
+            name="service_type"
+            id="report-service-type"
+        >
+
+            <option
+                value="all"
+                @selected(
+                    ($filters['service_type'] ?? 'all')
+                    === 'all'
+                )
+            >
+
+                All Services
+
+            </option>
+
+            <option
+                value="roadside"
+                @selected(
+                    ($filters['service_type'] ?? 'all')
+                    === 'roadside'
+                )
+            >
+
+                Request Help
+
+            </option>
+
+            <option
+                value="appointment"
+                @selected(
+                    ($filters['service_type'] ?? 'all')
+                    === 'appointment'
+                )
+            >
+
+                Appointments
+
+            </option>
+
+        </select>
+
+    </div>
+
 
                 {{-- BARANGAY FILTER --}}
 
@@ -1472,7 +1875,7 @@
 
                 <p>
 
-                    View detailed roadside assistance
+                    View detailed roadside assistance and appointment
                     transactions.
 
                 </p>
@@ -1497,7 +1900,21 @@
 
                         <th>Reference</th>
 
-                        <th>Date and Time</th>
+                        <th>
+    @if(($filters['service_type'] ?? 'all') === 'appointment')
+
+        Appointment Date &amp; Time
+
+    @elseif(($filters['service_type'] ?? 'all') === 'roadside')
+
+        Request Date &amp; Time
+
+    @else
+
+        Service Date &amp; Time
+
+    @endif
+</th>
 
                         <th>Rider</th>
 
@@ -1536,7 +1953,9 @@
                             <td class="report-reference">
 
                                 @if(
-                                    $role === 'rider'
+                                    ($record['service_type'] ?? 'roadside')
+                                        === 'roadside'
+                                    && $role === 'rider'
                                     && \Illuminate\Support\Facades\Route::has(
                                         'rider.requests.show'
                                     )
@@ -1557,13 +1976,124 @@
 
                                 @endif
 
+                                <span class="report-muted">
+
+                                    {{ $record['type_label']
+                                        ?? 'Request Help' }}
+
+                                </span>
+
+                                
+
                             </td>
 
                             {{-- DATE AND TIME --}}
 
                             <td>
 
-                                {{ $record['date'] }}
+                                {{-- FM_REPORT_SCHEDULE_DISPLAY --}}
+
+@if(($record['service_type'] ?? 'roadside') === 'appointment')
+
+    @php
+
+        $reportScheduleText = trim(
+            preg_replace(
+                '/\s+PHT$/i',
+                '',
+                $record['scheduled_at'] ?? ''
+            )
+        );
+
+        $reportSchedule = null;
+
+        if ($reportScheduleText !== '') {
+
+            try {
+
+                $reportSchedule =
+                    \Carbon\CarbonImmutable::parse(
+                        $reportScheduleText,
+                        'Asia/Manila'
+                    );
+
+            } catch (\Throwable $exception) {
+
+                $reportSchedule = null;
+
+            }
+
+        }
+
+    @endphp
+
+    <div class="fm-report-schedule">
+
+        @if($reportSchedule)
+
+            <span class="fm-report-schedule-label">
+
+                Appointment Date
+
+            </span>
+
+            <strong class="fm-report-schedule-date">
+
+                {{ $reportSchedule->format('M d, Y') }}
+
+            </strong>
+
+            <span class="fm-report-schedule-label">
+
+                Appointment Time
+
+            </span>
+
+            <strong class="fm-report-schedule-time">
+
+                {{ $reportSchedule->format('h:i A') }}
+
+            </strong>
+
+            <small class="fm-report-schedule-zone">
+
+                Philippine Time
+
+            </small>
+
+        @else
+
+            <span>
+
+                Schedule not recorded
+
+            </span>
+
+        @endif
+
+        <div class="fm-report-booked-date">
+
+            <small>
+
+                Booked on:
+
+                {{ $record['date'] }}
+
+            </small>
+
+        </div>
+
+    </div>
+
+@else
+
+    <div class="fm-report-roadside-date">
+
+        {{ $record['date'] }}
+
+    </div>
+
+@endif
 
                             </td>
 
@@ -1641,6 +2171,15 @@
 
                             <td>
 
+                                @if(
+                                    ($record['service_type'] ?? '')
+                                    === 'appointment'
+                                )
+
+                                    Not applicable
+
+                                @else
+
                                 {{ $durationLabel(
                                     $record['wait']
                                 ) }}
@@ -1654,6 +2193,8 @@
                                     ) }}
 
                                 </span>
+
+                                @endif
 
                             </td>
 
@@ -1671,7 +2212,9 @@
 
                                 @if(
                                     $record['report_status']
-                                    === 'pending'
+                                        === 'pending'
+                                    || ($record['service_type'] ?? '')
+                                        === 'appointment'
                                 )
 
                                     <span class="report-muted">
@@ -2108,6 +2651,61 @@
 
         }
     );
+
+</script>
+
+@endpush
+
+
+@push('scripts')
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    const searchInput =
+        document.getElementById('report-search');
+
+    const clearButton =
+        document.getElementById('report-search-clear');
+
+    if (!searchInput || !clearButton) {
+
+        return;
+
+    }
+
+    const form = searchInput.closest('form');
+
+    function updateClearButton() {
+
+        clearButton.hidden =
+            searchInput.value.trim().length === 0;
+
+    }
+
+    searchInput.addEventListener(
+        'input',
+        updateClearButton
+    );
+
+    clearButton.addEventListener('click', function () {
+
+        searchInput.value = '';
+
+        updateClearButton();
+
+        if (form) {
+
+            form.requestSubmit();
+
+        }
+
+    });
+
+    updateClearButton();
+
+});
 
 </script>
 
