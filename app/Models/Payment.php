@@ -2,14 +2,21 @@
 
 namespace App\Models;
 
-use Database\Factories\PaymentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Payment extends Model
 {
-    /** @use HasFactory<PaymentFactory> */
     use HasFactory;
 
-    protected $guarded = [];
+    protected $table = 'payments';
+
+    protected $fillable = [
+        'amount',
+        'status',
+    ];
+
+    protected $casts = [
+        'amount' => 'decimal:2',
+    ];
 }

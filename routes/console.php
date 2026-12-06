@@ -23,18 +23,20 @@ Artisan::command('inspire', function () {
 | AUTOMATIC DISPATCH SCHEDULER
 |--------------------------------------------------------------------------
 |
-| Check pending rider requests every 5 seconds.
+| Automatically check rider requests every 5 seconds.
 |
-| The AutomaticDispatchService handles:
+| Features:
 |
-| 1. Finding the nearest qualified mechanic shop.
-| 2. Sending the request to one shop at a time.
-| 3. Checking mechanic shop availability.
-| 4. Checking mechanic specialization.
-| 5. Expiring unanswered service offers.
-| 6. Sending requests to the next nearest shop.
-| 7. Checking newly available mechanic shops.
-| 8. Checking overall request expiration.
+| 1. Find the nearest qualified mechanic shop.
+| 2. Check shop verification.
+| 3. Check shop availability.
+| 4. Check mechanic specialization.
+| 5. Send requests to one qualified shop at a time.
+| 6. Expire unanswered dispatch offers.
+| 7. Dispatch to the next qualified mechanic shop.
+| 8. Recheck pending rider requests.
+| 9. Process overall request expiration.
+| 10. Prevent overlapping scheduled executions.
 |
 */
 
@@ -53,7 +55,7 @@ Schedule::call(function () {
 | MANUAL DISPATCH CHECK COMMAND
 |--------------------------------------------------------------------------
 |
-| Run this command to manually process waiting service requests:
+| Run:
 |
 | php artisan fixmoto:dispatch-check
 |

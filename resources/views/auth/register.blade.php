@@ -183,6 +183,7 @@
                            value="{{ old('phone') }}"
                            placeholder="09XXXXXXXXX"
                            maxlength="11"
+                           minlength="11"
                            pattern="09[0-9]{9}"
                            inputmode="numeric"
                            autocomplete="tel"
@@ -236,7 +237,7 @@
 
                             <small>
 
-                                PDF, JPG or PNG — Max 5 MB
+                                PDF, JPG or PNG â€” Max 5 MB
 
                             </small>
 
@@ -430,6 +431,7 @@
                            value="{{ old('shop_phone') }}"
                            placeholder="Enter shop contact number"
                            maxlength="11"
+                           minlength="11"
                            pattern="09[0-9]{9}"
                            inputmode="numeric"
                            required
@@ -487,7 +489,7 @@
 
                     <small>
 
-                        PDF, JPG or PNG — Max 5 MB
+                        PDF, JPG or PNG â€” Max 5 MB
 
                     </small>
 
@@ -538,7 +540,7 @@
 
                     <small>
 
-                        PDF, JPG or PNG — Max 5 MB
+                        PDF, JPG or PNG â€” Max 5 MB
 
                     </small>
 
@@ -589,7 +591,7 @@
 
                     <small>
 
-                        PDF, JPG or PNG — Max 5 MB
+                        PDF, JPG or PNG â€” Max 5 MB
 
                     </small>
 
@@ -1040,7 +1042,7 @@
 
                     <strong id="selected-latitude">
 
-                        —
+                        â€”
 
                     </strong>
 
@@ -1053,7 +1055,7 @@
 
                     <strong id="selected-longitude">
 
-                        —
+                        â€”
 
                     </strong>
 
@@ -1070,7 +1072,7 @@
 
                 <strong id="selected-barangay">
 
-                    —
+                    â€”
 
                 </strong>
 
@@ -1203,7 +1205,7 @@
 
 {{-- REGISTRATION FIELD VALIDATION --}}
 
-<script src="{{ asset('js/registration-validation.js') }}?v=5"
+<script src="{{ asset('js/registration-validation.js') }}?v=6"
         defer>
 </script>
 

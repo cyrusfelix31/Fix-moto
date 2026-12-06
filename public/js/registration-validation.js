@@ -10,7 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const feedback = name =>
         form.querySelector(`[data-feedback-for="${CSS.escape(name)}"]`);
 
-    const namePart = String.raw`\p{L}+(?:['’.-]\p{L}+)*\.?`;
+    const namePart = String.raw`\p{L}+(?:['â€™.-]\p{L}+)*\.?`;
 
     const namePattern = new RegExp(
         `^${namePart}(?:\\s+${namePart})+(?:,?\\s+(?:Jr\\.?|Sr\\.?|II|III|IV|V))?$`,
@@ -109,7 +109,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!namePattern.test(value)) {
 
             const onlyOneName =
-                /^\p{L}+(?:['’.-]\p{L}+)*\.?$/u.test(value);
+                /^\p{L}+(?:['â€™.-]\p{L}+)*\.?$/u.test(value);
 
             const message = onlyOneName
 
@@ -163,50 +163,50 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function validatePhone(input, final = false) {
 
-        const value = input.value;
-
-        let message = '';
-
-        if (!value && !input.required) {
-
-            renderField(input);
-
+        if (input.disabled) {
             return true;
         }
 
-        if (/[^0-9]/.test(value)) {
+        const value = input.value;
+        let message = '';
 
-            message =
-                'Contact number must contain numbers only.';
+        if (!value) {
 
-        } else if (value.length > 11) {
+            if (final && input.required) {
+                message = 'Contact number is required.';
+            }
 
-            message =
-                'Contact number cannot exceed 11 digits.';
+        } else if (/[^0-9]/.test(value)) {
 
-        } else if (
-            value.length >= 2
-            && !value.startsWith('09')
-        ) {
-
-            message =
-                'Contact number must begin with 09.';
+            message = 'Contact number must contain numbers only.';
 
         } else if (
-            final
-            && value.length !== 11
+            value.charAt(0) !== '0'
+            || (
+                value.length >= 2
+                && !value.startsWith('09')
+            )
         ) {
 
-            message =
-                'Contact number must contain exactly 11 digits.';
+            message = 'Contact number must start with 09.';
+
+        } else if (value.length !== 11) {
+
+            message = 'Contact number must contain exactly 11 digits.';
+
         }
 
-        const valid =
-            !message && phonePattern.test(value);
+        const valid = /^09[0-9]{9}$/.test(value);
 
-        renderField(input, message, valid);
+        renderField(
+            input,
+            message,
+            valid
+        );
 
-        return valid;
+        input.setCustomValidity(message);
+
+        return !message;
     }
 
     /* ==========================================
@@ -515,7 +515,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ) {
 
             message =
-                'Enter this document’s expiration date.';
+                'Enter this documentâ€™s expiration date.';
 
         } else if (value) {
 
@@ -653,102 +653,119 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     /* ==========================================
-       PREVENT LETTERS IN CONTACT NUMBER
+       STRICT CONTACT NUMBER VALIDATION
        ========================================== */
 
     form.querySelectorAll(
         '[data-registration-phone]'
     ).forEach(input => {
 
-        input.addEventListener(
-            'beforeinput',
-            event => {
+        input.setAttribute('maxlength', '11');
+        input.setAttribute('minlength', '11');
+        input.setAttribute('inputmode', 'numeric');
+        input.setAttribute('pattern', '09[0-9]{9}');
 
-                if (
-                    event.inputType?.startsWith('delete')
-                    || event.data == null
-                ) {
+        function getPhoneInputError(value) {
 
-                    return;
-                }
+            if (/[^0-9]/.test(value)) {
 
-                const current = input.value;
+                return 'Contact number must contain numbers only.';
 
-                const start =
-                    input.selectionStart
-                    ?? current.length;
-
-                const end =
-                    input.selectionEnd
-                    ?? start;
-
-                const next =
-                    current.slice(0, start)
-                    + event.data
-                    + current.slice(end);
-
-                let message = '';
-
-                if (/[^0-9]/.test(event.data)) {
-
-                    message =
-                        'Contact number must contain numbers only.';
-
-                } else if (next.length > 11) {
-
-                    message =
-                        'Contact number cannot exceed 11 digits.';
-                }
-
-                if (message) {
-
-                    event.preventDefault();
-
-                    renderField(input, message);
-                }
             }
-        );
 
-        /* PREVENT INVALID PASTED CONTACT NUMBERS */
+            if (value.length > 11) {
 
-        input.addEventListener('paste', event => {
+                return 'Contact number cannot exceed 11 digits.';
 
-            const pasted =
-                event.clipboardData?.getData('text')
-                ?? '';
+            }
+
+            if (
+                value.length > 0
+                && value.charAt(0) !== '0'
+            ) {
+
+                return 'Contact number must start with 09.';
+
+            }
+
+            if (
+                value.length >= 2
+                && !value.startsWith('09')
+            ) {
+
+                return 'Contact number must start with 09.';
+
+            }
+
+            return '';
+        }
+
+        /* PREVENT INVALID TYPED CONTACT NUMBER */
+
+        input.addEventListener('beforeinput', event => {
+
+            if (
+                event.inputType?.startsWith('delete')
+                || event.data == null
+            ) {
+                return;
+            }
+
+            const current = input.value;
 
             const start =
-                input.selectionStart
-                ?? input.value.length;
+                input.selectionStart ?? current.length;
 
             const end =
-                input.selectionEnd
-                ?? start;
+                input.selectionEnd ?? start;
 
             const next =
-                input.value.slice(0, start)
-                + pasted
-                + input.value.slice(end);
+                current.slice(0, start)
+                + event.data
+                + current.slice(end);
 
-            const message =
-
-                /[^0-9]/.test(pasted)
-
-                    ? 'Contact number must contain numbers only.'
-
-                    : next.length > 11
-
-                        ? 'Contact number cannot exceed 11 digits.'
-
-                        : '';
+            const message = getPhoneInputError(next);
 
             if (message) {
 
                 event.preventDefault();
 
                 renderField(input, message);
+
             }
+
         });
+
+        /* PREVENT INVALID PASTED CONTACT NUMBER */
+
+        input.addEventListener('paste', event => {
+
+            const pasted =
+                event.clipboardData?.getData('text') ?? '';
+
+            const start =
+                input.selectionStart ?? input.value.length;
+
+            const end =
+                input.selectionEnd ?? start;
+
+            const next =
+                input.value.slice(0, start)
+                + pasted
+                + input.value.slice(end);
+
+            const message = getPhoneInputError(next);
+
+            if (message) {
+
+                event.preventDefault();
+
+                renderField(input, message);
+
+            }
+
+        });
+
     });
 
     /* ==========================================

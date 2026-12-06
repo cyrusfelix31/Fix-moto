@@ -9,6 +9,7 @@ use App\Http\Controllers\RiderController;
 use App\Http\Controllers\ShopProfileController;
 use App\Http\Controllers\ShopVerificationController;
 use App\Http\Controllers\ServiceProgressController;
+use App\Http\Controllers\ReportController;
 use App\Http\Middleware\EnsureMechanicVerified;
 use Illuminate\Support\Facades\Route;
 
@@ -22,7 +23,7 @@ Route::get('/', function () {
 
     return auth()->check()
         ? redirect()->route(
-            auth()->user()->role.'.dashboard'
+            auth()->user()->role . '.dashboard'
         )
         : redirect()->route('login');
 
@@ -49,6 +50,7 @@ Route::middleware('guest')->group(function () {
         'login',
     ]);
 
+
     // Mechanic access
 
     Route::get('/mechanic/access', [
@@ -60,57 +62,53 @@ Route::middleware('guest')->group(function () {
         AuthController::class,
         'requestMechanicAccessCode',
     ])->middleware('throttle:mechanic-access-request')
-      ->name('mechanic.access-code.request');
+        ->name('mechanic.access-code.request');
 
     Route::post('/mechanic/access/verify', [
         AuthController::class,
         'verifyMechanicAccessCode',
     ])->middleware('throttle:mechanic-access-verify')
-      ->name('mechanic.access-code.verify');
+        ->name('mechanic.access-code.verify');
 
     Route::post('/mechanic/access/resend', [
         AuthController::class,
         'resendMechanicAccessCode',
     ])->middleware('throttle:mechanic-access-resend')
-      ->name('mechanic.access-code.resend');
+        ->name('mechanic.access-code.resend');
 
-    // Registration page
+
+    // Registration
 
     Route::get('/register', [
         AuthController::class,
         'showRegister',
     ])->name('register');
 
-    // Email availability checking
-
     Route::get('/register/email-check', [
         AuthController::class,
         'checkEmail',
     ])->middleware('throttle:registration-email-check')
-      ->name('register.email-check');
-
-    // Create account
+        ->name('register.email-check');
 
     Route::post('/register', [
         AuthController::class,
         'register',
     ])->middleware('throttle:registration-submit');
 
-    // Verify registration OTP
+
+    // Registration OTP
 
     Route::post('/register/verify-otp', [
         AuthController::class,
         'verifyRegistrationOtp',
     ])->middleware('throttle:registration-otp-verify')
-      ->name('register.verify-otp');
-
-    // Resend registration OTP
+        ->name('register.verify-otp');
 
     Route::post('/register/resend-otp', [
         AuthController::class,
         'resendRegistrationOtp',
     ])->middleware('throttle:registration-otp-resend')
-      ->name('register.resend-otp');
+        ->name('register.resend-otp');
 
 });
 
@@ -125,7 +123,7 @@ Route::post('/logout', [
     AuthController::class,
     'logout',
 ])->middleware('auth')
-  ->name('logout');
+    ->name('logout');
 
 
 /*
@@ -143,7 +141,7 @@ Route::post('/mechanic/password-setup', [
     MechanicAccountSetupController::class,
     'store',
 ])->middleware('throttle:5,1')
-  ->name('mechanic.password.setup.store');
+    ->name('mechanic.password.setup.store');
 
 
 /*
@@ -165,11 +163,6 @@ Route::get('/service-requests/{serviceRequest}/progress', [
 |--------------------------------------------------------------------------
 | MECHANIC LIVE GPS LOCATION
 |--------------------------------------------------------------------------
-|
-| Receives the current GPS location from the assigned mechanic.
-| Used by the rider Dispatch Status to display the mechanic's
-| location, road distance, and estimated travel time.
-|
 */
 
 Route::post('/service-requests/{serviceRequest}/location', [
@@ -207,7 +200,7 @@ Route::middleware('throttle:registration-location')
 
 /*
 |--------------------------------------------------------------------------
-| MECHANIC VERIFICATION STATUS
+| MECHANIC VERIFICATION AND ACCOUNT SETUP
 |--------------------------------------------------------------------------
 */
 
@@ -226,15 +219,17 @@ Route::middleware([
             'notice',
         ])->name('password.setup.notice');
 
+
         // Resend password setup email
 
         Route::post('/password-setup-required/resend', [
             MechanicAccountSetupController::class,
             'resend',
         ])->middleware('throttle:3,1')
-          ->name('password.setup.resend');
+            ->name('password.setup.resend');
 
-        // Optional profile photo setup
+
+        // Profile photo setup
 
         Route::get('/profile-setup', [
             MechanicAccountSetupController::class,
@@ -245,14 +240,16 @@ Route::middleware([
             MechanicAccountSetupController::class,
             'savePhotoSetup',
         ])->middleware('throttle:5,1')
-          ->name('profile.setup.save');
+            ->name('profile.setup.save');
 
-        // View verification status
+
+        // Verification status
 
         Route::get('/verification-status', [
             ShopVerificationController::class,
             'status',
         ])->name('verification.status');
+
 
         // Resubmit rejected documents
 
@@ -260,7 +257,7 @@ Route::middleware([
             ShopVerificationController::class,
             'resubmit',
         ])->middleware('throttle:5,1')
-          ->name('verification.resubmit');
+            ->name('verification.resubmit');
 
     });
 
@@ -310,7 +307,7 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | SERVICE HISTORY
+        | RIDER HISTORY
         |--------------------------------------------------------------------------
         */
 
@@ -318,6 +315,18 @@ Route::middleware([
             RiderController::class,
             'history',
         ])->name('history');
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | RIDER REPORTS
+        |--------------------------------------------------------------------------
+        */
+
+        Route::get('/reports', [
+            ReportController::class,
+            'index',
+        ])->name('reports');
 
 
         /*
@@ -346,7 +355,7 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | VIEW SERVICE REQUEST AND DISPATCH STATUS
+        | VIEW SERVICE REQUEST
         |--------------------------------------------------------------------------
         */
 
@@ -372,7 +381,7 @@ Route::middleware([
 
 /*
 |--------------------------------------------------------------------------
-| VERIFIED MECHANIC ROUTES
+| VERIFIED MECHANIC SHOP ROUTES
 |--------------------------------------------------------------------------
 */
 
@@ -435,7 +444,33 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | SHOP AVAILABILITY
+        | MECHANIC SERVICE REPORTS
+        |--------------------------------------------------------------------------
+        |
+        | Includes:
+        | - Printable mechanic reports
+        | - Previous service transactions
+        | - Barangay and city information
+        | - Vehicle information
+        | - Mechanic specialization
+        | - Date range filtering
+        | - Accommodation filtering
+        | - Mechanic response time
+        | - Mechanic arrival waiting time
+        |
+        | Separate Mechanic Service History is removed.
+        |
+        */
+
+        Route::get('/reports', [
+            ReportController::class,
+            'index',
+        ])->name('reports');
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | MECHANIC SHOP AVAILABILITY
         |--------------------------------------------------------------------------
         */
 
@@ -459,7 +494,7 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | OWNER PROFILE
+        | UPDATE SHOP OWNER PROFILE
         |--------------------------------------------------------------------------
         */
 
@@ -471,7 +506,7 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | PROFILE PHOTO
+        | UPDATE PROFILE PHOTO
         |--------------------------------------------------------------------------
         */
 
@@ -483,7 +518,7 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | SECURE OWNER PROFILE PICTURE
+        | SHOP OWNER PHOTO
         |--------------------------------------------------------------------------
         */
 
@@ -495,7 +530,7 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | UPDATE OWNER DETAILS
+        | SHOP OWNER DETAILS
         |--------------------------------------------------------------------------
         */
 
@@ -507,25 +542,19 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | SHOP MEMBERS
+        | SHOP MEMBER MANAGEMENT
         |--------------------------------------------------------------------------
         */
-
-        // Add mechanic
 
         Route::post('/shop-profile/members', [
             ShopProfileController::class,
             'storeMember',
         ])->name('shop-profile.members.store');
 
-        // Update mechanic
-
         Route::post('/shop-profile/members/{member}', [
             ShopProfileController::class,
             'updateMember',
         ])->name('shop-profile.members.update');
-
-        // Secure mechanic profile picture
 
         Route::get('/shop-profile/members/{member}/photo', [
             ShopProfileController::class,
@@ -535,7 +564,7 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | SHOP DETAILS
+        | SHOP PROFILE DETAILS
         |--------------------------------------------------------------------------
         */
 
@@ -552,16 +581,17 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | TEAM MANAGEMENT
+        | MECHANIC TEAM MANAGEMENT
         |--------------------------------------------------------------------------
         */
 
-        // Register mechanic
+        // Add mechanic member
 
         Route::post('/team', [
             MechanicController::class,
             'storeTeamMember',
         ])->name('team.store');
+
 
         // Activate or deactivate mechanic
 
@@ -570,14 +600,16 @@ Route::middleware([
             'toggleTeamMember',
         ])->name('team.toggle');
 
-        // Update mechanic information
+
+        // Update mechanic member
 
         Route::put('/team/{member}', [
             MechanicController::class,
             'updateTeamMember',
         ])->name('team.update');
 
-        // Remove mechanic
+
+        // Remove mechanic member
 
         Route::delete('/team/{member}', [
             MechanicController::class,
@@ -598,6 +630,7 @@ Route::middleware([
             'storeShopService',
         ])->name('shop-services.store');
 
+
         // Update shop service
 
         Route::put('/shop-services/{service}', [
@@ -605,12 +638,14 @@ Route::middleware([
             'updateShopService',
         ])->name('shop-services.update');
 
+
         // Enable or disable shop service
 
         Route::post('/shop-services/{service}/toggle', [
             MechanicController::class,
             'toggleShopService',
         ])->name('shop-services.toggle');
+
 
         // Remove shop service
 
@@ -626,14 +661,10 @@ Route::middleware([
         |--------------------------------------------------------------------------
         */
 
-        // Accept rider request
-
         Route::post('/offers/{attempt}/accept', [
             MechanicController::class,
             'acceptOffer',
         ])->name('offers.accept');
-
-        // Decline rider request
 
         Route::post('/offers/{attempt}/decline', [
             MechanicController::class,
@@ -655,7 +686,7 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
-        | SERVICE REQUEST STATUS
+        | UPDATE SERVICE REQUEST STATUS
         |--------------------------------------------------------------------------
         */
 
@@ -689,6 +720,7 @@ Route::middleware([
 
         Route::get(
             '/notifications/{notification}',
+
             function (
                 \Illuminate\Http\Request $request,
                 string $notification
@@ -707,6 +739,7 @@ Route::middleware([
                 return redirect()->to($target);
 
             }
+
         )->name('notifications.open');
 
 
@@ -784,6 +817,31 @@ Route::middleware([
 
         /*
         |--------------------------------------------------------------------------
+        | ADMIN REPORTS
+        |--------------------------------------------------------------------------
+        |
+        | Includes:
+        | - Rider service reports
+        | - Mechanic service reports
+        | - Printable reports
+        | - Barangay
+        | - City
+        | - Vehicle
+        | - Specialization
+        | - Date filtering
+        | - Accommodation filtering
+        | - Mechanic waiting time
+        |
+        */
+
+        Route::get('/reports', [
+            ReportController::class,
+            'index',
+        ])->name('reports');
+
+
+        /*
+        |--------------------------------------------------------------------------
         | SYSTEM SETTINGS
         |--------------------------------------------------------------------------
         */
@@ -835,6 +893,7 @@ Route::middleware([
             ShopVerificationController::class,
             'index',
         ])->name('verification');
+
 
         // View individual mechanic application
 

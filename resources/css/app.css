@@ -579,6 +579,328 @@ body .offer-action:focus-visible {
 
 }
 
-/* ==========================================================
-   END OF FIXMOTO GLOBAL ACTION BUTTONS
-   ========================================================== */
+/* ==================================================
+   FIXMOTO RESPONSIVE DESIGN
+   RIDER AND MECHANIC SHOP
+   ================================================== */
+
+/* ==================================================
+   1. SIDEBAR
+   ================================================== */
+
+.app-shell > .admin-app-sidebar {
+    z-index: 3000;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.app-shell > .admin-app-sidebar > * {
+    flex-shrink: 0;
+}
+
+
+/* ==================================================
+   2. MAIN CONTENT
+   ================================================== */
+
+.app-shell > .admin-app-sidebar ~ .dashboard-main {
+    min-width: 0;
+    position: relative;
+    isolation: isolate;
+}
+
+
+/* ==================================================
+   3. RESPONSIVE LEAFLET GPS MAP
+   ================================================== */
+
+.app-shell > .dashboard-main .leaflet-container {
+    isolation: isolate;
+    z-index: 0;
+    max-width: 100%;
+}
+
+
+/* ==================================================
+   4. PREVENT CONTENT OVERFLOW
+   ================================================== */
+
+.app-shell > .dashboard-main .grid > *,
+.app-shell > .dashboard-main .form-grid > *,
+.app-shell > .dashboard-main .card,
+.app-shell > .dashboard-main .page {
+    min-width: 0;
+}
+
+
+/* ==================================================
+   5. RESPONSIVE TABLES
+   ================================================== */
+
+.app-shell > .dashboard-main .table-wrap {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+}
+
+
+/* ==================================================
+   6. HIDE MOBILE CONTROLS ON DESKTOP
+   ================================================== */
+
+.admin-nav-backdrop,
+.admin-nav-close {
+    display: none;
+}
+
+
+/* ==================================================
+   7. TABLET AND MOBILE RESPONSIVE DESIGN
+   ================================================== */
+
+@media (max-width: 900px) {
+
+    /* MOBILE SIDEBAR */
+
+    .app-shell > .admin-app-sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: min(280px, calc(100% - 48px));
+        height: 100vh;
+        height: 100dvh;
+        border-radius: 0 16px 16px 0;
+        transform: translateX(-105%);
+        visibility: hidden;
+        transition:
+            transform .22s ease,
+            visibility .22s;
+    }
+
+
+    /* OPEN SIDEBAR */
+
+    .app-shell > .admin-app-sidebar.open {
+        transform: translateX(0);
+        visibility: visible;
+    }
+
+
+    /* FULL WIDTH DASHBOARD */
+
+    .app-shell > .admin-app-sidebar ~ .dashboard-main {
+        margin-left: 0;
+        width: 100%;
+    }
+
+
+    /* HAMBURGER MENU */
+
+    .app-shell > .admin-app-sidebar ~ .dashboard-main .menu-button {
+        display: grid;
+        place-items: center;
+        flex: 0 0 44px;
+        width: 44px;
+        height: 44px;
+        border: 0;
+        border-radius: 10px;
+        background: #f4f4f5;
+        color: #c90000;
+        cursor: pointer;
+    }
+
+
+    /* DARK BACKGROUND OVERLAY */
+
+    .app-shell > .admin-nav-backdrop:not([hidden]) {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 2999;
+        background: rgba(0, 0, 0, .48);
+    }
+
+
+    /* DISABLE BACKGROUND SCROLLING */
+
+    body.admin-nav-open {
+        overflow: hidden;
+    }
+
+
+    /* SIDEBAR CLOSE BUTTON */
+
+    .app-shell > .admin-app-sidebar .admin-nav-close {
+        display: grid;
+        place-items: center;
+        align-self: flex-end;
+        width: 40px;
+        height: 40px;
+        border: 0;
+        border-radius: 8px;
+        background: #303030;
+        color: white;
+        font-size: 25px;
+        cursor: pointer;
+    }
+
+
+    /* MOBILE TOPBAR */
+
+    .app-shell > .dashboard-main .topbar {
+        height: auto;
+        min-height: 68px;
+        padding: 10px 14px;
+        gap: 10px;
+    }
+
+
+    /* PAGE TITLE */
+
+    .app-shell > .dashboard-main .topbar h1 {
+        font-size: clamp(16px, 3vw, 21px);
+        overflow-wrap: anywhere;
+    }
+
+
+    /* ACCOUNT PROFILE */
+
+    .app-shell > .dashboard-main .profile-chip {
+        min-width: 0;
+        flex-shrink: 0;
+    }
+
+
+    /* PAGE SPACING */
+
+    .app-shell > .dashboard-main .page {
+        padding: 18px 14px 24px;
+    }
+
+
+    /* RESPONSIVE CONTENT AND FORM GRID */
+
+    .app-shell > .dashboard-main .content-grid,
+    .app-shell > .dashboard-main .form-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+
+    /* RESPONSIVE CARD HEADER */
+
+    .app-shell > .dashboard-main .card-header,
+    .app-shell > .dashboard-main .sp-heading {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+
+    /* RESPONSIVE TABLE */
+
+    .app-shell > .dashboard-main .table-wrap table {
+        min-width: 600px;
+    }
+
+
+    /* RESPONSIVE MODALS */
+
+    .app-shell > .dashboard-main dialog {
+        max-width: calc(100% - 24px);
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+
+    /* RESPONSIVE ALERT MESSAGES */
+
+    .app-shell > .dashboard-main .alert {
+        margin: 12px 14px 0;
+    }
+
+}
+
+
+/* ==================================================
+   8. SMALL MOBILE DEVICES
+   ================================================== */
+
+@media (max-width: 520px) {
+
+    /* SINGLE COLUMN STATISTICS */
+
+    .app-shell > .dashboard-main .stats,
+    .app-shell > .dashboard-main .shop-profile-fields,
+    .app-shell > .dashboard-main .completed-request-details {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+
+    /* MOBILE PAGE SPACING */
+
+    .app-shell > .dashboard-main .page {
+        padding: 14px 12px 22px;
+    }
+
+
+    /* HIDE PROFILE NAME ON SMALL SCREENS */
+
+    .app-shell > .dashboard-main .profile-chip > div {
+        display: none !important;
+    }
+
+
+    /* RESPONSIVE CARDS */
+
+    .app-shell > .dashboard-main .card {
+        padding: 14px;
+    }
+
+
+    /* MAP CARD */
+
+    .app-shell > .dashboard-main .map-card {
+        padding: 0;
+    }
+
+
+    /* RIDER GPS MAP */
+
+    .app-shell > .dashboard-main #rider-map {
+        height: 300px;
+    }
+
+
+    /* HISTORY PAGINATION */
+
+    .app-shell > .dashboard-main .history-pagination {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+
+    /* FULL WIDTH SAVE BUTTON */
+
+    .app-shell > .dashboard-main .shop-profile-save {
+        width: 100%;
+    }
+
+}
+
+
+/* ==================================================
+   9. ACCESSIBILITY
+   ================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .app-shell > .admin-app-sidebar {
+        transition: none;
+    }
+
+}
+
+
+/* ==================================================
+   END OF FIXMOTO RESPONSIVE DESIGN
+   ================================================== */

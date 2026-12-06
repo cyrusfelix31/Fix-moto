@@ -13,37 +13,48 @@
         name="csrf-token"
         content="{{ csrf_token() }}">
 
-    <link rel="icon" type="image/svg+xml" href="{{ asset('images/fixmoto-mark.svg') }}?v=4">
+    <link
+        rel="icon"
+        type="image/svg+xml"
+        href="{{ asset('images/fixmoto-mark.svg') }}?v=4">
 
     <title>
         @yield('title', 'FIXMOTO')
     </title>
 
-    {{-- Main stylesheet and Rider stylesheet --}}
+    {{-- MAIN CSS AND JAVASCRIPT --}}
+
     @vite([
         'resources/css/app.css',
         'resources/css/rider.css',
         'resources/js/app.js'
     ])
 
-    {{-- Leaflet map --}}
+    {{-- LEAFLET MAP CSS --}}
+
     <link
         rel="stylesheet"
         href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    {{-- LEAFLET MAP JAVASCRIPT --}}
 
     <script
         src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
     </script>
 
-    {{-- Chart.js --}}
+    {{-- CHART JS --}}
+
     <script
         src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js">
     </script>
 
-    {{-- Lucide icons --}}
+    {{-- LUCIDE ICONS --}}
+
     <script
         src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js">
     </script>
+
+    {{-- PAGE SPECIFIC STYLES --}}
 
     @stack('styles')
 
@@ -57,40 +68,176 @@
 
         $user = auth()->user();
 
+        /*
+        |--------------------------------------------------------------------------
+        | ROLE-BASED NAVIGATION
+        |--------------------------------------------------------------------------
+        */
+
         $navigation = match($user->role) {
 
+            /*
+            |--------------------------------------------------------------------------
+            | RIDER NAVIGATION
+            |--------------------------------------------------------------------------
+            */
+
             'rider' => [
-                ['rider.dashboard', 'layout-dashboard', 'Dashboard'],
-                ['rider.vehicles.index', 'car-front', 'Vehicles'],
-                ['rider.request-help', 'siren', 'Request Help'],
-                ['rider.history', 'history', 'History'],
+
+                [
+                    'rider.dashboard',
+                    'layout-dashboard',
+                    'Dashboard'
+                ],
+
+                [
+                    'rider.vehicles.index',
+                    'car-front',
+                    'Vehicles'
+                ],
+
+                [
+                    'rider.request-help',
+                    'siren',
+                    'Request Help'
+                ],
+
+                [
+                    'rider.history',
+                    'history',
+                    'History'
+                ],
+
+                [
+                    'rider.reports',
+                    'file-text',
+                    'Reports'
+                ],
+
             ],
+
+            /*
+            |--------------------------------------------------------------------------
+            | MECHANIC SHOP NAVIGATION
+            |--------------------------------------------------------------------------
+            |
+            | Separate Service History has been removed.
+            | Previous service records are available in Reports.
+            |
+            */
 
             'mechanic' => [
-                ['mechanic.dashboard', 'layout-dashboard', 'Dashboard'],
-                ['mechanic.shop-requests', 'clipboard-list', 'Shop Requests'],
-                ['mechanic.team', 'users', 'Mechanic Team'],
-                ['mechanic.shop-profile', 'store', 'Shop Profile'],
+
+                [
+                    'mechanic.dashboard',
+                    'layout-dashboard',
+                    'Dashboard'
+                ],
+
+                [
+                    'mechanic.shop-requests',
+                    'clipboard-list',
+                    'Shop Requests'
+                ],
+
+                [
+                    'mechanic.team',
+                    'users',
+                    'Mechanic Team'
+                ],
+
+                [
+                    'mechanic.shop-profile',
+                    'store',
+                    'Shop Profile'
+                ],
+
+                [
+                    'mechanic.reports',
+                    'file-text',
+                    'Reports'
+                ],
+
             ],
 
+            /*
+            |--------------------------------------------------------------------------
+            | ADMIN NAVIGATION
+            |--------------------------------------------------------------------------
+            */
+
             'admin' => [
-                ['admin.dashboard', 'layout-dashboard', 'Dashboard'],
-                ['admin.live-dispatch', 'map-pin', 'Live Dispatch'],
-                ['admin.users-mechanics', 'users', 'Users & Shops'],
-                ['admin.verification', 'badge-check', 'Verification'],
-                ['admin.monitoring', 'activity', 'System Monitoring'],
-                ['admin.audit-trail', 'clipboard-list', 'Audit Logs'],
-                ['admin.settings', 'settings', 'Settings'],
+
+                [
+                    'admin.dashboard',
+                    'layout-dashboard',
+                    'Dashboard'
+                ],
+
+                [
+                    'admin.live-dispatch',
+                    'map-pin',
+                    'Live Dispatch'
+                ],
+
+                [
+                    'admin.users-mechanics',
+                    'users',
+                    'Users & Shops'
+                ],
+
+                [
+                    'admin.verification',
+                    'badge-check',
+                    'Verification'
+                ],
+
+                [
+                    'admin.monitoring',
+                    'activity',
+                    'System Monitoring'
+                ],
+
+                [
+                    'admin.audit-trail',
+                    'clipboard-list',
+                    'Audit Logs'
+                ],
+
+                [
+                    'admin.reports',
+                    'file-text',
+                    'Reports'
+                ],
+
+                [
+                    'admin.settings',
+                    'settings',
+                    'Settings'
+                ],
+
             ],
 
             default => [],
+
         };
 
+        /*
+        |--------------------------------------------------------------------------
+        | ACCOUNT ROLE LABEL
+        |--------------------------------------------------------------------------
+        */
+
         $roleLabel = match($user->role) {
+
             'rider' => 'Rider',
+
             'mechanic' => 'Mechanic Shop',
+
             'admin' => 'Administrator',
+
             default => ucfirst($user->role),
+
         };
 
     @endphp
@@ -98,65 +245,181 @@
 
     <div class="app-shell">
 
-        {{-- SIDEBAR --}}
-        <aside class="sidebar admin-app-sidebar" id="sidebar">
+        {{-- ==================================
+             SIDEBAR NAVIGATION
+        =================================== --}}
+
+        <aside
+            class="sidebar admin-app-sidebar"
+            id="sidebar">
+
+            {{-- FIXMOTO LOGO --}}
 
             <a
                 class="brand"
-                href="{{ route($user->role.'.dashboard') }}"
+                href="{{ route($user->role . '.dashboard') }}"
                 aria-label="FixMoto dashboard">
 
                 <span class="admin-brand-tile">
-                    <img class="fixmoto-logo" src="{{ asset('images/fixmoto-sidebar-logo.png') }}?v=1" alt="FixMoto">
+
+                    <img
+                        class="fixmoto-logo"
+                        src="{{ asset('images/fixmoto-sidebar-logo.png') }}?v=1"
+                        alt="FixMoto">
+
                 </span>
 
             </a>
 
 
-            {{-- Navigation --}}
+            {{-- ==================================
+                 NAVIGATION LINKS
+            =================================== --}}
+
             <nav aria-label="Main navigation">
 
                 @foreach($navigation as [$routeName, $icon, $label])
 
-                    @php
+                    {{-- Prevent errors from missing routes --}}
 
-                        $isActive = request()->routeIs($routeName);
+                    @if(\Illuminate\Support\Facades\Route::has($routeName))
 
-                        if (
-                            $routeName === 'rider.history' &&
-                            request()->routeIs('rider.requests.show')
-                        ) {
-                            $isActive = true;
-                        }
+                        @php
 
-                        if (
-                            $routeName === 'rider.vehicles.index' &&
-                            request()->routeIs('rider.vehicles.*')
-                        ) {
-                            $isActive = true;
-                        }
+                            /*
+                            |--------------------------------------------------------------------------
+                            | ACTIVE NAVIGATION
+                            |--------------------------------------------------------------------------
+                            */
 
-                    @endphp
+                            $isActive = request()->routeIs(
+                                $routeName
+                            );
 
-                    <a
-                        href="{{ route($routeName) }}"
-                        class="nav-link {{ $isActive ? 'active' : '' }}"
-                        @if($isActive) aria-current="page" @endif>
+                            /*
+                            |--------------------------------------------------------------------------
+                            | RIDER REQUEST DETAILS
+                            |--------------------------------------------------------------------------
+                            */
 
-                        <i data-lucide="{{ $icon }}"></i>
+                            if (
+                                $routeName === 'rider.history'
 
-                        <span>
-                            {{ $label }}
-                        </span>
+                                && request()->routeIs(
+                                    'rider.requests.show'
+                                )
+                            ) {
 
-                    </a>
+                                $isActive = true;
+
+                            }
+
+                            /*
+                            |--------------------------------------------------------------------------
+                            | RIDER VEHICLE PAGES
+                            |--------------------------------------------------------------------------
+                            */
+
+                            if (
+                                $routeName === 'rider.vehicles.index'
+
+                                && request()->routeIs(
+                                    'rider.vehicles.*'
+                                )
+                            ) {
+
+                                $isActive = true;
+
+                            }
+
+                            /*
+                            |--------------------------------------------------------------------------
+                            | MECHANIC SHOP PROFILE
+                            |--------------------------------------------------------------------------
+                            */
+
+                            if (
+                                $routeName === 'mechanic.shop-profile'
+
+                                && request()->routeIs(
+                                    'mechanic.shop-profile.*'
+                                )
+                            ) {
+
+                                $isActive = true;
+
+                            }
+
+                            /*
+                            |--------------------------------------------------------------------------
+                            | MECHANIC TEAM
+                            |--------------------------------------------------------------------------
+                            */
+
+                            if (
+                                $routeName === 'mechanic.team'
+
+                                && request()->routeIs(
+                                    'mechanic.team.*'
+                                )
+                            ) {
+
+                                $isActive = true;
+
+                            }
+
+                            /*
+                            |--------------------------------------------------------------------------
+                            | ADMIN VERIFICATION
+                            |--------------------------------------------------------------------------
+                            */
+
+                            if (
+                                $routeName === 'admin.verification'
+
+                                && request()->routeIs(
+                                    'admin.verification*'
+                                )
+                            ) {
+
+                                $isActive = true;
+
+                            }
+
+                        @endphp
+
+
+                        <a
+                            href="{{ route($routeName) }}"
+
+                            class="nav-link {{ $isActive ? 'active' : '' }}"
+
+                            @if($isActive)
+                                aria-current="page"
+                            @endif
+                        >
+
+                            <i data-lucide="{{ $icon }}"></i>
+
+                            <span>
+
+                                {{ $label }}
+
+                            </span>
+
+                        </a>
+
+                    @endif
 
                 @endforeach
 
             </nav>
 
 
-            {{-- Logout --}}
+            {{-- ==================================
+                 LOGOUT BUTTON
+            =================================== --}}
+
             <form
                 method="POST"
                 action="{{ route('logout') }}"
@@ -171,7 +434,9 @@
                     <i data-lucide="log-out"></i>
 
                     <span>
+
                         Log out
+
                     </span>
 
                 </button>
@@ -181,18 +446,28 @@
         </aside>
 
 
-        {{-- MAIN CONTENT --}}
+        {{-- ==================================
+             MAIN CONTENT
+        =================================== --}}
+
         <main class="dashboard-main">
 
-            {{-- TOP BAR --}}
+
+            {{-- ==================================
+                 TOP NAVIGATION BAR
+            =================================== --}}
+
             <header class="topbar">
 
                 <div style="
-                    display:flex;
-                    align-items:center;
-                    gap:12px;
-                    min-width:0;
+                    display: flex;
+                    align-items: center;
+                    gap: 12px;
+                    min-width: 0;
                 ">
+
+
+                    {{-- RESPONSIVE HAMBURGER BUTTON --}}
 
                     <button
                         type="button"
@@ -207,14 +482,20 @@
                     </button>
 
 
+                    {{-- PAGE TITLE --}}
+
                     <div>
 
                         <p class="eyebrow">
+
                             FIXMOTO
+
                         </p>
 
                         <h1>
+
                             @yield('page_title', 'Dashboard')
+
                         </h1>
 
                     </div>
@@ -222,7 +503,10 @@
                 </div>
 
 
-                {{-- Profile --}}
+                {{-- ==================================
+                     USER PROFILE
+                =================================== --}}
+
                 <div class="profile-chip">
 
                     <span>
@@ -234,11 +518,15 @@
                     <div>
 
                         <strong>
+
                             {{ $user->name }}
+
                         </strong>
 
                         <small>
+
                             {{ $roleLabel }}
+
                         </small>
 
                     </div>
@@ -248,15 +536,23 @@
             </header>
 
 
-            {{-- Flash messages --}}
+            {{-- ==================================
+                 FLASH NOTIFICATIONS
+            =================================== --}}
+
             @if(!request()->routeIs(
                 'rider.requests.show',
                 'mechanic.shop-requests'
             ))
 
+
+                {{-- SUCCESS MESSAGE --}}
+
                 @if(session('success'))
 
-                    <div class="alert success" role="status">
+                    <div
+                        class="alert success"
+                        role="status">
 
                         {{ session('success') }}
 
@@ -264,9 +560,14 @@
 
                 @endif
 
+
+                {{-- WARNING MESSAGE --}}
+
                 @if(session('warning'))
 
-                    <div class="alert warning" role="alert">
+                    <div
+                        class="alert warning"
+                        role="alert">
 
                         {{ session('warning') }}
 
@@ -274,9 +575,14 @@
 
                 @endif
 
+
+                {{-- ERROR MESSAGE --}}
+
                 @if(session('error'))
 
-                    <div class="alert error" role="alert">
+                    <div
+                        class="alert error"
+                        role="alert">
 
                         {{ session('error') }}
 
@@ -287,127 +593,72 @@
             @endif
 
 
-            {{-- Page content --}}
+            {{-- ==================================
+                 PAGE CONTENT
+            =================================== --}}
+
             @yield('content')
+
 
         </main>
 
     </div>
 
+
 @else
 
-    {{-- LOGIN AND REGISTRATION --}}
+
+    {{-- ==================================
+         LOGIN AND REGISTRATION
+    =================================== --}}
+
     <main class="auth-main">
 
         @yield('content')
 
     </main>
 
+
 @endauth
 
 
+{{-- ==================================
+     INITIALIZE LUCIDE ICONS
+
+     Sidebar functionality is handled by
+     resources/js/app.js to avoid duplicate
+     click event listeners.
+=================================== --}}
+
 <script>
 
-document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener(
 
-    // Initialize Lucide icons
-    if (typeof window.lucide?.createIcons === 'function') {
+        'DOMContentLoaded',
 
-        window.lucide.createIcons();
+        function () {
 
-    }
+            if (
+                typeof window.lucide?.createIcons === 'function'
+            ) {
 
-
-    // Responsive sidebar
-    const sidebar = document.getElementById('sidebar');
-
-    const menuToggle = document.getElementById('menu-toggle');
-
-
-    function closeSidebar() {
-
-        sidebar?.classList.remove('open');
-
-        menuToggle?.setAttribute('aria-expanded', 'false');
-
-    }
-
-
-    menuToggle?.addEventListener('click', () => {
-
-        const isOpen = sidebar?.classList.toggle('open');
-
-        menuToggle.setAttribute(
-
-            'aria-expanded',
-
-            String(Boolean(isOpen))
-
-        );
-
-    });
-
-
-    // Close navigation when clicking outside
-    document.addEventListener('click', event => {
-
-        if (!sidebar || !menuToggle) {
-
-            return;
-
-        }
-
-        if (
-
-            window.innerWidth <= 900 &&
-
-            sidebar.classList.contains('open') &&
-
-            !sidebar.contains(event.target) &&
-
-            !menuToggle.contains(event.target)
-
-        ) {
-
-            closeSidebar();
-
-        }
-
-    });
-
-
-    // Close sidebar after selecting a page on mobile
-    sidebar?.querySelectorAll('nav a').forEach(link => {
-
-        link.addEventListener('click', () => {
-
-            if (window.innerWidth <= 900) {
-
-                closeSidebar();
+                window.lucide.createIcons();
 
             }
 
-        });
-
-    });
-
-
-    // Close sidebar using Escape
-    document.addEventListener('keydown', event => {
-
-        if (event.key === 'Escape') {
-
-            closeSidebar();
-
         }
 
-    });
-
-});
+    );
 
 </script>
 
+
+{{-- ==================================
+     PAGE SPECIFIC SCRIPTS
+=================================== --}}
+
 @stack('scripts')
+
 
 </body>
 

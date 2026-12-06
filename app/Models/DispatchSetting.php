@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 class DispatchSetting extends Model
 {
     /** @use HasFactory<DispatchSettingFactory> */
+
     use HasFactory;
 
     protected $guarded = [];
@@ -30,7 +31,11 @@ class DispatchSetting extends Model
             ->where('key', $key)
             ->value('value');
 
-        // Use config values if no saved setting exists.
+        /*
+        |--------------------------------------------------------------------------
+        | USE CONFIG IF NO ADMIN SETTING EXISTS
+        |--------------------------------------------------------------------------
+        */
 
         if (!is_numeric($value)) {
 
@@ -42,7 +47,9 @@ class DispatchSetting extends Model
         }
 
         if (!is_numeric($value)) {
+
             $value = $default;
+
         }
 
         return max(
@@ -71,6 +78,9 @@ class DispatchSetting extends Model
     |--------------------------------------------------------------------------
     | SHOP RESPONSE TIMEOUT
     |--------------------------------------------------------------------------
+    |
+    | Default: 90 seconds
+    |
     */
 
     public static function responseTimeout(): int
@@ -85,8 +95,11 @@ class DispatchSetting extends Model
 
     /*
     |--------------------------------------------------------------------------
-    | OVERALL DISPATCH TIMEOUT
+    | OVERALL REQUEST EXPIRATION
     |--------------------------------------------------------------------------
+    |
+    | Default: 120 minutes
+    |
     */
 
     public static function dispatchTimeout(): int
@@ -101,7 +114,7 @@ class DispatchSetting extends Model
 
     /*
     |--------------------------------------------------------------------------
-    | GET ALL EFFECTIVE SETTINGS
+    | GET ALL EFFECTIVE DISPATCH SETTINGS
     |--------------------------------------------------------------------------
     */
 

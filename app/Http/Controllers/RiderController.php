@@ -105,13 +105,408 @@ class RiderController extends Controller
 
     public function history(Request $request): View
     {
-        return view('rider.history', [
+        $user = $request->user();
 
-            'requests' => $request->user()
-                ->riderRequests()
-                ->with('vehicle')
-                ->latest()
-                ->paginate(15),
+        /*
+        |--------------------------------------------------------------------------
+        | GET ALL RIDER SERVICE REQUESTS
+        |--------------------------------------------------------------------------
+        */
+
+        $records = ServiceRequest::query()
+            ->where('rider_id', $user->id)
+            ->with([
+                'vehicle',
+                'mechanic.mechanicProfile',
+                'assignedMechanicMember',
+                'statusHistory',
+            ])
+            ->latest('created_at')
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        /*
+        |--------------------------------------------------------------------------
+        | PREPARE DATA FOR EXISTING SERVICE HISTORY
+        |--------------------------------------------------------------------------
+        */
+
+        $records->through(function (
+            ServiceRequest $serviceRequest
+        ) {
+
+            /*
+            |--------------------------------------------------------------------------
+            | REQUESTED SERVICES
+            |--------------------------------------------------------------------------
+            */
+
+            $services = $serviceRequest->services;
+
+            if (is_string($services)) {
+
+                $decoded = json_decode(
+                    $services,
+                    true
+                );
+
+                $services = is_array($decoded)
+                    ? $decoded
+                    : [$services];
+
+            }
+
+            if (empty($services)) {
+
+                $services = [
+                    $serviceRequest->issue_category,
+                ];
+
+            }
+
+            $services = ShopServiceCatalog::normalize(
+                (array) $services
+            );
+
+            $serviceNames = array_map(
+                fn ($service) =>
+                    ShopServiceCatalog::label($service),
+                $services
+            );
+
+            $serviceName = implode(
+                ', ',
+                $serviceNames
+            );
+
+            /*
+            |--------------------------------------------------------------------------
+            | CURRENT REQUEST STATUS
+            |--------------------------------------------------------------------------
+            */
+
+            $serviceStatus =
+                $serviceRequest->service_status
+                ?? 'pending';
+
+            $dispatchStatus =
+                $serviceRequest->dispatch_status
+                ?? 'pending';
+
+            $status = 'Searching for a mechanic';
+
+            $statusClass = 'expired';
+
+            /*
+            |--------------------------------------------------------------------------
+            | CANCELLED
+            |--------------------------------------------------------------------------
+            */
+
+            if (
+                $serviceStatus === 'cancelled'
+                || $dispatchStatus === 'cancelled'
+            ) {
+
+                $status = 'Cancelled';
+
+                $statusClass = 'cancelled';
+
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | COMPLETED
+            |--------------------------------------------------------------------------
+            */
+
+            elseif (
+                $serviceStatus === 'completed'
+                || $dispatchStatus === 'completed'
+            ) {
+
+                $status = 'Completed';
+
+                $statusClass = 'completed';
+
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | EXPIRED
+            |--------------------------------------------------------------------------
+            */
+
+            elseif (
+                $serviceStatus === 'expired'
+                || $dispatchStatus === 'expired'
+            ) {
+
+                $status = 'Expired';
+
+                $statusClass = 'expired';
+
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | REPAIR IN PROGRESS
+            |--------------------------------------------------------------------------
+            */
+
+            elseif (
+                $serviceStatus === 'repairing'
+                || $serviceStatus === 'repair_in_progress'
+            ) {
+
+                $status = 'Repair in Progress';
+
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | DIAGNOSING
+            |--------------------------------------------------------------------------
+            */
+
+            elseif (
+                $serviceStatus === 'diagnosing'
+            ) {
+
+                $status = 'Mechanic Diagnosing';
+
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | ARRIVED
+            |--------------------------------------------------------------------------
+            */
+
+            elseif (
+                $serviceStatus === 'arrived'
+            ) {
+
+                $status = 'Mechanic Arrived';
+
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | ON THE WAY
+            |--------------------------------------------------------------------------
+            */
+
+            elseif (
+                $serviceStatus === 'on_the_way'
+            ) {
+
+                $status = 'Mechanic on the Way';
+
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | ACCEPTED
+            |--------------------------------------------------------------------------
+            */
+
+            elseif (
+                $serviceStatus === 'accepted'
+                || $dispatchStatus === 'assigned'
+                || $dispatchStatus === 'accepted'
+            ) {
+
+                $status = 'Accepted';
+
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | WAITING FOR SHOP CONFIRMATION
+            |--------------------------------------------------------------------------
+            */
+
+            elseif (
+                $dispatchStatus === 'offered'
+            ) {
+
+                $status =
+                    'Waiting for Shop Confirmation';
+
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | NO AVAILABLE MECHANIC
+            |--------------------------------------------------------------------------
+            */
+
+            elseif (
+                $dispatchStatus === 'no_mechanics'
+            ) {
+
+                $status = 'No mechanic available';
+
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | VEHICLE INFORMATION
+            |--------------------------------------------------------------------------
+            */
+
+            $vehicle = $serviceRequest->vehicle;
+
+            $vehicleName = $vehicle
+                ? trim(implode(' ', array_filter([
+                    $vehicle->brand,
+                    $vehicle->model,
+                    $vehicle->year,
+                ])))
+                : 'Vehicle unavailable';
+
+            /*
+            |--------------------------------------------------------------------------
+            | MECHANIC SHOP INFORMATION
+            |--------------------------------------------------------------------------
+            */
+
+            $mechanicUser =
+                $serviceRequest->mechanic;
+
+            $shopProfile =
+                $mechanicUser?->mechanicProfile;
+
+            $shopName =
+                $shopProfile?->shop_name
+                ?: 'Not assigned yet';
+
+            /*
+            |--------------------------------------------------------------------------
+            | ASSIGNED MECHANIC INFORMATION
+            |--------------------------------------------------------------------------
+            */
+
+            $assignedMechanic =
+                $serviceRequest->assignedMechanicMember;
+
+            $mechanicName =
+                $assignedMechanic?->name
+                ?: 'Not assigned yet';
+
+            /*
+            |--------------------------------------------------------------------------
+            | SERVICE LOCATION
+            |--------------------------------------------------------------------------
+            */
+
+            $barangay =
+                $serviceRequest->barangay
+                ?: $serviceRequest->landmark
+                ?: 'Location not recorded';
+
+            $city =
+                $serviceRequest->city
+                ?: 'Calapan City';
+
+            /*
+            |--------------------------------------------------------------------------
+            | ARRIVAL WAITING TIME
+            |--------------------------------------------------------------------------
+            */
+
+            $arrivalWaitingTime = null;
+
+            $arrivalRecord = $serviceRequest
+                ->statusHistory
+                ->where('status', 'arrived')
+                ->sortBy('created_at')
+                ->first();
+
+            if (
+                $arrivalRecord?->created_at
+                && $serviceRequest->created_at
+            ) {
+
+                $arrivalWaitingTime = max(
+                    0,
+                    (int) $serviceRequest
+                        ->created_at
+                        ->diffInSeconds(
+                            $arrivalRecord->created_at,
+                            false
+                        )
+                );
+
+            }
+
+            /*
+            |--------------------------------------------------------------------------
+            | RETURN EXISTING HISTORY CARD DATA
+            |--------------------------------------------------------------------------
+            */
+
+            return [
+
+                'id' =>
+                    $serviceRequest->id,
+
+                'reference' =>
+                    $serviceRequest->reference,
+
+                'services' =>
+                    $serviceName
+                    ?: 'Roadside Assistance',
+
+                'status' =>
+                    $status,
+
+                'status_class' =>
+                    $statusClass,
+
+                'date' =>
+                    $serviceRequest->created_at?->format(
+                        'M d, Y'
+                    ) ?? 'Not recorded',
+
+                'time' =>
+                    $serviceRequest->created_at?->format(
+                        'h:i A'
+                    ) ?? '',
+
+                'vehicle' =>
+                    $vehicleName,
+
+                'barangay' =>
+                    $barangay,
+
+                'city' =>
+                    $city,
+
+                'shop' =>
+                    $shopName,
+
+                'mechanic' =>
+                    $mechanicName,
+
+                'wait' =>
+                    $arrivalWaitingTime,
+
+            ];
+
+        });
+
+        /*
+        |--------------------------------------------------------------------------
+        | KEEP ORIGINAL SERVICE HISTORY DESIGN
+        |--------------------------------------------------------------------------
+        */
+
+        return view('rider.service-history', [
+
+            'records' => $records,
 
         ]);
     }
