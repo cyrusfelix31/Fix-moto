@@ -8820,11 +8820,8 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": "8.4.1"
+        "php": "^8.4"
     },
     "platform-dev": {},
-    "platform-overrides": {
-        "php": "8.4.28"
-    },
     "plugin-api-version": "2.9.0"
 }
