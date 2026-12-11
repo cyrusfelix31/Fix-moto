@@ -74,12 +74,16 @@
         }
     },
     "config": {
-        "optimize-autoloader": true,
+        "optimize-autoloader": false,
         "preferred-install": "dist",
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "classmap-authoritative": false,
+        "platform": {
+            "php": "8.4.28"
         }
     },
     "minimum-stability": "stable",
