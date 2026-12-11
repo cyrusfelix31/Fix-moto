@@ -1148,6 +1148,956 @@
 
     }
 
+
+    /* FIXMOTO MODERN MECHANIC DASHBOARD */
+
+    .fm-dashboard {
+
+        --fm-red: #c90000;
+        --fm-dark-red: #a90000;
+        --fm-soft-red: #fff0f0;
+        --fm-text: #171717;
+        --fm-muted: #6b7280;
+        --fm-border: #e5e7eb;
+
+        padding: 24px 30px 36px;
+
+    }
+
+    .fm-dashboard,
+    .fm-dashboard * {
+
+        box-sizing: border-box;
+
+    }
+
+    .fm-dashboard a:focus-visible,
+    .fm-dashboard button:focus-visible {
+
+        outline: 2px solid #c90000;
+        outline-offset: 4px;
+
+    }
+
+
+    /* ==========================================
+       WELCOME SECTION
+    ========================================== */
+
+    .fm-modern-welcome {
+
+        display: flex;
+        flex-direction: column;
+
+        gap: 17px;
+
+        margin-bottom: 20px;
+        padding: 24px;
+
+        background: #ffffff;
+
+        border: 1px solid #e5e7eb;
+        border-radius: 18px;
+
+        box-shadow:
+            0 3px 12px rgba(0,0,0,.025);
+
+    }
+
+    .fm-modern-shop {
+
+        display: flex;
+
+        align-items: center;
+        justify-content: space-between;
+
+        flex-wrap: wrap;
+
+        gap: 15px;
+
+    }
+
+    .fm-modern-identity {
+
+        display: flex;
+
+        align-items: center;
+
+        gap: 15px;
+
+        min-width: 0;
+
+    }
+
+    .fm-modern-shop-title {
+
+        min-width: 0;
+
+    }
+
+    .fm-modern-shop-icon {
+
+        display: grid;
+
+        place-items: center;
+
+        width: 60px;
+        height: 60px;
+
+        flex: 0 0 60px;
+
+        background: #fee2e2;
+
+        color: #c90000;
+
+        border-radius: 15px;
+
+    }
+
+    .fm-modern-shop-icon svg {
+
+        width: 30px;
+        height: 30px;
+
+    }
+
+    .fm-modern-eyebrow {
+
+        display: block;
+
+        color: #c90000;
+
+        font-size: 10px;
+        font-weight: 800;
+
+        letter-spacing: 1.2px;
+
+        margin-bottom: 5px;
+
+    }
+
+    .fm-modern-shop-title h2 {
+
+        margin: 0 0 5px;
+
+        color: #171717;
+
+        font-size: clamp(22px, 3vw, 30px);
+
+        font-weight: 800;
+
+        overflow-wrap: anywhere;
+
+    }
+
+    .fm-modern-verification {
+
+        display: inline-flex;
+
+        align-items: center;
+
+        gap: 5px;
+
+        color: #525252;
+
+        font-size: 12px;
+        font-weight: 650;
+
+    }
+
+    .fm-modern-verification svg {
+
+        width: 15px;
+        height: 15px;
+
+    }
+
+    .fm-modern-description {
+
+        margin: 0;
+
+        font-size: 13px;
+
+        line-height: 1.6;
+
+        color: #6b7280;
+
+    }
+
+
+    /* ==========================================
+       PRIMARY QUICK ACTIONS
+    ========================================== */
+
+    .fm-modern-actions {
+
+        display: grid;
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        gap: 12px;
+
+    }
+
+    .fm-modern-action {
+
+        display: flex;
+
+        flex-direction: column;
+
+        align-items: flex-start;
+
+        gap: 8px;
+
+        min-width: 0;
+        min-height: 120px;
+
+        padding: 18px;
+
+        border: 1px solid transparent;
+        border-radius: 13px;
+
+        text-decoration: none !important;
+
+        transition:
+            background .2s,
+            transform .2s,
+            box-shadow .2s;
+
+    }
+
+    .fm-modern-action:hover {
+
+        transform: translateY(-2px);
+
+        box-shadow:
+            0 5px 15px rgba(0,0,0,.06);
+
+    }
+
+    .fm-modern-action.primary {
+
+        background: #c90000;
+
+        color: #ffffff !important;
+
+    }
+
+    .fm-modern-action.primary:hover {
+
+        background: #a90000;
+
+    }
+
+    .fm-modern-action.secondary {
+
+        background: #fff1f1;
+
+        color: #c90000 !important;
+
+        border-color: #fecaca;
+
+    }
+
+    .fm-modern-action.secondary:hover {
+
+        background: #fee2e2;
+
+    }
+
+    .fm-modern-action-top {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: space-between;
+
+        width: 100%;
+
+        margin-bottom: 4px;
+
+    }
+
+    .fm-modern-action-top svg {
+
+        width: 23px;
+        height: 23px;
+
+    }
+
+    .fm-modern-action-top svg:last-child {
+
+        width: 16px;
+        height: 16px;
+
+    }
+
+    .fm-modern-action strong {
+
+        font-size: 15px;
+
+        font-weight: 750;
+
+        line-height: 1.5;
+
+    }
+
+    .fm-modern-action small {
+
+        font-size: 12px;
+
+        line-height: 1.5;
+
+        opacity: .95;
+
+    }
+
+
+    /* ==========================================
+       COMPACT APPOINTMENT OVERVIEW
+    ========================================== */
+
+    .fm-dashboard .fm-appointment-overview {
+
+        margin: 0 0 20px;
+
+        padding: 22px;
+
+        border-radius: 16px;
+
+    }
+
+    .fm-dashboard .fm-appointment-grid {
+
+        display: grid;
+
+        grid-template-columns:
+            repeat(5, minmax(0, 1fr));
+
+        gap: 10px;
+
+    }
+
+    .fm-dashboard .fm-appointment-card {
+
+        min-width: 0;
+
+        padding: 14px;
+
+        background: #fafafa;
+
+        border-radius: 11px;
+
+    }
+
+    .fm-dashboard .fm-appointment-label {
+
+        font-size: 12px;
+
+        line-height: 1.5;
+
+        overflow-wrap: anywhere;
+
+    }
+
+    .fm-dashboard .fm-appointment-value {
+
+        font-size: 27px;
+
+        line-height: 1.2;
+
+        font-weight: 800;
+
+    }
+
+
+    /* ==========================================
+       COMPACT SHOP STATISTICS
+    ========================================== */
+
+    .fm-dashboard .fm-dashboard-stats {
+
+        grid-template-columns:
+            repeat(4, minmax(0, 1fr));
+
+        gap: 12px;
+
+        margin-bottom: 20px;
+
+    }
+
+    .fm-dashboard .fm-stat-card {
+
+        min-height: 130px;
+
+        padding: 18px;
+
+        gap: 12px;
+
+        border-radius: 14px;
+
+        box-shadow:
+            0 3px 12px rgba(0,0,0,.025);
+
+    }
+
+    .fm-dashboard .fm-stat-card::after {
+
+        display: none;
+
+    }
+
+    .fm-dashboard .fm-stat-label {
+
+        font-size: 11px;
+
+        font-weight: 650;
+
+        line-height: 1.5;
+
+    }
+
+    .fm-dashboard .fm-stat-value {
+
+        font-size: 29px;
+
+        line-height: 1.25;
+
+    }
+
+    .fm-dashboard .fm-stat-value.verification {
+
+        font-size: clamp(16px, 1.5vw, 21px);
+
+        overflow-wrap: anywhere;
+
+    }
+
+    .fm-dashboard .fm-stat-description {
+
+        font-size: 11px;
+
+        line-height: 1.5;
+
+    }
+
+    .fm-dashboard .fm-stat-icon {
+
+        width: 38px;
+        height: 38px;
+
+        flex: 0 0 38px;
+
+        border-radius: 10px;
+
+    }
+
+    .fm-dashboard .fm-stat-icon svg {
+
+        width: 20px;
+        height: 20px;
+
+    }
+
+
+    /* ==========================================
+       MECHANIC AVAILABILITY
+    ========================================== */
+
+    .fm-modern-availability {
+
+        padding: 20px;
+
+        margin-bottom: 20px;
+
+        background: #ffffff;
+
+        border: 1px solid #e5e7eb;
+
+        border-radius: 15px;
+
+    }
+
+    .fm-modern-availability-header {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: space-between;
+
+        flex-wrap: wrap;
+
+        gap: 15px;
+
+        margin-bottom: 16px;
+
+    }
+
+    .fm-modern-availability-title {
+
+        display: flex;
+
+        align-items: center;
+
+        gap: 12px;
+
+    }
+
+    .fm-modern-availability-icon {
+
+        display: grid;
+
+        place-items: center;
+
+        width: 43px;
+        height: 43px;
+
+        flex: 0 0 43px;
+
+        border-radius: 11px;
+
+        background: #dcfce7;
+
+        color: #15803d;
+
+    }
+
+    .fm-modern-availability-icon svg {
+
+        width: 23px;
+        height: 23px;
+
+    }
+
+    .fm-modern-availability-title h3 {
+
+        margin: 0 0 4px;
+
+        font-size: 16px;
+
+        font-weight: 750;
+
+    }
+
+    .fm-modern-availability-title p {
+
+        margin: 0;
+
+        font-size: 12px;
+
+        color: #6b7280;
+
+    }
+
+    .fm-modern-availability-count {
+
+        color: #15803d;
+
+        font-size: 14px;
+
+        font-weight: 750;
+
+    }
+
+    .fm-modern-progress {
+
+        height: 9px;
+
+        overflow: hidden;
+
+        background: #e5e7eb;
+
+        border-radius: 20px;
+
+    }
+
+    .fm-modern-progress-fill {
+
+        height: 100%;
+
+        background: #15803d;
+
+        border-radius: 20px;
+
+        transition: width .3s ease;
+
+    }
+
+    .fm-modern-availability-footer {
+
+        display: flex;
+
+        align-items: center;
+
+        justify-content: space-between;
+
+        flex-wrap: wrap;
+
+        gap: 10px;
+
+        margin-top: 12px;
+
+        font-size: 12px;
+
+        color: #6b7280;
+
+    }
+
+    .fm-modern-availability-footer a {
+
+        display: inline-flex;
+
+        align-items: center;
+
+        gap: 6px;
+
+        color: #c90000;
+
+        font-weight: 700;
+
+        text-decoration: none;
+
+    }
+
+    .fm-modern-availability-footer svg {
+
+        width: 15px;
+        height: 15px;
+
+    }
+
+
+    /* ==========================================
+       SHOP INFORMATION AND QUICK ACTIONS
+    ========================================== */
+
+    .fm-dashboard .fm-shop-panel {
+
+        padding: 22px;
+
+        border-radius: 16px;
+
+        box-shadow:
+            0 3px 12px rgba(0,0,0,.025);
+
+    }
+
+    .fm-dashboard .fm-shop-icon {
+
+        width: 55px;
+        height: 55px;
+
+        flex-basis: 55px;
+
+        border-radius: 12px;
+
+    }
+
+    .fm-dashboard .fm-shop-details h2 {
+
+        font-size: 23px;
+
+    }
+
+    .fm-dashboard .fm-shop-address {
+
+        font-size: 12px;
+
+        overflow-wrap: anywhere;
+
+    }
+
+    .fm-dashboard .fm-quick-actions {
+
+        display: grid;
+
+        grid-template-columns:
+            repeat(4, minmax(0, 1fr));
+
+        gap: 12px;
+
+    }
+
+    .fm-dashboard .fm-action-card {
+
+        min-width: 0;
+
+        min-height: 165px;
+
+        padding: 16px;
+
+        gap: 10px;
+
+        border-radius: 12px;
+
+    }
+
+    .fm-dashboard .fm-action-card h3 {
+
+        font-size: 14px;
+
+        line-height: 1.5;
+
+    }
+
+    .fm-dashboard .fm-action-card p {
+
+        font-size: 12px;
+
+        line-height: 1.6;
+
+    }
+
+    .fm-dashboard .fm-action-icon {
+
+        width: 40px;
+        height: 40px;
+
+        border-radius: 10px;
+
+    }
+
+    .fm-dashboard .fm-action-link {
+
+        font-size: 12px;
+
+    }
+
+
+    /* ==========================================
+       RESPONSIVE TABLET
+    ========================================== */
+
+    @@media (max-width: 1250px) {
+
+        .fm-dashboard .fm-dashboard-stats {
+
+            grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+
+        }
+
+        .fm-dashboard .fm-appointment-grid {
+
+            grid-template-columns:
+                repeat(3, minmax(0, 1fr));
+
+        }
+
+        .fm-dashboard .fm-quick-actions {
+
+            grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+
+        }
+
+    }
+
+    @@media (max-width: 900px) {
+
+        .fm-dashboard {
+
+            padding: 20px 18px 30px;
+
+        }
+
+    }
+
+
+    /* ==========================================
+       RESPONSIVE MOBILE
+    ========================================== */
+
+    @@media (max-width: 600px) {
+
+        .fm-dashboard {
+
+            padding: 15px 12px 25px;
+
+        }
+
+        .fm-modern-welcome {
+
+            padding: 17px;
+
+            gap: 15px;
+
+            border-radius: 14px;
+
+        }
+
+        .fm-modern-shop-icon {
+
+            width: 46px;
+            height: 46px;
+
+            flex-basis: 46px;
+
+        }
+
+        .fm-modern-shop-icon svg {
+
+            width: 24px;
+            height: 24px;
+
+        }
+
+        .fm-modern-shop-title h2 {
+
+            font-size: 22px;
+
+        }
+
+        .fm-modern-actions {
+
+            gap: 8px;
+
+        }
+
+        .fm-modern-action {
+
+            padding: 13px;
+
+            min-height: 118px;
+
+        }
+
+        .fm-modern-action strong {
+
+            font-size: 13px;
+
+        }
+
+        .fm-modern-action small {
+
+            font-size: 11px;
+
+        }
+
+        .fm-dashboard .fm-dashboard-stats {
+
+            gap: 9px;
+
+        }
+
+        .fm-dashboard .fm-stat-card {
+
+            min-height: 125px;
+
+            padding: 13px;
+
+        }
+
+        .fm-dashboard .fm-stat-value {
+
+            font-size: 25px;
+
+        }
+
+        .fm-dashboard .fm-stat-value.verification {
+
+            font-size: 16px;
+
+        }
+
+        .fm-dashboard .fm-stat-label {
+
+            font-size: 11px;
+
+        }
+
+        .fm-dashboard .fm-appointment-overview {
+
+            padding: 15px;
+
+        }
+
+        .fm-dashboard .fm-appointment-grid {
+
+            grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+
+            gap: 8px;
+
+        }
+
+        .fm-dashboard .fm-appointment-card {
+
+            padding: 12px;
+
+        }
+
+        .fm-modern-availability {
+
+            padding: 15px;
+
+        }
+
+        .fm-modern-availability-title h3 {
+
+            font-size: 14px;
+
+        }
+
+        .fm-modern-availability-title p {
+
+            font-size: 11px;
+
+        }
+
+        .fm-dashboard .fm-shop-panel {
+
+            padding: 16px;
+
+        }
+
+        .fm-dashboard .fm-quick-actions {
+
+            grid-template-columns:
+                minmax(0, 1fr);
+
+        }
+
+        .fm-dashboard .fm-action-card {
+
+            min-height: 140px;
+
+        }
+
+    }
+
+    @@media (max-width: 360px) {
+
+        .fm-modern-actions,
+
+        .fm-dashboard .fm-dashboard-stats {
+
+            grid-template-columns:
+                minmax(0, 1fr);
+
+        }
+
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+
+        .fm-dashboard * {
+
+            transition: none !important;
+
+        }
+
+        .fm-modern-action:hover {
+
+            transform: none;
+
+        }
+
+    }
+
 </style>
 
 
@@ -1160,21 +2110,129 @@
 
     {{-- DASHBOARD OVERVIEW HEADING --}}
 
-    <div class="fm-section-heading">
+    
+    {{-- FIXMOTO MODERN DASHBOARD HEADER --}}
 
-        <div>
+    <section class="fm-modern-welcome">
 
-            <h2>Shop overview</h2>
+        <div class="fm-modern-shop">
 
-            <p>
-                Monitor your shop operations,
-                service requests, and mechanic team.
-            </p>
+            <div class="fm-modern-identity">
+
+                <span class="fm-modern-shop-icon">
+
+                    <i data-lucide="store"></i>
+
+                </span>
+
+                <div class="fm-modern-shop-title">
+
+                    <span class="fm-modern-eyebrow">
+
+                        FIXMOTO - MECHANIC SHOP
+
+                    </span>
+
+                    <h2>
+
+                        {{ $profile->shop_name }}
+
+                    </h2>
+
+                    <span class="fm-modern-verification">
+
+                        <i data-lucide="badge-check"></i>
+
+                        {{ $verificationLabel }}
+
+                    </span>
+
+                </div>
+
+            </div>
+
+            <span class="fm-shop-status {{ $statusClass }}">
+
+                <span class="fm-status-dot"></span>
+
+                {{ $availabilityStatus }}
+
+            </span>
 
         </div>
 
+        <p class="fm-modern-description">
 
-    </div>
+            Manage your daily operations, service requests,
+            appointments and mechanic team.
+
+        </p>
+
+        <div class="fm-modern-actions">
+
+            {{-- SHOP REQUESTS --}}
+
+            <a
+                href="{{ route('mechanic.shop-requests') }}"
+                class="fm-modern-action primary"
+            >
+
+                <div class="fm-modern-action-top">
+
+                    <i data-lucide="radio"></i>
+
+                    <i data-lucide="arrow-up-right"></i>
+
+                </div>
+
+                <strong>
+
+                    Shop Requests
+
+                </strong>
+
+                <small>
+
+                    {{ $offerCount }} incoming request(s)
+
+                </small>
+
+            </a>
+
+            {{-- APPOINTMENT REQUESTS --}}
+
+            <a
+                href="{{ route('mechanic.appointments') }}"
+                class="fm-modern-action secondary"
+            >
+
+                <div class="fm-modern-action-top">
+
+                    <i data-lucide="calendar-days"></i>
+
+                    <i data-lucide="arrow-up-right"></i>
+
+                </div>
+
+                <strong>
+
+                    Appointment Requests
+
+                </strong>
+
+                <small>
+
+                    {{ $appointmentOverview['pending'] ?? 0 }}
+                    pending appointment(s)
+
+                </small>
+
+            </a>
+
+        </div>
+
+    </section>
+
 
 
     {{-- ======================================
@@ -1236,6 +2294,8 @@
     {{-- ======================================
          DASHBOARD STATISTICS
          ====================================== --}}
+
+    @include('appointments.dashboard-overview', ['appointmentRoute' => 'mechanic.appointments'])
 
     <section class="fm-dashboard-stats"
              aria-label="Shop statistics">
@@ -1405,7 +2465,113 @@
          SHOP INFORMATION
          ====================================== --}}
 
-    <section class="fm-shop-panel">
+    
+    {{-- FIXMOTO MECHANIC AVAILABILITY --}}
+
+    @php
+
+        $totalActiveMechanics =
+            (int) $profile->active_members_count;
+
+        $availableMechanics =
+            (int) $availableMemberCount;
+
+        $availabilityPercentage =
+            $totalActiveMechanics > 0
+
+                ? min(
+                    100,
+                    max(
+                        0,
+                        round(
+                            ($availableMechanics /
+                            $totalActiveMechanics) * 100
+                        )
+                    )
+                )
+
+                : 0;
+
+    @endphp
+
+    <section class="fm-modern-availability">
+
+        <div class="fm-modern-availability-header">
+
+            <div class="fm-modern-availability-title">
+
+                <span class="fm-modern-availability-icon">
+
+                    <i data-lucide="users"></i>
+
+                </span>
+
+                <div>
+
+                    <h3>Mechanic Availability</h3>
+
+                    <p>
+
+                        Currently available members of your team.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+            <strong class="fm-modern-availability-count">
+
+                {{ $availableMechanics }}
+
+                of
+
+                {{ $totalActiveMechanics }}
+
+                available
+
+            </strong>
+
+        </div>
+
+        <div
+            class="fm-modern-progress"
+            role="progressbar"
+            aria-label="Mechanic availability"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="{{ $availabilityPercentage }}"
+        >
+
+            <div
+                class="fm-modern-progress-fill"
+                style="width: {{ $availabilityPercentage }}%;"
+            ></div>
+
+        </div>
+
+        <div class="fm-modern-availability-footer">
+
+            <span>
+
+                {{ $availabilityPercentage }}% of active mechanics
+                currently available
+
+            </span>
+
+            <a href="{{ route('mechanic.team') }}">
+
+                Manage Team
+
+                <i data-lucide="arrow-right"></i>
+
+            </a>
+
+        </div>
+
+    </section>
+
+<section class="fm-shop-panel">
 
 
         {{-- SHOP NAME AND STATUS --}}
@@ -1561,6 +2727,52 @@
 
         <div class="fm-quick-actions">
 
+            {{-- FIXMOTO REPORTS QUICK ACTION --}}
+
+            @if(\Illuminate\Support\Facades\Route::has('mechanic.reports'))
+
+                <a
+                    href="{{ route('mechanic.reports') }}"
+                    class="fm-action-card"
+                >
+
+                    <div class="fm-action-top">
+
+                        <span class="fm-action-icon">
+
+                            <i data-lucide="file-text"></i>
+
+                        </span>
+
+                        <i
+                            data-lucide="arrow-up-right"
+                            class="fm-action-arrow"
+                        ></i>
+
+                    </div>
+
+                    <h3>Reports</h3>
+
+                    <p>
+
+                        Review service records, appointment
+                        transactions and mechanic reports.
+
+                    </p>
+
+                    <span class="fm-action-link">
+
+                        View reports
+
+                        <i data-lucide="arrow-right"></i>
+
+                    </span>
+
+                </a>
+
+            @endif
+
+
 
             {{-- SHOP REQUESTS --}}
 
@@ -1687,7 +2899,7 @@
          DASHBOARD FOOTER
          ====================================== --}}
 
-    @include('appointments.dashboard-overview', ['appointmentRoute' => 'mechanic.appointments'])
+    
 
     <footer class="fm-dashboard-footer">
 

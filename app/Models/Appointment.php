@@ -18,6 +18,7 @@ class Appointment extends Model
         'vehicle_id',
         'mechanic_profile_id',
         'mechanic_shop_member_id',
+        'requested_mechanic_id',
         'services',
         'scheduled_at',
         'status',
@@ -94,6 +95,11 @@ class Appointment extends Model
     | STATUS LABEL
     |--------------------------------------------------------------------------
     */
+
+    public function requestedMechanic(): BelongsTo
+    {
+        return $this->belongsTo(MechanicShopMember::class, 'requested_mechanic_id');
+    }
 
     public function statusLabel(): string
     {

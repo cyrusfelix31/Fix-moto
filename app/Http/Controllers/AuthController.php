@@ -56,6 +56,22 @@ class AuthController extends Controller
         ShopDocumentService $documentService,
         RegistrationOtpService $otpService
     ) {
+
+        // ======================================
+        // TERMS AND CONDITIONS VALIDATION
+        // ======================================
+
+        $request->validate([
+            'terms' => ['required', 'accepted'],
+        ], [
+            'terms.required' =>
+                'Please accept the Terms and Conditions.',
+
+            'terms.accepted' =>
+                'You must agree to the Terms and Conditions before creating an account.',
+        ]);
+
+
         $request->merge([
             'name' => trim((string) $request->input('name')),
             'email' => mb_strtolower(trim((string) $request->input('email'))),

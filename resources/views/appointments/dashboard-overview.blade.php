@@ -175,10 +175,16 @@
 
         <div>
 
-            <h2>Appointment Overview</h2>
+            <h2>
+                {{ $appointmentRoute === 'rider.appointments'
+                    ? 'My Appointment Overview'
+                    : 'Appointment Overview' }}
+            </h2>
 
             <p>
-                Monitor scheduled vehicle repairs.
+                {{ $appointmentRoute === 'rider.appointments'
+                    ? 'Monitor your own scheduled vehicle repairs.'
+                    : 'Monitor scheduled vehicle repairs.' }}
             </p>
 
         </div>
@@ -189,7 +195,9 @@
                 ? route('rider.history', ['type' => 'appointment'])
                 : route($appointmentRoute) }}"
         >
-            View Appointments
+            {{ $appointmentRoute === 'rider.appointments'
+                ? 'View My Appointments'
+                : 'View Appointments' }}
         </a>
 
     </div>

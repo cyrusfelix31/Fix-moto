@@ -1,4 +1,3 @@
-
 @php
     $shops = \App\Models\MechanicProfile::query()
         ->where('is_verified', true)
@@ -17,9 +16,10 @@
 @endphp
 
 <style>
-    /* ========================================
+
+    /* ==========================================
        FIXMOTO SHOP DIRECTORY
-    ======================================== */
+    ========================================== */
 
     .shop-directory {
         --primary: #c90000;
@@ -28,7 +28,6 @@
         --muted: #6b7280;
         --text: #171717;
         --green: #15803d;
-
         width: 100%;
         min-width: 0;
         color: var(--text);
@@ -43,9 +42,7 @@
         display: none !important;
     }
 
-    /* ========================================
-       SUMMARY CARDS
-    ======================================== */
+    /* SUMMARY CARDS */
 
     .shop-overview-grid {
         display: grid;
@@ -65,7 +62,7 @@
         background: #ffffff;
         border: 1px solid var(--border);
         border-radius: 15px;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, .025);
+        box-shadow: 0 2px 5px rgba(0,0,0,.025);
     }
 
     .shop-overview-content {
@@ -125,9 +122,9 @@
         color: #737373;
     }
 
-    /* ========================================
+    /* ==========================================
        SEARCH AND FILTER PANEL
-    ======================================== */
+    ========================================== */
 
     .shop-search-panel {
         padding: 20px;
@@ -171,13 +168,12 @@
         background: #ffffff;
         color: var(--text);
         font-size: 14px;
-        transition: border-color .2s,
-                    box-shadow .2s;
+        transition: border-color .2s, box-shadow .2s;
     }
 
     .shop-directory .shop-search-input:focus {
         border-color: var(--primary);
-        box-shadow: 0 0 0 3px rgba(201, 0, 0, .08);
+        box-shadow: 0 0 0 3px rgba(201,0,0,.08);
     }
 
     .shop-search-input::-webkit-search-cancel-button {
@@ -206,9 +202,9 @@
         height: 15px;
     }
 
-    /* ========================================
-       COMPACT STATUS FILTERS
-    ======================================== */
+    /* ==========================================
+       STATUS FILTERS
+    ========================================== */
 
     .shop-status-filters {
         display: flex;
@@ -233,7 +229,8 @@
         opacity: 0;
     }
 
-    .shop-directory .shop-filter-option > .shop-filter-content {
+    .shop-directory
+    .shop-filter-option > .shop-filter-content {
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -269,25 +266,17 @@
         outline-offset: 3px;
     }
 
-    /* FIX STATUS DOT SIZE */
-
     .shop-directory .shop-filter-option .filter-dot {
         display: inline-block !important;
-
         width: 8px !important;
         height: 8px !important;
-
         min-width: 8px !important;
         min-height: 8px !important;
-
         max-width: 8px !important;
         max-height: 8px !important;
-
         flex: 0 0 8px !important;
-
         padding: 0 !important;
         margin: 0 !important;
-
         border: none !important;
         border-radius: 50% !important;
     }
@@ -306,9 +295,9 @@
         opacity: .8;
     }
 
-    /* ========================================
+    /* ==========================================
        RESULTS SUMMARY
-    ======================================== */
+    ========================================== */
 
     .shop-results-summary {
         display: flex;
@@ -343,9 +332,9 @@
         height: 15px;
     }
 
-    /* ========================================
+    /* ==========================================
        MECHANIC SHOP GRID
-    ======================================== */
+    ========================================== */
 
     .shop-directory-list {
         display: grid;
@@ -363,8 +352,7 @@
         border-radius: 16px;
         background: #ffffff;
         box-shadow: 0 2px 6px rgba(0,0,0,.025);
-        transition: border-color .2s,
-                    box-shadow .2s;
+        transition: border-color .2s, box-shadow .2s;
     }
 
     .directory-shop-card:hover {
@@ -372,9 +360,7 @@
         box-shadow: 0 5px 16px rgba(0,0,0,.055);
     }
 
-    /* ========================================
-       SHOP CARD HEADER
-    ======================================== */
+    /* SHOP HEADER */
 
     .directory-shop-header {
         display: flex;
@@ -428,9 +414,9 @@
         flex-shrink: 0;
     }
 
-    /* ========================================
+    /* ==========================================
        ONLINE AND OFFLINE STATUS
-    ======================================== */
+    ========================================== */
 
     .directory-status {
         display: inline-flex;
@@ -464,9 +450,7 @@
         background: #f3f4f6;
     }
 
-    /* ========================================
-       SHOP ADDRESS
-    ======================================== */
+    /* SHOP ADDRESS */
 
     .directory-address {
         display: flex;
@@ -487,9 +471,9 @@
         margin-top: 2px;
     }
 
-    /* ========================================
+    /* ==========================================
        AVAILABLE SERVICES
-    ======================================== */
+    ========================================== */
 
     .directory-services {
         padding-top: 16px;
@@ -529,9 +513,7 @@
         color: #737373;
     }
 
-    /* ========================================
-       SHOW MORE SERVICES
-    ======================================== */
+    /* SHOW MORE SERVICES */
 
     .directory-extra-services {
         margin-top: 7px;
@@ -556,9 +538,9 @@
         height: 13px;
     }
 
-    /* ========================================
+    /* ==========================================
        BOOKING FOOTER
-    ======================================== */
+    ========================================== */
 
     .directory-footer {
         display: flex;
@@ -592,9 +574,7 @@
         color: #737373;
     }
 
-    /* ========================================
-       BOOK APPOINTMENT BUTTON
-    ======================================== */
+    /* BOOK APPOINTMENT BUTTON */
 
     .directory-book-btn {
         display: inline-flex;
@@ -626,16 +606,19 @@
         flex-shrink: 0;
     }
 
-    .directory-book-btn:disabled {
+    .directory-book-btn:disabled,
+    .directory-book-btn:disabled:hover {
         background: #f3f4f6;
         border-color: #e5e7eb;
         color: #737373 !important;
         cursor: not-allowed;
+        opacity: 1;
+        box-shadow: none;
     }
 
-    /* ========================================
+    /* ==========================================
        EMPTY STATE
-    ======================================== */
+    ========================================== */
 
     .shop-empty-state {
         background: #ffffff;
@@ -692,9 +675,7 @@
         border-color: var(--primary);
     }
 
-    /* ========================================
-       ACCESSIBILITY
-    ======================================== */
+    /* ACCESSIBILITY */
 
     .shop-directory button:focus-visible,
     .shop-directory a:focus-visible {
@@ -702,9 +683,9 @@
         outline-offset: 3px;
     }
 
-    /* ========================================
+    /* ==========================================
        RESPONSIVE TABLET
-    ======================================== */
+    ========================================== */
 
     @@media (max-width: 1150px) {
 
@@ -723,6 +704,7 @@
         .directory-shop-name h2 {
             font-size: 16px;
         }
+
     }
 
     @@media (max-width: 900px) {
@@ -739,11 +721,12 @@
         .shop-overview-grid {
             gap: 10px;
         }
+
     }
 
-    /* ========================================
+    /* ==========================================
        RESPONSIVE MOBILE
-    ======================================== */
+    ========================================== */
 
     @@media (max-width: 600px) {
 
@@ -809,6 +792,7 @@
             align-items: flex-start;
             flex-direction: column;
         }
+
     }
 
     @@media (max-width: 350px) {
@@ -820,6 +804,7 @@
         .shop-overview-card {
             padding: 9px;
         }
+
     }
 
     @@media (prefers-reduced-motion: reduce) {
@@ -827,19 +812,23 @@
         .shop-directory * {
             transition: none !important;
         }
+
     }
+
 </style>
 
 
+{{-- ==========================================
+     FIXMOTO SHOP DIRECTORY
+========================================== --}}
+
 <div class="shop-directory">
 
-    {{-- ==================================
-         SHOP SUMMARY CARDS
-    =================================== --}}
+    {{-- SHOP SUMMARY CARDS --}}
 
     <div class="shop-overview-grid">
 
-        {{-- TOTAL VERIFIED SHOPS --}}
+        {{-- VERIFIED SHOPS --}}
 
         <div class="shop-overview-card">
 
@@ -850,17 +839,13 @@
                 </span>
 
                 <div class="shop-overview-value">
-
                     {{ $totalShops }}
-
                 </div>
 
             </div>
 
             <div class="shop-overview-icon total">
-
                 <i data-lucide="store"></i>
-
             </div>
 
         </div>
@@ -877,17 +862,13 @@
                 </span>
 
                 <div class="shop-overview-value online">
-
                     {{ $onlineShops }}
-
                 </div>
 
             </div>
 
             <div class="shop-overview-icon online">
-
                 <i data-lucide="circle-check"></i>
-
             </div>
 
         </div>
@@ -904,17 +885,13 @@
                 </span>
 
                 <div class="shop-overview-value offline">
-
                     {{ $offlineShops }}
-
                 </div>
 
             </div>
 
             <div class="shop-overview-icon offline">
-
                 <i data-lucide="circle-minus"></i>
-
             </div>
 
         </div>
@@ -922,17 +899,18 @@
     </div>
 
 
-    {{-- ==================================
+    {{-- ==========================================
          SEARCH AND FILTERING
-    =================================== --}}
+    ========================================== --}}
 
     <section class="shop-search-panel">
 
         <label
             class="shop-search-label"
-            for="shop-directory-search"
-        >
+            for="shop-directory-search">
+
             Search mechanic shops
+
         </label>
 
         <div class="shop-search-wrapper">
@@ -944,29 +922,28 @@
                 id="shop-directory-search"
                 class="shop-search-input"
                 placeholder="Search shop name, location or service..."
-                autocomplete="off"
-            >
+                autocomplete="off">
 
             <button
                 type="button"
                 id="shop-clear-search"
                 class="shop-clear-search"
                 aria-label="Clear search"
-                hidden
-            >
+                hidden>
+
                 <i data-lucide="x"></i>
+
             </button>
 
         </div>
 
 
-        {{-- ALL, ONLINE, OFFLINE FILTER --}}
+        {{-- ALL, ONLINE AND OFFLINE FILTERS --}}
 
         <div
             class="shop-status-filters"
             role="group"
-            aria-label="Filter shops by status"
-        >
+            aria-label="Filter shops by status">
 
             <label class="shop-filter-option">
 
@@ -974,8 +951,7 @@
                     type="radio"
                     name="shop_status_filter"
                     value="all"
-                    checked
-                >
+                    checked>
 
                 <span class="shop-filter-content">
 
@@ -995,8 +971,7 @@
                 <input
                     type="radio"
                     name="shop_status_filter"
-                    value="online"
-                >
+                    value="online">
 
                 <span class="shop-filter-content">
 
@@ -1018,8 +993,7 @@
                 <input
                     type="radio"
                     name="shop_status_filter"
-                    value="offline"
-                >
+                    value="offline">
 
                 <span class="shop-filter-content">
 
@@ -1040,9 +1014,9 @@
     </section>
 
 
-    {{-- ==================================
+    {{-- ==========================================
          RESULTS SUMMARY
-    =================================== --}}
+    ========================================== --}}
 
     <div class="shop-results-summary">
 
@@ -1075,9 +1049,9 @@
     </div>
 
 
-    {{-- ==================================
+    {{-- ==========================================
          MECHANIC SHOP CARDS
-    =================================== --}}
+    ========================================== --}}
 
     <div class="shop-directory-list">
 
@@ -1113,19 +1087,30 @@
                     4
                 );
 
+
+                /*
+                |--------------------------------------------------------------------------
+                | ONLINE AND OFFLINE BOOKING VALIDATION
+                |--------------------------------------------------------------------------
+                */
+
                 $isOnline = (bool) $shop->is_online;
 
                 $acceptsAppointments =
-                    (bool) $shop->appointments_enabled;
+                    $isOnline
+                    && (bool) $shop->appointments_enabled;
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | SEARCHABLE SHOP INFORMATION
+                |--------------------------------------------------------------------------
+                */
 
                 $searchText = implode(' ', [
-
                     $shop->shop_name,
-
                     $shop->service_address,
-
                     implode(' ', $serviceLabels),
-
                 ]);
 
             @endphp
@@ -1133,9 +1118,9 @@
 
             <article
                 class="directory-shop-card"
+                data-shop-id="{{ $shop->id }}"
                 data-search="{{ $searchText }}"
-                data-status="{{ $isOnline ? 'online' : 'offline' }}"
-            >
+                data-status="{{ $isOnline ? 'online' : 'offline' }}">
 
                 {{-- SHOP HEADER --}}
 
@@ -1164,7 +1149,7 @@
                     </div>
 
 
-                    {{-- SHOP STATUS --}}
+                    {{-- ONLINE OR OFFLINE STATUS --}}
 
                     <span class="directory-status {{ $isOnline ? 'online' : 'offline' }}">
 
@@ -1207,6 +1192,7 @@
 
                     </div>
 
+
                     <div class="directory-service-list">
 
                         @forelse($visibleServices as $service)
@@ -1237,8 +1223,7 @@
                         <div
                             id="extra-services-{{ $shop->id }}"
                             class="directory-extra-services"
-                            hidden
-                        >
+                            hidden>
 
                             <div class="directory-service-list">
 
@@ -1256,14 +1241,14 @@
 
                         </div>
 
+
                         <button
                             type="button"
                             class="directory-more-btn"
                             data-target="extra-services-{{ $shop->id }}"
                             data-count="{{ count($extraServices) }}"
                             aria-expanded="false"
-                            aria-controls="extra-services-{{ $shop->id }}"
-                        >
+                            aria-controls="extra-services-{{ $shop->id }}">
 
                             <span class="more-btn-text">
 
@@ -1280,11 +1265,15 @@
                 </div>
 
 
-                {{-- BOOK APPOINTMENT FOOTER --}}
+                {{-- ==========================================
+                     BOOK APPOINTMENT FOOTER
+                ========================================== --}}
 
                 <div class="directory-footer">
 
                     @if($acceptsAppointments)
+
+                        {{-- ONLINE AND ACCEPTING APPOINTMENTS --}}
 
                         <span class="directory-booking-status enabled">
 
@@ -1294,13 +1283,17 @@
 
                         </span>
 
+
                         <a
                             href="{{ route(
                                 'rider.appointments.create',
-                                ['shop_id' => $shop->id]
+                                array_filter([
+                                    'shop_id' => $shop->id,
+                                    'vehicle_id' => request('vehicle_id'),
+                                    'services' => request('services', []),
+                                ])
                             ) }}"
-                            class="directory-book-btn"
-                        >
+                            class="directory-book-btn">
 
                             <i data-lucide="calendar-plus"></i>
 
@@ -1310,23 +1303,42 @@
 
                     @else
 
+                        {{-- OFFLINE OR DISABLED APPOINTMENTS --}}
+
                         <span class="directory-booking-status disabled">
 
                             <i data-lucide="calendar-x"></i>
 
-                            Not accepting appointments
+                            @if(!$isOnline)
+
+                                Shop is offline — not accepting appointments
+
+                            @else
+
+                                Not accepting appointments
+
+                            @endif
 
                         </span>
+
 
                         <button
                             type="button"
                             class="directory-book-btn"
                             disabled
-                        >
+                            aria-disabled="true">
 
                             <i data-lucide="calendar-x"></i>
 
-                            Booking Unavailable
+                            @if(!$isOnline)
+
+                                Shop is Offline
+
+                            @else
+
+                                Booking Unavailable
+
+                            @endif
 
                         </button>
 
@@ -1341,17 +1353,16 @@
     </div>
 
 
-    {{-- ==================================
+    {{-- ==========================================
          EMPTY SEARCH RESULTS
-    =================================== --}}
+    ========================================== --}}
 
     <div
         id="shop-directory-empty"
         class="shop-empty-state"
         @if($totalShops > 0)
             hidden
-        @endif
-    >
+        @endif>
 
         <div class="shop-empty-icon">
 
@@ -1371,8 +1382,7 @@
         <button
             type="button"
             id="shop-reset-filter"
-            class="shop-reset-btn"
-        >
+            class="shop-reset-btn">
 
             Reset Filters
 
@@ -1383,7 +1393,12 @@
 </div>
 
 
+{{-- ==========================================
+     SEARCH, FILTER AND LIVE STATUS UPDATES
+========================================== --}}
+
 <script>
+
 (function () {
 
     function initializeShopDirectory() {
@@ -1396,130 +1411,177 @@
             return;
         }
 
-        directory.dataset.initialized = 'true';
 
-        const searchInput = document.getElementById(
-            'shop-directory-search'
+        /* ======================================
+           DIRECTORY ELEMENTS
+        ====================================== */
+
+        const search = directory.querySelector(
+            '#shop-directory-search'
         );
 
-        const clearButton = document.getElementById(
-            'shop-clear-search'
+        const clear = directory.querySelector(
+            '#shop-clear-search'
         );
 
-        const resetButton = document.getElementById(
-            'shop-reset-filter'
+        const reset = directory.querySelector(
+            '#shop-reset-filter'
         );
 
-        const resultCount = document.getElementById(
-            'shop-result-count'
+        const count = directory.querySelector(
+            '#shop-result-count'
         );
 
-        const emptyState = document.getElementById(
-            'shop-directory-empty'
+        const empty = directory.querySelector(
+            '#shop-directory-empty'
         );
 
-        const filters = Array.from(
+        const list = directory.querySelector(
+            '.shop-directory-list'
+        );
 
-            directory.querySelectorAll(
+        const filters = [
+
+            ...directory.querySelectorAll(
                 'input[name="shop_status_filter"]'
             )
 
-        );
+        ];
 
-        const cards = Array.from(
-
-            directory.querySelectorAll(
-                '.directory-shop-card'
-            )
-
-        );
 
         if (
-            !searchInput ||
-            !clearButton ||
-            !resetButton ||
-            !resultCount ||
-            !emptyState
+            !search ||
+            !clear ||
+            !reset ||
+            !count ||
+            !empty ||
+            !list
         ) {
             return;
         }
 
+        directory.dataset.initialized = 'true';
 
-        /* ==================================
-           REAL-TIME SEARCH AND FILTERING
-        =================================== */
+
+        /* ======================================
+           SEARCH AND STATUS FILTERING
+        ====================================== */
 
         function filterShops() {
 
-            const keyword = searchInput.value
+            const keyword = search.value
                 .trim()
                 .toLowerCase();
 
-            const selectedFilter = filters.find(
+            const status = filters.find(
                 filter => filter.checked
-            );
+            )?.value || 'all';
 
-            const selectedStatus =
-                selectedFilter?.value || 'all';
+            let visible = 0;
 
-            let visibleCount = 0;
 
-            cards.forEach(function (card) {
+            list.querySelectorAll(
+                '.directory-shop-card'
+            ).forEach(card => {
 
-                const searchableText =
+                const matches =
+
                     (card.dataset.search || '')
-                        .toLowerCase();
+                        .toLowerCase()
+                        .includes(keyword)
 
-                const shopStatus =
-                    card.dataset.status;
+                    && (
 
-                const matchesSearch =
-                    searchableText.includes(keyword);
+                        status === 'all'
 
-                const matchesStatus =
+                        || card.dataset.status === status
 
-                    selectedStatus === 'all'
+                    );
 
-                    || shopStatus === selectedStatus;
+                card.hidden = !matches;
 
-                const isVisible =
-                    matchesSearch && matchesStatus;
-
-                card.hidden = !isVisible;
-
-                if (isVisible) {
-
-                    visibleCount++;
-
+                if (matches) {
+                    visible++;
                 }
 
             });
 
-            resultCount.textContent = visibleCount;
 
-            emptyState.hidden = visibleCount !== 0;
+            count.textContent = visible;
 
-            clearButton.hidden =
-                searchInput.value.length === 0;
+            empty.hidden = visible !== 0;
+
+            clear.hidden = !search.value.length;
 
         }
 
 
-        /* ==================================
-           SEARCH INPUT EVENT
-        =================================== */
+        /* ======================================
+           SHOW MORE OR FEWER SERVICES
+        ====================================== */
 
-        searchInput.addEventListener(
+        function setExpanded(button, expanded) {
+
+            const target = document.getElementById(
+                button.dataset.target
+            );
+
+            const text = button.querySelector(
+                '.more-btn-text'
+            );
+
+            if (
+                !target ||
+                !list.contains(target) ||
+                !text
+            ) {
+                return;
+            }
+
+            target.hidden = !expanded;
+
+            button.setAttribute(
+                'aria-expanded',
+                String(expanded)
+            );
+
+            text.textContent = expanded
+
+                ? 'Show fewer services'
+
+                : `+${button.dataset.count} more services`;
+
+
+            const arrow = button.querySelector('svg');
+
+            if (arrow) {
+
+                arrow.style.transform = expanded
+
+                    ? 'rotate(180deg)'
+
+                    : 'rotate(0deg)';
+
+            }
+
+        }
+
+
+        /* ======================================
+           SEARCH INPUT EVENT
+        ====================================== */
+
+        search.addEventListener(
             'input',
             filterShops
         );
 
 
-        /* ==================================
-           ONLINE AND OFFLINE FILTER
-        =================================== */
+        /* ======================================
+           ONLINE AND OFFLINE FILTER EVENTS
+        ====================================== */
 
-        filters.forEach(function (filter) {
+        filters.forEach(filter => {
 
             filter.addEventListener(
                 'change',
@@ -1529,144 +1591,534 @@
         });
 
 
-        /* ==================================
+        /* ======================================
            CLEAR SEARCH
-        =================================== */
+        ====================================== */
 
-        clearButton.addEventListener(
-            'click',
-            function () {
+        clear.addEventListener('click', () => {
 
-                searchInput.value = '';
+            search.value = '';
 
-                searchInput.focus();
+            search.focus();
 
-                filterShops();
-
-            }
-        );
-
-
-        /* ==================================
-           RESET ALL FILTERS
-        =================================== */
-
-        resetButton.addEventListener(
-            'click',
-            function () {
-
-                searchInput.value = '';
-
-                const allFilter = filters.find(
-                    filter => filter.value === 'all'
-                );
-
-                if (allFilter) {
-
-                    allFilter.checked = true;
-
-                }
-
-                filterShops();
-
-            }
-        );
-
-
-        /* ==================================
-           SHOW MORE OR FEWER SERVICES
-        =================================== */
-
-        const moreButtons = directory.querySelectorAll(
-            '.directory-more-btn'
-        );
-
-        moreButtons.forEach(function (button) {
-
-            button.addEventListener(
-                'click',
-                function () {
-
-                    const targetId =
-                        button.dataset.target;
-
-                    const extraCount =
-                        button.dataset.count;
-
-                    const target =
-                        document.getElementById(targetId);
-
-                    const buttonText =
-                        button.querySelector(
-                            '.more-btn-text'
-                        );
-
-                    if (!target || !buttonText) {
-
-                        return;
-
-                    }
-
-                    const shouldExpand = target.hidden;
-
-                    target.hidden = !shouldExpand;
-
-                    button.setAttribute(
-                        'aria-expanded',
-                        String(shouldExpand)
-                    );
-
-                    buttonText.textContent = shouldExpand
-
-                        ? 'Show fewer services'
-
-                        : `+${extraCount} more services`;
-
-                    const arrow = button.querySelector('svg');
-
-                    if (arrow) {
-
-                        arrow.style.transform = shouldExpand
-
-                            ? 'rotate(180deg)'
-
-                            : 'rotate(0deg)';
-
-                    }
-
-                }
-            );
+            filterShops();
 
         });
 
 
-        /* ==================================
-           INITIALIZE LUCIDE ICONS
-        =================================== */
+        /* ======================================
+           RESET ALL FILTERS
+        ====================================== */
 
-        if (
-            typeof window.lucide?.createIcons
-                === 'function'
-        ) {
+        reset.addEventListener('click', () => {
 
-            window.lucide.createIcons();
+            search.value = '';
+
+            const all = filters.find(
+                filter => filter.value === 'all'
+            );
+
+            if (all) {
+
+                all.checked = true;
+
+            }
+
+            filterShops();
+
+        });
+
+
+        /* ======================================
+           SHOW MORE SERVICES EVENT
+           EVENT DELEGATION FOR UPDATED CARDS
+        ====================================== */
+
+        list.addEventListener('click', event => {
+
+            const button = event.target.closest(
+                '.directory-more-btn'
+            );
+
+            if (button && list.contains(button)) {
+
+                setExpanded(
+
+                    button,
+
+                    button.getAttribute(
+                        'aria-expanded'
+                    ) !== 'true'
+
+                );
+
+            }
+
+        });
+
+
+        /* ======================================
+           AUTOMATIC SHOP STATUS REFRESH
+        ====================================== */
+
+        let lastSnapshot = null;
+
+        let refreshing = false;
+
+
+        async function refreshShops() {
+
+            /*
+            |--------------------------------------------------------------------------
+            | PREVENT DUPLICATE REQUESTS
+            |--------------------------------------------------------------------------
+            */
+
+            if (
+                refreshing ||
+                document.hidden ||
+                !directory.isConnected
+            ) {
+                return;
+            }
+
+            refreshing = true;
+
+            try {
+
+                /*
+                |--------------------------------------------------------------------------
+                | FETCH LATEST SHOP DATA FROM LARAVEL
+                |--------------------------------------------------------------------------
+                */
+
+                const response = await fetch(
+
+                    window.location.href,
+
+                    {
+                        method: 'GET',
+
+                        credentials: 'same-origin',
+
+                        cache: 'no-store',
+
+                        headers: {
+
+                            Accept: 'text/html'
+
+                        }
+                    }
+
+                );
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | VALIDATE SERVER RESPONSE
+                |--------------------------------------------------------------------------
+                */
+
+                if (
+                    !response.ok ||
+                    response.redirected
+                ) {
+                    return;
+                }
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | PARSE UPDATED DIRECTORY
+                |--------------------------------------------------------------------------
+                */
+
+                const html = await response.text();
+
+                const doc = new DOMParser()
+                    .parseFromString(
+
+                        html,
+
+                        'text/html'
+
+                    );
+
+                const next = doc.querySelector(
+                    '.shop-directory'
+                );
+
+                const nextList = next?.querySelector(
+                    '.shop-directory-list'
+                );
+
+                if (
+                    !nextList ||
+                    !directory.isConnected
+                ) {
+                    return;
+                }
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | SKIP UNCHANGED RECORDS
+                |--------------------------------------------------------------------------
+                */
+
+                const snapshot = nextList.innerHTML;
+
+                if (snapshot === lastSnapshot) {
+
+                    return;
+
+                }
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | PRESERVE EXPANDED SERVICES
+                |--------------------------------------------------------------------------
+                */
+
+                const expanded = new Set(
+
+                    [
+
+                        ...list.querySelectorAll(
+                            '.directory-more-btn[aria-expanded="true"]'
+                        )
+
+                    ].map(
+                        button => button.dataset.target
+                    )
+
+                );
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | PRESERVE KEYBOARD FOCUS
+                |--------------------------------------------------------------------------
+                */
+
+                const focusedCard =
+                    document.activeElement?.closest(
+                        '.directory-shop-card'
+                    );
+
+                const focusedId =
+                    focusedCard?.dataset.shopId;
+
+                const focusedClass =
+                    document.activeElement?.matches(
+                        '.directory-more-btn'
+                    )
+
+                    ? '.directory-more-btn'
+
+                    : '.directory-book-btn';
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | UPDATE ALL SHOP CARDS
+                |--------------------------------------------------------------------------
+                */
+
+                list.replaceChildren(
+
+                    ...Array.from(
+
+                        nextList.children,
+
+                        child => document.importNode(
+                            child,
+                            true
+                        )
+
+                    )
+
+                );
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | CALCULATE CURRENT ONLINE AND OFFLINE COUNTS
+                |--------------------------------------------------------------------------
+                */
+
+                const cards = [
+
+                    ...list.querySelectorAll(
+                        '.directory-shop-card'
+                    )
+
+                ];
+
+                const online = cards.filter(
+
+                    card => card.dataset.status === 'online'
+
+                ).length;
+
+                const counts = {
+
+                    all: cards.length,
+
+                    online: online,
+
+                    offline: cards.length - online
+
+                };
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | UPDATE OVERVIEW COUNTERS
+                |--------------------------------------------------------------------------
+                */
+
+                const values = directory.querySelectorAll(
+                    '.shop-overview-value'
+                );
+
+                if (values.length === 3) {
+
+                    values[0].textContent =
+                        counts.all;
+
+                    values[1].textContent =
+                        counts.online;
+
+                    values[2].textContent =
+                        counts.offline;
+
+                }
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | UPDATE FILTER COUNTERS
+                |--------------------------------------------------------------------------
+                */
+
+                filters.forEach(filter => {
+
+                    const label = filter
+                        .closest('label')
+                        ?.querySelector(
+                            '.shop-filter-count'
+                        );
+
+                    if (label) {
+
+                        label.textContent =
+                            `(${counts[filter.value]})`;
+
+                    }
+
+                });
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | UPDATE TOTAL RESULTS
+                |--------------------------------------------------------------------------
+                */
+
+                const total = directory.querySelector(
+                    '.shop-results-summary p strong:last-of-type'
+                );
+
+                if (total) {
+
+                    total.textContent = counts.all;
+
+                }
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | REINITIALIZE LUCIDE ICONS
+                |--------------------------------------------------------------------------
+                */
+
+                window.lucide?.createIcons?.();
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | RESTORE EXPANDED SERVICES
+                |--------------------------------------------------------------------------
+                */
+
+                list.querySelectorAll(
+                    '.directory-more-btn'
+                ).forEach(button => {
+
+                    if (
+
+                        expanded.has(
+                            button.dataset.target
+                        )
+
+                    ) {
+
+                        setExpanded(button, true);
+
+                    }
+
+                });
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | RETAIN EXISTING SEARCH AND FILTER
+                |--------------------------------------------------------------------------
+                */
+
+                filterShops();
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | RESTORE KEYBOARD FOCUS
+                |--------------------------------------------------------------------------
+                */
+
+                if (focusedId) {
+
+                    const card = cards.find(
+
+                        item =>
+
+                            item.dataset.shopId === focusedId
+
+                            && !item.hidden
+
+                    );
+
+                    const control =
+                        card?.querySelector(focusedClass);
+
+                    if (control && !control.disabled) {
+
+                        control.focus({
+                            preventScroll: true
+                        });
+
+                    }
+
+                }
+
+
+                /*
+                |--------------------------------------------------------------------------
+                | SAVE CURRENT SNAPSHOT
+                |--------------------------------------------------------------------------
+                */
+
+                lastSnapshot = snapshot;
+
+            } catch (error) {
+
+                console.warn(
+                    'FixMoto shop refresh failed:',
+                    error
+                );
+
+            } finally {
+
+                refreshing = false;
+
+            }
 
         }
 
+
+        /* ======================================
+           INITIALIZE DIRECTORY
+        ====================================== */
+
+        window.lucide?.createIcons?.();
+
         filterShops();
+
+
+        /* ======================================
+           AUTO REFRESH EVERY 5 SECONDS
+        ====================================== */
+
+        const timer = window.setInterval(() => {
+
+            if (!directory.isConnected) {
+
+                window.clearInterval(timer);
+
+                document.removeEventListener(
+                    'visibilitychange',
+                    refreshShops
+                );
+
+                window.removeEventListener(
+                    'focus',
+                    refreshShops
+                );
+
+                return;
+
+            }
+
+            refreshShops();
+
+        }, 5000);
+
+
+        /* ======================================
+           REFRESH WHEN RIDER RETURNS TO THE TAB
+        ====================================== */
+
+        document.addEventListener(
+
+            'visibilitychange',
+
+            refreshShops
+
+        );
+
+        window.addEventListener(
+
+            'focus',
+
+            refreshShops
+
+        );
+
+
+        /* ======================================
+           LOAD LATEST STATUS IMMEDIATELY
+        ====================================== */
+
+        refreshShops();
 
     }
 
 
-    /* ==================================
-       INITIALIZE DIRECTORY
-    =================================== */
+    /* ==========================================
+       INITIALIZE WHEN DOCUMENT IS READY
+    ========================================== */
 
     if (document.readyState === 'loading') {
 
         document.addEventListener(
+
             'DOMContentLoaded',
-            initializeShopDirectory
+
+            initializeShopDirectory,
+
+            { once: true }
+
         );
 
     } else {
@@ -1676,4 +2128,5 @@
     }
 
 })();
+
 </script>

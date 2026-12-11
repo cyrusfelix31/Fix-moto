@@ -235,9 +235,352 @@
          DASHBOARD STATISTICS
          ===================================== --}}
 
-    @include('appointments.dashboard-overview', ['appointmentRoute' => 'admin.appointments'])
+    
 
-    <section class="admin-stats">
+    
+{{-- FIXMOTO OPS CENTER V1 --}}
+
+@php
+
+    $fmOpsTotal = max(0, (int) $shopCount);
+
+    $fmOpsOnline = min(
+        $fmOpsTotal,
+        max(0, (int) $onlineShopCount)
+    );
+
+    $fmOpsOffline = max(
+        0,
+        $fmOpsTotal - $fmOpsOnline
+    );
+
+    $fmOpsOnlinePercent = $fmOpsTotal > 0
+        ? round(($fmOpsOnline / $fmOpsTotal) * 100)
+        : 0;
+
+    $fmOpsUncovered = max(
+        0,
+        (int) $totalBarangays - (int) $coveredBarangays
+    );
+
+@endphp
+
+
+{{-- ==========================================
+     QUICK ACTIONS AND NETWORK STATUS
+========================================== --}}
+
+<div class="fm-ops-row" id="fm-ops-row">
+
+    <section class="fm-ops-panel fm-ops-quick">
+
+        <div class="fm-ops-heading">
+
+            <div>
+                <h2>Quick Actions</h2>
+                <p>Access important administrative tools.</p>
+            </div>
+
+            <span class="fm-ops-icon">
+                <i data-lucide="layout-grid"></i>
+            </span>
+
+        </div>
+
+        <div class="fm-ops-actions">
+
+            {{-- LIVE DISPATCH --}}
+
+            <a href="{{ route('admin.live-dispatch') }}"
+               class="fm-ops-action">
+
+                <span class="fm-ops-action-top">
+
+                    <span class="fm-ops-icon">
+                        <i data-lucide="map-pinned"></i>
+                    </span>
+
+                    <i data-lucide="arrow-up-right"></i>
+
+                </span>
+
+                <strong>Live Dispatch</strong>
+
+                <small>
+                    Monitor and reassign service requests.
+                </small>
+
+                <span class="fm-ops-action-link">
+                    Open dispatch
+                    <i data-lucide="arrow-right"></i>
+                </span>
+
+            </a>
+
+
+            {{-- SHOP VERIFICATION --}}
+
+            <a href="{{ route('admin.verification') }}"
+               class="fm-ops-action">
+
+                <span class="fm-ops-action-top">
+
+                    <span class="fm-ops-icon">
+                        <i data-lucide="shield-check"></i>
+                    </span>
+
+                    <i data-lucide="arrow-up-right"></i>
+
+                </span>
+
+                <strong>Shop Verification</strong>
+
+                <small>
+                    Review mechanic shop applications.
+                </small>
+
+                <span class="fm-ops-action-link">
+                    Review applications
+                    <i data-lucide="arrow-right"></i>
+                </span>
+
+            </a>
+
+
+            {{-- REPORTS --}}
+
+            @if(\Illuminate\Support\Facades\Route::has('admin.reports'))
+
+                <a href="{{ route('admin.reports') }}"
+                   class="fm-ops-action">
+
+                    <span class="fm-ops-action-top">
+
+                        <span class="fm-ops-icon">
+                            <i data-lucide="chart-no-axes-combined"></i>
+                        </span>
+
+                        <i data-lucide="arrow-up-right"></i>
+
+                    </span>
+
+                    <strong>Reports</strong>
+
+                    <small>
+                        Analyze service and appointment records.
+                    </small>
+
+                    <span class="fm-ops-action-link">
+                        View reports
+                        <i data-lucide="arrow-right"></i>
+                    </span>
+
+                </a>
+
+            @endif
+
+
+            {{-- COVERAGE ANALYSIS --}}
+
+            <a href="#fm-ops-coverage"
+               class="fm-ops-action">
+
+                <span class="fm-ops-action-top">
+
+                    <span class="fm-ops-icon">
+                        <i data-lucide="map"></i>
+                    </span>
+
+                    <i data-lucide="arrow-up-right"></i>
+
+                </span>
+
+                <strong>Coverage Analysis</strong>
+
+                <small>
+                    Identify barangays with limited shop coverage.
+                </small>
+
+                <span class="fm-ops-action-link">
+                    Explore coverage
+                    <i data-lucide="arrow-right"></i>
+                </span>
+
+            </a>
+
+        </div>
+
+    </section>
+
+
+    {{-- ======================================
+         SHOP NETWORK STATUS
+    ====================================== --}}
+
+    <section class="fm-ops-panel fm-network-panel">
+
+        <div class="fm-ops-heading">
+
+            <div>
+                <h2>Shop Network Status</h2>
+                <p>Registered mechanic shop availability.</p>
+            </div>
+
+            <span class="fm-ops-icon green">
+                <i data-lucide="radio"></i>
+            </span>
+
+        </div>
+
+        <div class="fm-network-chart">
+
+            <div
+                class="fm-network-donut"
+                style="
+                    --online: {{ $fmOpsOnlinePercent }}%;
+                    --offline-color: {{ $fmOpsTotal > 0 ? '#d1d5db' : '#f3f4f6' }};
+                "
+                role="img"
+                aria-label="{{ $fmOpsOnlinePercent }} percent of registered shops online"
+            >
+
+                <div class="fm-network-center">
+
+                    <strong>
+                        {{ $fmOpsOnlinePercent }}%
+                    </strong>
+
+                    <small>Online shops</small>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="fm-network-legend">
+
+            <div class="fm-network-item">
+
+                <span class="fm-network-dot online"></span>
+
+                <span>Online shops</span>
+
+                <strong>{{ $fmOpsOnline }}</strong>
+
+            </div>
+
+            <div class="fm-network-item">
+
+                <span class="fm-network-dot offline"></span>
+
+                <span>Offline shops</span>
+
+                <strong>{{ $fmOpsOffline }}</strong>
+
+            </div>
+
+            <div class="fm-network-total">
+
+                <span>Total registered shops</span>
+
+                <strong>{{ $fmOpsTotal }}</strong>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+{{-- ==========================================
+     BARANGAY FILTER
+========================================== --}}
+
+<section class="fm-ops-panel fm-ops-filter"
+         id="fm-ops-filter"
+         hidden>
+
+    <div class="fm-ops-heading">
+
+        <div>
+            <h2>Coverage Filter</h2>
+            <p>Filter the map and distribution chart by barangay.</p>
+        </div>
+
+        <span class="fm-ops-icon">
+            <i data-lucide="sliders-horizontal"></i>
+        </span>
+
+    </div>
+
+    <div id="fm-ops-picker-slot"></div>
+
+    <label class="fm-ops-label-toggle"
+           id="fm-ops-label-control">
+
+        <input type="checkbox"
+               id="fm-ops-label-toggle">
+
+        <span>Show barangay labels on map</span>
+
+    </label>
+
+</section>
+
+
+{{-- ==========================================
+     COVERAGE GAP ANALYTICS
+========================================== --}}
+
+<div class="fm-ops-coverage"
+     id="fm-ops-coverage">
+
+    <div class="fm-coverage-metrics">
+
+        <div class="fm-coverage-metric covered">
+
+            <span>Covered barangays</span>
+
+            <strong id="fm-covered-value">
+                {{ $coveredBarangays }}
+            </strong>
+
+            <small>With registered mechanic shops</small>
+
+        </div>
+
+        <div class="fm-coverage-metric uncovered">
+
+            <span>Uncovered barangays</span>
+
+            <strong id="fm-uncovered-value">
+                {{ $fmOpsUncovered }}
+            </strong>
+
+            <small>Potential areas for expansion</small>
+
+        </div>
+
+        <div class="fm-coverage-metric">
+
+            <span>Total barangays</span>
+
+            <strong id="fm-total-value">
+                {{ $totalBarangays }}
+            </strong>
+
+            <small>Calapan City service area</small>
+
+        </div>
+
+    </div>
+
+</div>
+
+<section class="admin-stats">
 
         {{-- REGISTERED SHOPS --}}
 
@@ -2409,6 +2752,1327 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 60000);
 
 });
+
+</script>
+
+
+<style>
+
+    /* ==========================================
+       FIXMOTO OPERATIONS CENTER
+    ========================================== */
+
+    #admin-dashboard {
+        --ops-red: #c90000;
+        --ops-dark: #171717;
+        --ops-muted: #6b7280;
+        --ops-border: #e5e7eb;
+        --ops-green: #15803d;
+
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+
+        width: 100%;
+        min-width: 0;
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 24px 28px 36px;
+        color: var(--ops-dark);
+    }
+
+    #admin-dashboard *,
+    #admin-dashboard *::before,
+    #admin-dashboard *::after {
+        box-sizing: border-box;
+    }
+
+    #admin-dashboard [hidden] {
+        display: none !important;
+    }
+
+    #admin-dashboard a:focus-visible,
+    #admin-dashboard button:focus-visible,
+    #admin-dashboard input:focus-visible {
+        outline: 3px solid #dc2626;
+        outline-offset: 3px;
+    }
+
+
+    /* ==========================================
+       ADMIN HERO HEADER
+    ========================================== */
+
+    #admin-dashboard .admin-page-header {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+
+        gap: 16px;
+        margin: 0;
+        padding: 28px;
+
+        background: linear-gradient(
+            125deg,
+            #171717,
+            #272727 75%,
+            #3c0909
+        );
+
+        border: 1px solid #303030;
+        border-radius: 18px;
+    }
+
+    #admin-dashboard .admin-page-header::after {
+        content: '';
+        position: absolute;
+        right: -80px;
+        top: -120px;
+        width: 340px;
+        height: 340px;
+        border: 45px solid rgba(255,255,255,.035);
+        border-radius: 50%;
+        z-index: -1;
+        pointer-events: none;
+    }
+
+    #admin-dashboard .admin-page-header h1 {
+        margin: 8px 0 10px;
+        color: #ffffff;
+        font-size: clamp(25px, 3vw, 34px);
+        font-weight: 800;
+        line-height: 1.2;
+    }
+
+    #admin-dashboard .admin-page-header p {
+        margin: 0;
+        color: #d4d4d4;
+        font-size: 13px;
+        line-height: 1.7;
+    }
+
+    #admin-dashboard .admin-page-header .live-kicker {
+        color: #fca5a5;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 1.4px;
+    }
+
+
+    /* ==========================================
+       COMPACT KPI CARDS
+    ========================================== */
+
+    #admin-dashboard .admin-stats {
+        display: grid;
+        grid-template-columns: repeat(
+            4,
+            minmax(0, 1fr)
+        );
+        align-items: stretch;
+        gap: 14px;
+        margin: 0;
+    }
+
+    #admin-dashboard .admin-stat {
+        position: relative;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+
+        min-width: 0;
+        min-height: 135px;
+        height: auto;
+
+        gap: 10px;
+        padding: 18px;
+        margin: 0;
+
+        background: #ffffff;
+        border: 1px solid var(--ops-border);
+        border-radius: 15px;
+
+        box-shadow:
+            0 3px 10px rgba(0,0,0,.025);
+    }
+
+    #admin-dashboard .admin-stat:hover {
+        border-color: #fecaca;
+    }
+
+    #admin-dashboard .stat-copy {
+        flex: 1;
+        min-width: 0;
+    }
+
+    #admin-dashboard .stat-copy > span {
+        display: block;
+        color: var(--ops-muted);
+        font-size: 12px;
+        font-weight: 650;
+        line-height: 1.5;
+    }
+
+    #admin-dashboard .stat-copy > strong {
+        display: block;
+        margin: 9px 0 6px;
+        color: #171717;
+        font-size: clamp(22px, 2.3vw, 30px);
+        line-height: 1.25;
+        font-weight: 800;
+        overflow-wrap: anywhere;
+    }
+
+    #admin-dashboard .stat-copy > strong b {
+        font-size: inherit;
+    }
+
+    #admin-dashboard .stat-copy em,
+    #admin-dashboard .stat-copy em span {
+        font-size: 13px;
+        font-style: normal;
+        color: var(--ops-muted);
+    }
+
+    #admin-dashboard .stat-copy > small {
+        display: block;
+        font-size: 11px;
+        line-height: 1.5;
+        color: var(--ops-muted);
+    }
+
+    #admin-dashboard .admin-stat-icon {
+        display: grid;
+        place-items: center;
+
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+
+        border-radius: 11px;
+        background: #fee2e2;
+        color: #c90000;
+    }
+
+    #admin-dashboard .admin-stat-icon svg {
+        width: 21px;
+        height: 21px;
+    }
+
+    #admin-dashboard
+    .admin-stat:nth-child(2)
+    .admin-stat-icon {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    #admin-dashboard .barangay-coverage-stat {
+        display: grid;
+        grid-template-columns:
+            minmax(0, 1fr) 40px;
+        align-content: start;
+        overflow: visible;
+    }
+
+    #admin-dashboard .coverage-progress {
+        width: 100%;
+        height: 7px;
+        margin-top: 10px;
+        background: #e5e7eb;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    #admin-dashboard #coverage-progress-fill {
+        height: 100%;
+        background: #c90000;
+        border-radius: 20px;
+    }
+
+
+    /* ==========================================
+       GENERAL DASHBOARD PANELS
+    ========================================== */
+
+    #admin-dashboard .fm-ops-panel,
+    #admin-dashboard .attention-card,
+    #admin-dashboard .map-card,
+    #admin-dashboard .distribution-card,
+    #admin-dashboard .fm-admin-filter-panel {
+        min-width: 0;
+        height: auto;
+        margin: 0;
+        padding: 22px;
+
+        background: #ffffff;
+        border: 1px solid var(--ops-border);
+        border-radius: 16px;
+
+        box-shadow:
+            0 3px 12px rgba(0,0,0,.025);
+    }
+
+    #admin-dashboard .fm-ops-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    #admin-dashboard .fm-ops-heading h2 {
+        margin: 0 0 5px;
+        font-size: 18px;
+        font-weight: 750;
+        color: #171717;
+    }
+
+    #admin-dashboard .fm-ops-heading p {
+        margin: 0;
+        color: var(--ops-muted);
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    #admin-dashboard .fm-ops-icon {
+        display: grid;
+        place-items: center;
+
+        width: 40px;
+        height: 40px;
+        flex: 0 0 40px;
+
+        border-radius: 10px;
+        background: #fff0f0;
+        color: #c90000;
+    }
+
+    #admin-dashboard .fm-ops-icon svg {
+        width: 21px;
+        height: 21px;
+    }
+
+    #admin-dashboard .fm-ops-icon.green {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+
+    /* ==========================================
+       PRIORITY ALERTS
+    ========================================== */
+
+    #admin-dashboard .attention-card {
+        min-height: 0;
+        height: auto;
+        align-self: stretch;
+    }
+
+    #admin-dashboard .attention-card .panel-header {
+        margin-bottom: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #eeeeee;
+    }
+
+    #admin-dashboard .attention-card .panel-header h2 {
+        font-size: 18px;
+        font-weight: 750;
+    }
+
+    #admin-dashboard .attention-count {
+        background: #fee2e2;
+        color: #b91c1c;
+        font-weight: 750;
+        border-radius: 20px;
+    }
+
+    #admin-dashboard .attention-item {
+        display: grid;
+        grid-template-columns:
+            44px minmax(0, 1fr) auto;
+
+        align-items: center;
+        gap: 14px;
+        padding: 14px 0;
+    }
+
+    #admin-dashboard .attention-item strong {
+        font-size: 14px;
+        font-weight: 750;
+    }
+
+    #admin-dashboard .attention-item p {
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    #admin-dashboard .attention-item a {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+
+        min-height: 40px;
+        padding: 9px 14px;
+
+        border-radius: 8px;
+        background: #fff1f1;
+        border: 1px solid #fecaca;
+        color: #c90000;
+
+        font-size: 12px;
+        font-weight: 750;
+        text-decoration: none;
+    }
+
+    #admin-dashboard .attention-item a:hover {
+        background: #fee2e2;
+    }
+
+
+    /* ==========================================
+       QUICK ACTIONS AND NETWORK GRID
+    ========================================== */
+
+    #admin-dashboard .fm-ops-row {
+        display: grid;
+        grid-template-columns:
+            minmax(0, 1.65fr)
+            minmax(0, 1fr);
+
+        gap: 18px;
+        align-items: stretch;
+    }
+
+    #admin-dashboard .fm-ops-actions {
+        display: grid;
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    #admin-dashboard .fm-ops-action {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+
+        gap: 10px;
+        min-width: 0;
+        min-height: 155px;
+        padding: 15px;
+
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+
+        color: #171717;
+        background: #ffffff;
+        text-decoration: none !important;
+
+        transition:
+            background .2s,
+            border-color .2s,
+            transform .2s;
+    }
+
+    #admin-dashboard .fm-ops-action:hover {
+        background: #fffafa;
+        border-color: #fecaca;
+        transform: translateY(-2px);
+    }
+
+    #admin-dashboard .fm-ops-action-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+    }
+
+    #admin-dashboard .fm-ops-action-top > svg {
+        width: 17px;
+        height: 17px;
+        color: #a3a3a3;
+    }
+
+    #admin-dashboard .fm-ops-action strong {
+        font-size: 14px;
+        font-weight: 750;
+        line-height: 1.4;
+    }
+
+    #admin-dashboard .fm-ops-action small {
+        font-size: 12px;
+        line-height: 1.6;
+        color: var(--ops-muted);
+    }
+
+    #admin-dashboard .fm-ops-action-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+
+        margin-top: auto;
+        font-size: 11px;
+        font-weight: 750;
+        color: #c90000;
+    }
+
+    #admin-dashboard .fm-ops-action-link svg {
+        width: 15px;
+        height: 15px;
+    }
+
+
+    /* ==========================================
+       SHOP NETWORK DONUT CHART
+    ========================================== */
+
+    #admin-dashboard .fm-network-chart {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 0 22px;
+    }
+
+    #admin-dashboard .fm-network-donut {
+        position: relative;
+        display: grid;
+        place-items: center;
+
+        width: 175px;
+        height: 175px;
+        max-width: 100%;
+        aspect-ratio: 1;
+
+        border-radius: 50%;
+
+        background: conic-gradient(
+            #15803d 0% var(--online),
+            var(--offline-color)
+            var(--online) 100%
+        );
+    }
+
+    #admin-dashboard .fm-network-center {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+
+        width: 76%;
+        height: 76%;
+        border-radius: 50%;
+        background: #ffffff;
+    }
+
+    #admin-dashboard .fm-network-center strong {
+        color: #171717;
+        font-size: 32px;
+        font-weight: 800;
+    }
+
+    #admin-dashboard .fm-network-center small {
+        color: #6b7280;
+        font-size: 11px;
+    }
+
+    #admin-dashboard .fm-network-legend {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    #admin-dashboard .fm-network-item {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 13px;
+        color: #525252;
+    }
+
+    #admin-dashboard .fm-network-item strong {
+        margin-left: auto;
+        color: #171717;
+        font-weight: 750;
+    }
+
+    #admin-dashboard .fm-network-dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        flex: 0 0 10px;
+        border-radius: 50%;
+    }
+
+    #admin-dashboard .fm-network-dot.online {
+        background: #15803d;
+    }
+
+    #admin-dashboard .fm-network-dot.offline {
+        background: #9ca3af;
+    }
+
+    #admin-dashboard .fm-network-total {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+
+        border-top: 1px solid #eeeeee;
+        padding-top: 14px;
+        font-size: 12px;
+        color: #6b7280;
+    }
+
+    #admin-dashboard .fm-network-total strong {
+        color: #171717;
+        font-size: 17px;
+    }
+
+
+    /* ==========================================
+       BARANGAY FILTER
+    ========================================== */
+
+    #admin-dashboard .fm-ops-filter {
+        position: relative;
+        overflow: visible;
+    }
+
+    #admin-dashboard #fm-ops-picker-slot {
+        width: 100%;
+        max-width: 500px;
+    }
+
+    #admin-dashboard .barangay-picker {
+        position: relative;
+        min-width: 0;
+        margin-top: 0;
+    }
+
+    #admin-dashboard .barangay-picker-trigger {
+        width: 100%;
+        min-height: 45px;
+        background: #ffffff;
+        border: 1px solid #d1d5db;
+        border-radius: 9px;
+        padding: 10px 12px;
+        color: #171717;
+    }
+
+    #admin-dashboard .barangay-picker-name {
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-overflow: initial;
+    }
+
+    #admin-dashboard .barangay-picker-trigger svg {
+        color: #c90000;
+    }
+
+    #admin-dashboard .barangay-picker-menu {
+        z-index: 1100;
+    }
+
+    #admin-dashboard .fm-ops-label-toggle {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+
+        margin: 15px 0 0;
+        font-size: 13px;
+        color: #525252;
+        cursor: pointer;
+    }
+
+    #admin-dashboard .fm-ops-label-toggle input {
+        width: 17px;
+        height: 17px;
+        accent-color: #c90000;
+    }
+
+
+    /* ==========================================
+       LIVE DISPATCH MAP
+    ========================================== */
+
+    #admin-dashboard .admin-bottom-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+        margin: 0;
+        min-width: 0;
+    }
+
+    #admin-dashboard .map-card {
+        width: 100%;
+        overflow: hidden;
+    }
+
+    #admin-dashboard .map-card .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-bottom: 14px;
+    }
+
+    #admin-dashboard .map-card .panel-header h2 {
+        font-size: 18px;
+        line-height: 1.4;
+    }
+
+    #admin-dashboard #adminDispatchMap {
+        width: 100%;
+        height: clamp(350px, 54vh, 580px);
+        min-height: 320px;
+        overflow: hidden;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        z-index: 0;
+    }
+
+    #admin-dashboard .map-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        font-size: 11px;
+    }
+
+    #admin-dashboard[data-fm-labels="off"]
+    .barangay-map-label {
+        display: none !important;
+    }
+
+    #admin-dashboard .barangay-map-label {
+        font-size: 10px;
+        font-weight: 650;
+    }
+
+    #admin-dashboard .map-data-attribution {
+        display: block;
+        margin-top: 12px;
+        font-size: 10px;
+        line-height: 1.5;
+        color: #737373;
+    }
+
+
+    /* ==========================================
+       COVERAGE ANALYTICS
+    ========================================== */
+
+    #admin-dashboard .fm-ops-coverage {
+        margin: 12px 0 20px;
+        scroll-margin-top: 20px;
+    }
+
+    #admin-dashboard .fm-coverage-metrics {
+        display: grid;
+        grid-template-columns:
+            repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    #admin-dashboard .fm-coverage-metric {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+
+        padding: 16px;
+        min-width: 0;
+
+        background: #f9fafb;
+        border: 1px solid #eeeeee;
+        border-radius: 11px;
+    }
+
+    #admin-dashboard .fm-coverage-metric span {
+        font-size: 12px;
+        font-weight: 650;
+        color: #525252;
+    }
+
+    #admin-dashboard .fm-coverage-metric strong {
+        font-size: 28px;
+        line-height: 1.25;
+        font-weight: 800;
+        color: #171717;
+    }
+
+    #admin-dashboard .fm-coverage-metric small {
+        font-size: 11px;
+        line-height: 1.6;
+        color: #6b7280;
+    }
+
+    #admin-dashboard .fm-coverage-metric.covered {
+        background: #f0fdf4;
+        border-color: #bbf7d0;
+    }
+
+    #admin-dashboard .fm-coverage-metric.covered strong {
+        color: #15803d;
+    }
+
+    #admin-dashboard .fm-coverage-metric.uncovered {
+        background: #fff7ed;
+        border-color: #fed7aa;
+    }
+
+    #admin-dashboard .fm-coverage-metric.uncovered strong {
+        color: #b45309;
+    }
+
+    #admin-dashboard .coverage-chart-scroll {
+        max-height: 350px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-width: thin;
+    }
+
+
+    /* ==========================================
+       RESPONSIVE TABLET
+    ========================================== */
+
+    @@media (max-width: 1250px) {
+
+        #admin-dashboard .admin-stats {
+            grid-template-columns:
+                repeat(2, minmax(0, 1fr));
+        }
+
+        #admin-dashboard .fm-ops-row {
+            grid-template-columns:
+                minmax(0, 1fr);
+        }
+
+    }
+
+    @@media (max-width: 900px) {
+
+        #admin-dashboard {
+            padding: 20px 18px 30px;
+            gap: 16px;
+        }
+
+    }
+
+
+    /* ==========================================
+       RESPONSIVE MOBILE
+    ========================================== */
+
+    @@media (max-width: 600px) {
+
+        #admin-dashboard {
+            padding: 15px 12px 25px;
+            gap: 14px;
+        }
+
+        #admin-dashboard .admin-page-header {
+            padding: 20px;
+            border-radius: 14px;
+        }
+
+        #admin-dashboard .admin-page-header h1 {
+            font-size: 26px;
+        }
+
+        #admin-dashboard .admin-stats {
+            gap: 9px;
+        }
+
+        #admin-dashboard .admin-stat {
+            min-height: 125px;
+            padding: 13px;
+        }
+
+        #admin-dashboard .stat-copy > strong {
+            font-size: 23px;
+        }
+
+        #admin-dashboard .stat-copy > span {
+            font-size: 11px;
+        }
+
+        #admin-dashboard .admin-stat-icon {
+            width: 32px;
+            height: 32px;
+            flex-basis: 32px;
+        }
+
+        #admin-dashboard .admin-stat-icon svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        #admin-dashboard .barangay-coverage-stat {
+            grid-template-columns:
+                minmax(0, 1fr) 32px;
+        }
+
+        #admin-dashboard .fm-ops-panel,
+        #admin-dashboard .attention-card,
+        #admin-dashboard .map-card,
+        #admin-dashboard .distribution-card,
+        #admin-dashboard .fm-admin-filter-panel {
+            padding: 16px;
+            border-radius: 14px;
+        }
+
+        #admin-dashboard .fm-ops-actions {
+            gap: 9px;
+        }
+
+        #admin-dashboard .fm-ops-action {
+            min-height: 145px;
+            padding: 12px;
+        }
+
+        #admin-dashboard .fm-ops-action strong {
+            font-size: 13px;
+        }
+
+        #admin-dashboard .fm-ops-action small {
+            font-size: 11px;
+        }
+
+        #admin-dashboard .attention-item {
+            grid-template-columns:
+                36px minmax(0, 1fr);
+        }
+
+        #admin-dashboard .attention-item a {
+            grid-column: 2;
+            justify-self: start;
+        }
+
+        #admin-dashboard .fm-coverage-metrics {
+            grid-template-columns:
+                minmax(0, 1fr);
+        }
+
+        #admin-dashboard #adminDispatchMap {
+            height: 350px;
+            min-height: 280px;
+        }
+
+    }
+
+    @@media (max-width: 360px) {
+
+        #admin-dashboard .admin-stats,
+        #admin-dashboard .fm-ops-actions {
+            grid-template-columns:
+                minmax(0, 1fr);
+        }
+
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+
+        #admin-dashboard *,
+        #admin-dashboard *::before,
+        #admin-dashboard *::after {
+            transition: none !important;
+            animation: none !important;
+        }
+
+    }
+
+</style>
+
+
+<script>
+
+(function () {
+
+    function initializeOperationsCenter() {
+
+        const root = document.getElementById(
+            'admin-dashboard'
+        );
+
+        if (!root || root.dataset.opsInitialized) {
+            return;
+        }
+
+        root.dataset.opsInitialized = 'true';
+
+        const stats = root.querySelector(
+            '.admin-stats'
+        );
+
+        const attention = root.querySelector(
+            '.attention-card'
+        );
+
+        const operations = document.getElementById(
+            'fm-ops-row'
+        );
+
+        const mapPanel = root.querySelector(
+            '.admin-bottom-grid'
+        );
+
+        const chartPanel = root.querySelector(
+            '.barangay-distribution-card'
+        );
+
+        const coverage = document.getElementById(
+            'fm-ops-coverage'
+        );
+
+        const newFilter = document.getElementById(
+            'fm-ops-filter'
+        );
+
+        const picker = document.getElementById(
+            'barangay-picker'
+        );
+
+        const pickerStatus = document.getElementById(
+            'barangay-picker-status'
+        );
+
+        const previousFilter = root.querySelector(
+            '.fm-admin-filter-panel'
+        );
+
+
+        /* ======================================
+           UPDATE PAGE HEADING
+        ====================================== */
+
+        const kicker = root.querySelector(
+            '.admin-page-header .live-kicker'
+        );
+
+        if (kicker) {
+            kicker.textContent =
+                'FIXMOTO - OPERATIONS CENTER';
+        }
+
+
+        /* ======================================
+           MOVE EXISTING PRIORITY ALERTS
+        ====================================== */
+
+        if (attention) {
+
+            const title = attention.querySelector(
+                '.panel-header h2'
+            );
+
+            if (title) {
+                title.textContent = 'Priority Alerts';
+            }
+
+        }
+
+
+        /* ======================================
+           REUSE EXISTING BARANGAY FILTER
+        ====================================== */
+
+        let activeFilter = previousFilter || newFilter;
+
+        if (!previousFilter && newFilter && picker) {
+
+            const slot = document.getElementById(
+                'fm-ops-picker-slot'
+            );
+
+            if (slot) {
+
+                slot.appendChild(picker);
+
+                if (pickerStatus) {
+                    slot.appendChild(pickerStatus);
+                }
+
+                newFilter.hidden = false;
+
+            }
+
+        }
+
+
+        /* ======================================
+           REARRANGE DASHBOARD COMPONENTS
+        ====================================== */
+
+        if (stats && stats.parentElement === root) {
+
+            let anchor = stats;
+
+            [
+                attention,
+                operations,
+                activeFilter,
+                mapPanel,
+                chartPanel
+
+            ].filter(Boolean).forEach(element => {
+
+                anchor.after(element);
+
+                anchor = element;
+
+            });
+
+        }
+
+
+        /* ======================================
+           ADD COVERAGE ANALYTICS TO CHART
+        ====================================== */
+
+        if (chartPanel && coverage) {
+
+            const chartScroll = chartPanel.querySelector(
+                '.coverage-chart-scroll'
+            );
+
+            if (
+                chartScroll &&
+                chartScroll.parentElement === chartPanel
+            ) {
+
+                chartPanel.insertBefore(
+                    coverage,
+                    chartScroll
+                );
+
+            } else {
+
+                chartPanel.prepend(coverage);
+
+            }
+
+        }
+
+
+        /* ======================================
+           BARANGAY LABEL VISIBILITY
+        ====================================== */
+
+        let labelToggle = document.getElementById(
+            'fm-admin-label-toggle'
+        );
+
+        if (!labelToggle) {
+
+            labelToggle = document.getElementById(
+                'fm-ops-label-toggle'
+            );
+
+            const labelControl = document.getElementById(
+                'fm-ops-label-control'
+            );
+
+            if (previousFilter && labelControl) {
+
+                previousFilter.appendChild(
+                    labelControl
+                );
+
+            }
+
+        }
+
+        function updateLabels() {
+
+            root.dataset.fmLabels =
+                labelToggle && labelToggle.checked
+                    ? 'on'
+                    : 'off';
+
+        }
+
+        if (labelToggle) {
+
+            labelToggle.addEventListener(
+                'change',
+                updateLabels
+            );
+
+        }
+
+        updateLabels();
+
+
+        /* ======================================
+           SYNCHRONIZE COVERAGE COUNTS
+        ====================================== */
+
+        const existingCovered = document.getElementById(
+            'covered-barangay-count'
+        );
+
+        const existingTotal = document.getElementById(
+            'total-barangay-count'
+        );
+
+        function syncCoverage() {
+
+            if (!existingCovered || !existingTotal) {
+                return;
+            }
+
+            const covered = parseInt(
+                existingCovered.textContent.trim(),
+                10
+            );
+
+            const total = parseInt(
+                existingTotal.textContent.trim(),
+                10
+            );
+
+            if (
+                !Number.isFinite(covered) ||
+                !Number.isFinite(total)
+            ) {
+                return;
+            }
+
+            const uncovered = Math.max(
+                0,
+                total - covered
+            );
+
+            const values = {
+
+                'fm-covered-value': covered,
+
+                'fm-uncovered-value': uncovered,
+
+                'fm-total-value': total
+
+            };
+
+            Object.entries(values).forEach(
+                ([id, value]) => {
+
+                    const element =
+                        document.getElementById(id);
+
+                    if (element) {
+                        element.textContent = value;
+                    }
+
+                }
+            );
+
+        }
+
+        syncCoverage();
+
+        if (
+            typeof MutationObserver !== 'undefined' &&
+            existingCovered &&
+            existingTotal
+        ) {
+
+            const observer = new MutationObserver(
+                syncCoverage
+            );
+
+            [existingCovered, existingTotal].forEach(
+                element => {
+
+                    observer.observe(element, {
+
+                        childList: true,
+
+                        characterData: true,
+
+                        subtree: true
+
+                    });
+
+                }
+            );
+
+        }
+
+
+        /* ======================================
+           RESIZE EXISTING LEAFLET MAP
+        ====================================== */
+
+        const mapElement = document.getElementById(
+            'adminDispatchMap'
+        );
+
+        function refreshMapSize() {
+
+            if (
+                typeof adminMap !== 'undefined' &&
+                typeof adminMap.invalidateSize === 'function'
+            ) {
+
+                adminMap.invalidateSize({
+                    pan: false
+                });
+
+            }
+
+        }
+
+        requestAnimationFrame(refreshMapSize);
+
+        if (
+            mapElement &&
+            typeof ResizeObserver !== 'undefined'
+        ) {
+
+            const mapObserver = new ResizeObserver(
+                refreshMapSize
+            );
+
+            mapObserver.observe(mapElement);
+
+        }
+
+
+        /* ======================================
+           INITIALIZE ICONS
+        ====================================== */
+
+        window.lucide?.createIcons?.();
+
+    }
+
+    if (document.readyState === 'loading') {
+
+        document.addEventListener(
+
+            'DOMContentLoaded',
+
+            initializeOperationsCenter,
+
+            { once: true }
+
+        );
+
+    } else {
+
+        initializeOperationsCenter();
+
+    }
+
+})();
 
 </script>
 

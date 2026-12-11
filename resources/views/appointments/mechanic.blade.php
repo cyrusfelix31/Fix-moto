@@ -31,12 +31,11 @@
         '16:00',
     ];
 
-    $selectedDays = array_map(
-        'intval',
-        $profile->appointment_days ?? array_keys($days)
-    );
-
-    $selectedSlots = $profile->appointment_slots ?? $slots;
+    $defaultDays = $profile->appointment_days ?? array_keys($days);
+    $defaultSlots = $profile->appointment_slots ?? $slots;
+    $scheduleMembers = $profile->activeMembers()->orderBy('name')->get();
+    $editingSchedule = (string) old('schedule_form') === '1';
+    $allHours = array_map(fn ($hour) => sprintf('%02d:00', $hour), range(0, 23));
 
     $counts = \App\Models\Appointment::query()
         ->where('mechanic_profile_id', $profile->id)
@@ -47,7 +46,7 @@
     $groups = [
         [
             'title' => 'Incoming Appointment Requests',
-            'description' => 'Select a qualified mechanic before confirming an appointment.',
+            'description' => 'Requested mechanics are assigned automatically. Confirm or decline the appointment.',
             'icon' => 'calendar-plus',
             'statuses' => ['pending'],
             'empty' => 'No incoming appointments yet',
@@ -1228,37 +1227,10 @@
                     value="{{ $enabled ? 0 : 1 }}"
                 >
 
-                @foreach($selectedDays as $day)
-
-                    <input
-                        type="hidden"
-                        name="days[]"
-                        value="{{ $day }}"
-                    >
-
-                @endforeach
-
-                @foreach($selectedSlots as $slot)
-
-                    <input
-                        type="hidden"
-                        name="slots[]"
-                        value="{{ $slot }}"
-                    >
-
-                @endforeach
-
                 <button
                     type="submit"
                     class="fma-btn {{ $enabled ? '' : 'green' }}"
-                    @disabled(
-                        !$enabled &&
-                        (
-                            !$verified ||
-                            empty($selectedDays) ||
-                            empty($selectedSlots)
-                        )
-                    )
+                    @disabled(!$enabled && !$verified)
                 >
 
                     <i data-lucide="power"></i>
@@ -1278,159 +1250,87 @@
              MANAGE APPOINTMENT SCHEDULE
         ======================================= --}}
 
-        <details class="fma-schedule">
-
+        <details class="fma-schedule" @if($editingSchedule) open @endif>
             <summary>
-
                 <i data-lucide="settings"></i>
-
-                Manage Appointment Schedule
-
-                <i
-                    data-lucide="chevron-down"
-                    class="fma-chevron"
-                ></i>
-
+                Manage Mechanic Availability
+                <i data-lucide="chevron-down" class="fma-chevron"></i>
             </summary>
 
-            <form
-                method="POST"
-                action="{{ route('mechanic.appointments.settings') }}"
-                class="fma-schedule-form"
-            >
+            <p class="fma-schedule-note">
+                Set the available booking days and hours of each mechanic separately.
+                Changes apply to new bookings only. Existing appointments remain unchanged.
+            </p>
 
-                @csrf
+            @forelse($scheduleMembers as $scheduleMember)
+                @php
+                    $editingMember = $editingSchedule && (string) old('member_id') === (string) $scheduleMember->id;
+                    $memberDays = array_map('intval', (array) ($editingMember
+                        ? old('days', []) : ($scheduleMember->appointment_days ?? $defaultDays)));
+                    $memberSlots = (array) ($editingMember
+                        ? old('slots', []) : ($scheduleMember->appointment_slots ?? $defaultSlots));
+                    $shownSlots = array_values(array_unique(array_merge($slots, array_intersect($allHours, $memberSlots))));
+                    sort($shownSlots, SORT_STRING);
+                    $extraSlots = array_values(array_diff($allHours, $shownSlots));
+                @endphp
+                <details style="border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:12px;background:#fff" @if($editingMember) open @endif>
+                    <summary style="cursor:pointer;font-weight:700">
+                        <i data-lucide="user-round"></i>
+                        <span>{{ $scheduleMember->name }}</span>
+                        <span style="margin-left:auto;font-size:12px;color:{{ count($memberDays) && count($memberSlots) ? '#15803d' : '#b91c1c' }}">
+                            {{ count($memberDays) && count($memberSlots) ? count($memberDays).' days / '.count($memberSlots).' hours' : 'Unavailable for booking' }}
+                        </span>
+                    </summary>
+                    <p class="fma-schedule-note">Specialization: {{ $scheduleMember->specialization ?? 'Not specified' }}</p>
+                    <form method="POST" action="{{ route('mechanic.appointments.settings') }}" class="fma-schedule-form">
+                        @csrf
+                        <input type="hidden" name="schedule_form" value="1">
+                        <input type="hidden" name="member_id" value="{{ $scheduleMember->id }}">
 
-                <div class="fma-field">
+                        <h3>Available Booking Days</h3>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+                            <button type="button" class="fma-btn secondary" data-schedule-target="days" data-schedule-value="1">Select all days</button>
+                            <button type="button" class="fma-btn secondary" data-schedule-target="days" data-schedule-value="0">Clear days</button>
+                        </div>
+                        <div class="fma-choice-grid">
+                            @foreach($days as $number => $day)
+                                <label class="fma-choice">
+                                    <input type="checkbox" name="days[]" value="{{ $number }}" @checked(in_array($number, $memberDays, true))>
+                                    {{ $day }}
+                                </label>
+                            @endforeach
+                        </div>
 
-                    <label for="appointment-enabled">
-                        Accept new appointments
-                    </label>
-
-                    <select
-                        id="appointment-enabled"
-                        name="enabled"
-                        required
-                    >
-
-                        <option
-                            value="1"
-                            @selected((string) old(
-                                'enabled',
-                                $enabled ? '1' : '0'
-                            ) === '1')
-                        >
-                            Enabled
-                        </option>
-
-                        <option
-                            value="0"
-                            @selected((string) old(
-                                'enabled',
-                                $enabled ? '1' : '0'
-                            ) === '0')
-                        >
-                            Disabled
-                        </option>
-
-                    </select>
-
-                </div>
-
-
-                {{-- AVAILABLE DAYS --}}
-
-                <h3>Available Booking Days</h3>
-
-                <div class="fma-choice-grid">
-
-                    @foreach($days as $number => $day)
-
-                        <label class="fma-choice">
-
-                            <input
-                                type="checkbox"
-                                name="days[]"
-                                value="{{ $number }}"
-                                @checked(in_array(
-                                    $number,
-                                    array_map(
-                                        'intval',
-                                        (array) old(
-                                            'days',
-                                            $selectedDays
-                                        )
-                                    ),
-                                    true
-                                ))
-                            >
-
-                            {{ $day }}
-
-                        </label>
-
-                    @endforeach
-
-                </div>
-
-
-                {{-- AVAILABLE TIME SLOTS --}}
-
-                <h3>Available Time Slots (PHT)</h3>
-
-                <div class="fma-choice-grid">
-
-                    @foreach($slots as $slot)
-
-                        <label class="fma-choice">
-
-                            <input
-                                type="checkbox"
-                                name="slots[]"
-                                value="{{ $slot }}"
-                                @checked(in_array(
-                                    $slot,
-                                    (array) old(
-                                        'slots',
-                                        $selectedSlots
-                                    ),
-                                    true
-                                ))
-                            >
-
-                            {{ \Carbon\Carbon::createFromFormat(
-                                'H:i',
-                                $slot
-                            )->format('h:i A') }}
-
-                        </label>
-
-                    @endforeach
-
-                </div>
-
-                <p class="fma-schedule-note">
-
-                    One appointment per time slot.
-                    Schedule changes apply to new
-                    appointment requests only.
-                    Existing bookings will remain unchanged.
-
-                </p>
-
-                <button
-                    type="submit"
-                    class="fma-btn green"
-                >
-
-                    <i data-lucide="check"></i>
-
-                    Save Schedule
-
-                </button>
-
-            </form>
-
+                        <h3>Available Time Slots (PHT)</h3>
+                        <button type="button" class="fma-btn secondary" data-schedule-target="slots" data-schedule-value="0" style="margin-bottom:10px">Clear time slots</button>
+                        <div class="fma-choice-grid">
+                            @foreach($shownSlots as $slot)
+                                <label class="fma-choice">
+                                    <input type="checkbox" name="slots[]" value="{{ $slot }}" @checked(in_array($slot, $memberSlots, true))>
+                                    {{ \Carbon\Carbon::createFromFormat('H:i', $slot)->format('h:i A') }}
+                                </label>
+                            @endforeach
+                        </div>
+                        @if(count($extraSlots))
+                            <details style="margin-top:14px">
+                                <summary style="cursor:pointer;font-weight:700">Add more hours</summary>
+                                <div class="fma-choice-grid" style="margin-top:12px">
+                                    @foreach($extraSlots as $slot)
+                                        <label class="fma-choice">
+                                            <input type="checkbox" name="slots[]" value="{{ $slot }}" @checked(in_array($slot, $memberSlots, true))>
+                                            {{ \Carbon\Carbon::createFromFormat('H:i', $slot)->format('h:i A') }}
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </details>
+                        @endif
+                        <p class="fma-schedule-note">Uncheck days or hours to remove availability. Clear all days or hours to pause this mechanic's new bookings. One appointment per mechanic per time slot.</p>
+                        <button type="submit" class="fma-btn green"><i data-lucide="check"></i> Save {{ $scheduleMember->name }}'s Schedule</button>
+                    </form>
+                </details>
+            @empty
+                <p class="fma-schedule-note">No active mechanics. Add or activate a mechanic in Mechanic Team first.</p>
+            @endforelse
         </details>
 
     </section>
@@ -1528,6 +1428,10 @@
                                     )
                             );
                     }
+
+                    $automaticMemberId = $appointment->requested_mechanic_id
+                        ?? $appointment->mechanic_shop_member_id;
+                    $automaticMember = $qualifiedMembers->firstWhere('id', (int) $automaticMemberId);
 
                     $appointmentDate =
                         \Carbon\CarbonImmutable::parse(
@@ -1730,6 +1634,16 @@
                     </div>
 
 
+                    @if($appointment->requested_mechanic_id)
+                        <div class="fma-notes">
+                            <strong>Rider's Requested Mechanic</strong>
+                            {{ $appointment->requestedMechanic?->name ?? 'Mechanic unavailable' }}
+                            @if($appointment->status === 'pending')
+                                <p>{{ $appointment->mechanic_shop_member_id ? 'Automatically assigned. Awaiting shop confirmation.' : 'Requested mechanic will be assigned when the shop accepts.' }}</p>
+                            @endif
+                        </div>
+                    @endif
+
                     {{-- PROBLEM DESCRIPTION --}}
 
                     @if($appointment->notes)
@@ -1810,10 +1724,19 @@
 
                                         <label for="mechanic-{{ $appointment->id }}">
 
-                                            Assign Qualified Mechanic
+                                            {{ $automaticMemberId ? 'Requested Mechanic (Automatic Assignment)' : 'Assign Qualified Mechanic' }}
 
                                         </label>
 
+                                        @if($automaticMemberId)
+                                            <input type="text"
+                                                id="mechanic-{{ $appointment->id }}"
+                                                value="{{ $appointment->requestedMechanic?->name ?? $appointment->member?->name ?? 'Mechanic unavailable' }}"
+                                                readonly>
+                                            @if(!$automaticMember)
+                                                <p style="color:#b91c1c">Requested mechanic is no longer active or qualified. Decline this request.</p>
+                                            @endif
+                                        @else
                                         <select
                                             id="mechanic-{{ $appointment->id }}"
                                             name="member_id"
@@ -1831,15 +1754,20 @@
 
                                             @foreach($qualifiedMembers as $member)
 
-                                                <option value="{{ $member->id }}">
+                                                <option value="{{ $member->id }}"
+                                                    @selected((int) $appointment->requested_mechanic_id === (int) $member->id)>
 
                                                     {{ $member->name }}
+                                                    @if((int) $appointment->requested_mechanic_id === (int) $member->id)
+                                                        (Requested by rider)
+                                                    @endif
 
                                                 </option>
 
                                             @endforeach
 
                                         </select>
+                                        @endif
 
                                     </div>
 
@@ -1848,7 +1776,7 @@
                                         class="fma-btn green"
                                         @disabled(
                                             !$verified ||
-                                            $qualifiedMembers->isEmpty()
+                                            ($automaticMemberId ? !$automaticMember : $qualifiedMembers->isEmpty())
                                         )
                                     >
 
@@ -1948,7 +1876,7 @@
 
                             $actionLabel = match($action) {
 
-                                'check_in' => 'Confirm Check-in',
+                                'check_in' => 'Confirm Arrival',
 
                                 'start' => 'Start Repair',
 
@@ -2158,6 +2086,17 @@
 {{-- INITIALIZE LUCIDE ICONS --}}
 
 <script>
+
+document.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-schedule-target]');
+    if (!button) return;
+    const form = button.closest('.fma-schedule-form');
+    if (!form) return;
+    const name = button.dataset.scheduleTarget === 'days' ? 'days[]' : 'slots[]';
+    form.querySelectorAll('input[type="checkbox"]').forEach(function (input) {
+        if (input.name === name) input.checked = button.dataset.scheduleValue === '1';
+    });
+});
 
 document.addEventListener(
     'DOMContentLoaded',

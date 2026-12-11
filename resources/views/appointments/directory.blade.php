@@ -96,6 +96,7 @@
         .appointment-directory-heading p {
             font-size: 13px;
         }
+
     }
 
     @@media (max-width: 480px) {
@@ -107,10 +108,10 @@
         .appointment-directory-heading {
             margin-bottom: 18px;
         }
+
     }
 
 </style>
-
 
 <div class="appointment-directory-page">
 
@@ -121,18 +122,14 @@
         <div>
 
             <span class="appointment-directory-kicker">
-
                 FIXMOTO / SCHEDULED SERVICES
-
             </span>
 
             <h1>Find a mechanic shop</h1>
 
             <p>
-
                 Choose a trusted mechanic shop and
                 schedule your vehicle repair.
-
             </p>
 
         </div>
@@ -144,7 +141,6 @@
         </div>
 
     </header>
-
 
     {{-- VALIDATION ERROR --}}
 
@@ -161,7 +157,6 @@
         </div>
 
     @endif
-
 
     {{-- MECHANIC SHOP DIRECTORY --}}
 

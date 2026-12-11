@@ -149,6 +149,8 @@
 
         @csrf
 
+        <input type="hidden" name="shop_id" id="shop" value="{{ $preferredShopId }}">
+
 
         {{-- ======================================
              STEP 1: SELECT VEHICLE
@@ -470,8 +472,26 @@
         </section>
 
 
+        {{-- STEP 3: PREFERRED MECHANIC --}}
+        <section class="apt-card">
+            <div class="booking-section-header">
+                <div class="booking-section-icon"><i data-lucide="user-round"></i></div>
+                <div>
+                    <h2>3. Select Mechanic</h2>
+                    <p>Choose a mechanic qualified for all selected services. Your selected mechanic is assigned automatically when you book.</p>
+                </div>
+            </div>
+            <div class="booking-field">
+                <label for="requested-mechanic">Preferred Mechanic <span class="booking-required">*</span></label>
+                <select id="requested-mechanic" name="requested_mechanic_id" required disabled>
+                    <option value="">Select a qualified mechanic</option>
+                </select>
+                <p id="mechanic-message" class="booking-field-description" aria-live="polite">Select your required services first.</p>
+            </div>
+        </section>
+
         {{-- ======================================
-             STEP 3: APPOINTMENT SCHEDULE
+             STEP 4: APPOINTMENT SCHEDULE
         ======================================= --}}
 
         <section class="apt-card">
@@ -484,10 +504,10 @@
 
                 <div>
 
-                    <h2>3. Appointment Schedule</h2>
+                    <h2>4. Appointment Schedule</h2>
 
                     <p>
-                        Select your preferred date and available time.
+                        Select a date and an available time for your chosen mechanic.
                     </p>
 
                 </div>
@@ -495,7 +515,7 @@
             </div>
 
 
-            <div class="booking-schedule-grid">
+            <div class="booking-schedule-grid" style="grid-template-columns: minmax(0, 1fr);">
 
                 {{-- APPOINTMENT DATE --}}
 
@@ -521,30 +541,10 @@
                             'date',
                             now('Asia/Manila')->toDateString()
                         ) }}"
-                        required
+                        required disabled
                     >
 
                 </div>
-
-
-                {{-- CHECK AVAILABILITY BUTTON --}}
-
-                <div class="booking-field booking-check-field">
-
-                    <button
-                        type="button"
-                        class="apt-btn"
-                        id="find-shops"
-                    >
-
-                        <i data-lucide="calendar-check"></i>
-
-                        Check Availability
-
-                    </button>
-
-                </div>
-
             </div>
 
 
@@ -557,48 +557,7 @@
                 aria-live="polite"
             >
 
-                Select your services and preferred date,
-                then check availability.
-
-            </div>
-
-
-            {{-- MECHANIC SHOP SELECTION --}}
-
-            <div class="booking-field">
-
-                <label for="shop">
-
-                    Mechanic Shop
-
-                    <span class="booking-required">*</span>
-
-                </label>
-
-                <select
-                    name="shop_id"
-                    id="shop"
-                    required
-                    disabled
-                >
-
-                    <option value="">
-                        Select mechanic shop
-                    </option>
-
-                </select>
-
-                <div
-                    id="shop-address"
-                    class="booking-address-preview"
-                    hidden
-                >
-
-                    <i data-lucide="map-pin"></i>
-
-                    <span id="shop-address-text"></span>
-
-                </div>
+                Select a qualified mechanic first.
 
             </div>
 
@@ -636,59 +595,10 @@
                         <i data-lucide="clock"></i>
 
                         <span>
-                            Check availability to see available time slots.
+                            Select a mechanic and date to see available time slots.
                         </span>
 
                     </div>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        {{-- ======================================
-             STEP 4: ADDITIONAL INFORMATION
-        ======================================= --}}
-
-        <section class="apt-card">
-
-            <div class="booking-section-header">
-
-                <div class="booking-section-icon">
-                    <i data-lucide="clipboard-list"></i>
-                </div>
-
-                <div>
-
-                    <h2>4. Additional Information</h2>
-
-                    <p>
-                        Provide more details about your vehicle problem.
-                    </p>
-
-                </div>
-
-            </div>
-
-            <div class="booking-field">
-
-                <label for="notes">
-                    Describe the problem (optional)
-                </label>
-
-                <textarea
-                    name="notes"
-                    id="notes"
-                    rows="4"
-                    maxlength="1000"
-                    placeholder="Describe the issue, unusual sounds, or other concerns..."
-                >{{ old('notes') }}</textarea>
-
-                <div class="booking-character-count">
-
-                    <span id="notes-count">0</span>/1000 characters
 
                 </div>
 
@@ -799,6 +709,11 @@
 
                 </div>
 
+
+                <div class="booking-review-item">
+                    <i data-lucide="user-round"></i>
+                    <div><small>Requested Mechanic</small><strong id="review-mechanic">Not selected</strong></div>
+                </div>
 
                 {{-- SERVICES SUMMARY --}}
 
@@ -913,17 +828,14 @@
         const submit =
             document.getElementById('submit-apt');
 
-        const findButton =
-            document.getElementById('find-shops');
+        const mechanic = document.getElementById('requested-mechanic');
+        const mechanicMessage = document.getElementById('mechanic-message');
+        const reviewMechanic = document.getElementById('review-mechanic');
+        const oldMechanic = @json((string) old('requested_mechanic_id', ''));
 
         const timeSlots =
             document.getElementById('available-time-slots');
 
-        const address =
-            document.getElementById('shop-address');
-
-        const addressText =
-            document.getElementById('shop-address-text');
 
         const selectedCount =
             document.getElementById('selected-service-count');
@@ -937,11 +849,6 @@
         const limitMessage =
             document.getElementById('service-limit-message');
 
-        const notes =
-            document.getElementById('notes');
-
-        const notesCount =
-            document.getElementById('notes-count');
 
         const reviewVehicle =
             document.getElementById('review-vehicle');
@@ -961,8 +868,6 @@
         const preferredShop =
             @json($preferredShopId);
 
-        const oldShop =
-            @json((string) old('shop_id', ''));
 
         const oldTime =
             @json((string) old('time', ''));
@@ -974,7 +879,6 @@
 
         let serial = 0;
 
-        let restoreOldSelection = true;
 
 
         // GET SELECTED SERVICES
@@ -1091,8 +995,14 @@
 
                 && selectedShop.slots.includes(time.value);
 
+            const eligible = selectedShop?.mechanics_by_slot?.[time.value] || [];
+            const validMechanic = !!mechanic.value && eligible.some(m => String(m.id) === mechanic.value);
+            reviewMechanic.textContent = mechanic.value ? mechanic.selectedOptions[0]?.textContent : 'Not selected';
+
             submit.disabled = !(
-                vehicle
+                validMechanic
+                && eligible.length > 0
+                && vehicle
                 && services.length > 0
                 && services.length <= 10
                 && date.value
@@ -1171,489 +1081,134 @@
         }
 
 
-        // RESET AVAILABILITY
-
-        function resetAvailability() {
-
-            serial++;
-
-            shops = [];
-
-            shop.replaceChildren(
-                new Option('Select mechanic shop', '')
-            );
-
-            shop.disabled = true;
-
-            time.value = '';
-
-            address.hidden = true;
-
-            addressText.textContent = '';
-
-            findButton.disabled = false;
-
-            showTimePlaceholder(
-                'Check availability to see available time slots.'
-            );
-
-            updateReview();
-
+        function currentShop() {
+            return shops.find(item => String(item.id) === shop.value);
         }
-
-
-        // SELECT TIME SLOT
-
-        function selectTime(value) {
-
-            const selectedShop = shops.find(
-                item => String(item.id) === shop.value
-            );
-
-            if (
-                !selectedShop ||
-                !selectedShop.slots.includes(value)
-            ) {
-                return;
-            }
-
-            time.value = value;
-
-            timeSlots.querySelectorAll(
-                '.booking-time-btn'
-            ).forEach(function (button) {
-
-                const active =
-                    button.dataset.time === value;
-
-                button.classList.toggle(
-                    'active',
-                    active
-                );
-
-                button.setAttribute(
-                    'aria-pressed',
-                    String(active)
-                );
-
-            });
-
-            updateReview();
-
-        }
-
-
-        // RENDER AVAILABLE TIME SLOTS
 
         function renderTimeSlots(selectedShop) {
-
             time.value = '';
-
             timeSlots.replaceChildren();
+            const slots = (selectedShop?.slots || []).filter(slot =>
+                (selectedShop.mechanics_by_slot?.[slot] || []).some(member =>
+                    String(member.id) === mechanic.value));
 
-            if (
-                !selectedShop ||
-                !selectedShop.slots.length
-            ) {
-
-                showTimePlaceholder(
-                    'No available time slots.'
-                );
-
-                updateReview();
-
-                return;
-
+            if (!slots.length) {
+                showTimePlaceholder('No available time slots for this mechanic on this date.');
+                setMessage('No available schedule. Choose another date or mechanic.', 'error');
+            } else {
+                slots.forEach(slot => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'booking-time-btn';
+                    button.dataset.time = slot;
+                    button.textContent = formatTime(slot);
+                    button.setAttribute('aria-pressed', 'false');
+                    button.addEventListener('click', () => selectTime(slot));
+                    timeSlots.appendChild(button);
+                });
+                setMessage(`${slots.length} available time slot(s) for your selected mechanic.`, 'success');
             }
-
-            selectedShop.slots.forEach(function (slot) {
-
-                const button = document.createElement('button');
-
-                button.type = 'button';
-
-                button.className = 'booking-time-btn';
-
-                button.dataset.time = slot;
-
-                button.textContent = formatTime(slot);
-
-                button.setAttribute(
-                    'aria-pressed',
-                    'false'
-                );
-
-                button.addEventListener(
-                    'click',
-                    function () {
-
-                        selectTime(slot);
-
-                    }
-                );
-
-                timeSlots.appendChild(button);
-
-            });
-
             updateReview();
-
         }
 
-
-        // SERVICE CHECKBOX EVENTS
-
-        form.querySelectorAll(
-            'input[name="services[]"]'
-        ).forEach(function (checkbox) {
-
-            checkbox.addEventListener('change', function () {
-
-                if (getSelectedServices().length > 10) {
-
-                    checkbox.checked = false;
-
-                    limitMessage.hidden = false;
-
-                    updateServices();
-
-                    return;
-
-                }
-
-                limitMessage.hidden = true;
-
-                restoreOldSelection = false;
-
-                resetAvailability();
-
-                updateServices();
-
-                setMessage(
-                    'Services changed. Please check availability again.'
-                );
-
+        function selectTime(value) {
+            const eligible = currentShop()?.mechanics_by_slot?.[value] || [];
+            if (!mechanic.value || !eligible.some(m => String(m.id) === mechanic.value)) return;
+            time.value = value;
+            timeSlots.querySelectorAll('.booking-time-btn').forEach(button => {
+                const active = button.dataset.time === value;
+                button.classList.toggle('active', active);
+                button.setAttribute('aria-pressed', String(active));
             });
+            updateReview();
+        }
 
-        });
-
-
-        // VEHICLE SELECTION EVENTS
-
-        form.querySelectorAll(
-            'input[name="vehicle_id"]'
-        ).forEach(function (radio) {
-
-            radio.addEventListener(
-                'change',
-                updateReview
-            );
-
-        });
-
-
-        // DATE CHANGE EVENT
-
-        date.addEventListener('change', function () {
-
-            restoreOldSelection = false;
-
-            resetAvailability();
-
-            setMessage(
-                'Appointment date changed. Please check availability again.'
-            );
-
+        async function findAvailableShops({ preserveMechanic = false, restore = false } = {}) {
+            const wanted = restore ? oldMechanic : (preserveMechanic ? mechanic.value : '');
+            const currentRun = ++serial;
+            const services = getSelectedServices();
+            shops = [];
+            time.value = '';
+            date.disabled = true;
+            mechanic.disabled = true;
+            mechanic.replaceChildren(new Option('Select a qualified mechanic', ''));
+            showTimePlaceholder('Select a mechanic and date to see available time slots.');
             updateReview();
 
-        });
-
-
-        // FIND AVAILABLE SHOPS
-
-        async function findAvailableShops() {
-
-            resetAvailability();
-
-            const currentRun = serial;
-
-            const services = getSelectedServices();
-
-            const vehicle = form.querySelector(
-                'input[name="vehicle_id"]:checked'
-            );
-
-            if (!vehicle) {
-
-                setMessage(
-                    'Please select your registered vehicle first.',
-                    'error'
-                );
-
+            if (!services.length || services.length > 10) {
+                mechanicMessage.textContent = 'Select 1 to 10 required services first.';
+                setMessage('Select your services and a qualified mechanic first.');
                 return;
-
             }
 
-            if (
-                services.length === 0 ||
-                services.length > 10
-            ) {
-
-                setMessage(
-                    'Please select 1 to 10 services.',
-                    'error'
-                );
-
-                return;
-
-            }
-
-            if (!date.value || !date.checkValidity()) {
-
-                setMessage(
-                    'Please select a valid appointment date.',
-                    'error'
-                );
-
-                return;
-
-            }
-
-            const url = new URL(
-                optionsUrl,
-                window.location.href
-            );
-
-            url.searchParams.set(
-                'date',
-                date.value
-            );
-
-            services.forEach(function (service) {
-
-                url.searchParams.append(
-                    'services[]',
-                    service.value
-                );
-
-            });
-
-            // RETAIN THE PREFERRED SHOP
-
-            if (preferredShop) {
-
-                url.searchParams.set(
-                    'shop_id',
-                    preferredShop
-                );
-
-            }
-
-            findButton.disabled = true;
-
-            setMessage(
-                'Checking available appointment schedules...',
-                'loading'
-            );
+            mechanicMessage.textContent = 'Loading qualified mechanics...';
+            setMessage('Checking qualified mechanics and available schedules...', 'loading');
+            const url = new URL(optionsUrl, window.location.href);
+            url.searchParams.set('shop_id', preferredShop);
+            if (date.value && date.value >= date.min && date.value <= date.max) url.searchParams.set('date', date.value);
+            services.forEach(service => url.searchParams.append('services[]', service.value));
 
             try {
-
                 const response = await fetch(url, {
-
-                    headers: {
-                        'Accept': 'application/json'
-                    },
-
-                    credentials: 'same-origin'
-
+                    headers: { Accept: 'application/json' },
+                    credentials: 'same-origin',
+                    cache: 'no-store'
                 });
-
                 const result = await response.json();
-
-                if (!response.ok) {
-
-                    throw new Error(
-                        result.message ||
-                        'Unable to check availability.'
-                    );
-
+                if (currentRun !== serial) return;
+                if (!response.ok || !Array.isArray(result)) throw new Error(result.message || 'Unable to load availability.');
+                shops = result.filter(item => String(item.id) === String(preferredShop));
+                const selectedShop = currentShop();
+                const members = selectedShop?.mechanics || [];
+                members.forEach(member => mechanic.add(new Option(
+                    member.name + (member.specialization ? ' — ' + member.specialization : ''), member.id)));
+                mechanic.disabled = !members.length;
+                mechanicMessage.textContent = members.length
+                    ? `${members.length} qualified mechanic(s) found. Choose your mechanic.`
+                    : 'No qualified mechanic is available at this shop.';
+                if (wanted && members.some(m => String(m.id) === wanted)) mechanic.value = wanted;
+                date.disabled = !mechanic.value;
+                if (mechanic.value && date.value && date.checkValidity()) {
+                    renderTimeSlots(selectedShop);
+                    if (restore && oldTime) selectTime(oldTime);
+                } else {
+                    setMessage(members.length ? 'Select a qualified mechanic first.' : 'No qualified mechanic found or the shop is offline.', members.length ? 'default' : 'error');
                 }
-
-                if (currentRun !== serial) {
-
-                    return;
-
-                }
-
-                if (!Array.isArray(result)) {
-
-                    throw new Error(
-                        'Invalid availability response.'
-                    );
-
-                }
-
-                shops = result;
-
-                shops.forEach(function (item) {
-
-                    const statusLabel =
-                        typeof item.is_online === 'boolean'
-
-                        ? (item.is_online
-                            ? ' - Online'
-                            : ' - Offline')
-
-                        : '';
-
-                    shop.add(
-
-                        new Option(
-                            item.name + statusLabel,
-                            item.id
-                        )
-
-                    );
-
-                });
-
-                shop.disabled = shops.length === 0;
-
-                if (!shops.length) {
-
-                    setMessage(
-
-                        preferredShop
-
-                        ? 'Your selected shop has no available schedule for these services. Try another date or service.'
-
-                        : 'No qualified mechanic shop is available. Try another date or service.',
-
-                        'error'
-
-                    );
-
-                    return;
-
-                }
-
-                setMessage(
-                    `${shops.length} eligible mechanic shop(s) found.`,
-                    'success'
-                );
-
-
-                // SELECT PREFERRED SHOP AUTOMATICALLY
-
-                const targetShop = preferredShop
-                    || (restoreOldSelection ? oldShop : '');
-
-                if (
-
-                    targetShop
-
-                    && shops.some(
-                        item => String(item.id) === targetShop
-                    )
-
-                ) {
-
-                    shop.value = targetShop;
-
-                    shop.dispatchEvent(
-                        new Event('change')
-                    );
-
-                } else if (shops.length === 1) {
-
-                    shop.value = String(shops[0].id);
-
-                    shop.dispatchEvent(
-                        new Event('change')
-                    );
-
-                }
-
-
-                // RESTORE OLD TIME AFTER VALIDATION ERROR
-
-                if (restoreOldSelection && oldTime) {
-
-                    selectTime(oldTime);
-
-                }
-
-                restoreOldSelection = false;
-
             } catch (error) {
-
-                if (currentRun === serial) {
-
-                    setMessage(
-                        error.message ||
-                        'Unable to load schedules. Please try again.',
-                        'error'
-                    );
-
-                }
-
+                if (currentRun !== serial) return;
+                mechanicMessage.textContent = 'Unable to load qualified mechanics.';
+                setMessage(error.message || 'Unable to load availability.', 'error');
             } finally {
-
-                if (currentRun === serial) {
-
-                    findButton.disabled = false;
-
-                    updateReview();
-
-                }
-
+                if (currentRun === serial) updateReview();
             }
-
         }
 
-
-        // CHECK AVAILABILITY BUTTON
-
-        findButton.addEventListener(
-            'click',
-            findAvailableShops
-        );
-
-
-        // MECHANIC SHOP CHANGE
-
-        shop.addEventListener('change', function () {
-
-            const selectedShop = shops.find(
-                item => String(item.id) === shop.value
-            );
-
-            addressText.textContent =
-                selectedShop?.address || '';
-
-            address.hidden =
-                !selectedShop?.address;
-
-            renderTimeSlots(selectedShop);
-
-            updateReview();
-
+        form.querySelectorAll('input[name="services[]"]').forEach(checkbox => {
+            checkbox.addEventListener('change', () => {
+                if (getSelectedServices().length > 10) {
+                    checkbox.checked = false;
+                    limitMessage.hidden = false;
+                    updateServices();
+                    return;
+                }
+                limitMessage.hidden = true;
+                updateServices();
+                findAvailableShops();
+            });
         });
-
-
-        // DESCRIPTION CHARACTER COUNTER
-
-        function updateNotesCount() {
-
-            notesCount.textContent = notes.value.length;
-
-        }
-
-        notes.addEventListener(
-            'input',
-            updateNotesCount
-        );
-
+        form.querySelectorAll('input[name="vehicle_id"]').forEach(radio => radio.addEventListener('change', updateReview));
+        mechanic.addEventListener('change', () => {
+            time.value = '';
+            date.disabled = !mechanic.value;
+            if (mechanic.value) {
+                findAvailableShops({ preserveMechanic: true });
+            } else {
+                showTimePlaceholder('Select a mechanic first.');
+                setMessage('Select a qualified mechanic first.');
+                updateReview();
+            }
+        });
+        date.addEventListener('change', () => findAvailableShops({ preserveMechanic: true }));
 
         // FINAL FORM VALIDATION
 
@@ -1686,7 +1241,8 @@
 
         // RESTORE SUBMIT BUTTON AFTER BROWSER BACK
 
-        window.addEventListener('pageshow', function () {
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) findAvailableShops({ preserveMechanic: true });
 
             submit.innerHTML =
                 '<i data-lucide="calendar-check"></i> Send Appointment Request';
@@ -1706,8 +1262,6 @@
 
         // INITIALIZE FORM
 
-        updateNotesCount();
-
         updateServices();
 
         updateReview();
@@ -1724,13 +1278,9 @@
 
         if (
             getSelectedServices().length > 0
-            && date.value
-            && form.querySelector(
-                'input[name="vehicle_id"]:checked'
-            )
         ) {
 
-            findAvailableShops();
+            findAvailableShops({ restore: true });
 
         }
 

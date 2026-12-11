@@ -728,6 +728,12 @@
 
         {{-- CREATE ACCOUNT BUTTON --}}
 
+        
+        {{-- TERMS AND CONDITIONS --}}
+
+        @include('auth.terms-and-conditions')
+
+
         <button type="submit"
                 id="registration-submit"
                 class="btn primary registration-submit">

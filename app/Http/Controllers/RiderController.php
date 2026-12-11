@@ -27,11 +27,16 @@ class RiderController extends Controller
     {
         $user = $request->user();
 
+        abort_unless(
+            $user && $user->role === 'rider',
+            403
+        );
+
         return view('rider.dashboard', [
 
             'appointmentOverview' =>
                 \App\Services\AppointmentOverview::forUser(
-                    request()->user()
+                    $user
                 ),
 
 

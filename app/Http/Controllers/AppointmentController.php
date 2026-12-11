@@ -84,11 +84,16 @@ class AppointmentController extends Controller
     |--------------------------------------------------------------------------
     | SHOPS ACCEPTING APPOINTMENTS
     |--------------------------------------------------------------------------
+    |
+    | Only verified and ONLINE mechanic shops
+    | with enabled appointments can receive bookings.
+    |
     */
 
     private function shops()
     {
         return $this->verifiedShops()
+            ->where('is_online', true)
             ->where('appointments_enabled', true)
             ->with('activeMembers');
     }
@@ -97,6 +102,10 @@ class AppointmentController extends Controller
     |--------------------------------------------------------------------------
     | RIDER SHOP DIRECTORY
     |--------------------------------------------------------------------------
+    |
+    | Both online and offline verified shops
+    | remain visible in the directory.
+    |
     */
 
     private function directory(Request $request)
@@ -147,28 +156,29 @@ class AppointmentController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    private function slotsFor(
-        $shop,
-        CarbonImmutable $date
-    ): array {
+    private function memberBookingDays($shop, $member): array
+    {
+        return array_values(array_unique(array_map('intval',
+            $member->appointment_days ?? $shop->appointment_days ?? range(1, 7)
+        )));
+    }
 
-        $days = $shop->appointment_days
-            ?? [1, 2, 3, 4, 5, 6, 7];
+    private function memberBookingSlots($shop, $member): array
+    {
+        $slots = array_values(array_unique(array_filter(
+            $member->appointment_slots ?? $shop->appointment_slots ?? self::SLOTS,
+            fn ($slot) => is_string($slot)
+                && preg_match('/^(?:[01][0-9]|2[0-3]):00$/D', $slot)
+        )));
+        sort($slots, SORT_STRING);
+        return $slots;
+    }
 
-        if (!in_array(
-            $date->isoWeekday(),
-            array_map('intval', $days),
-            true
-        )) {
-            return [];
-        }
-
-        return array_values(
-            array_intersect(
-                self::SLOTS,
-                $shop->appointment_slots ?? self::SLOTS
-            )
-        );
+    private function memberSlotsFor($shop, $member, CarbonImmutable $date): array
+    {
+        return in_array($date->isoWeekday(), $this->memberBookingDays($shop, $member), true)
+            ? $this->memberBookingSlots($shop, $member)
+            : [];
     }
 
     /*
@@ -179,99 +189,57 @@ class AppointmentController extends Controller
 
     public function settings(Request $request)
     {
-        abort_unless(
-            $request->user()->role === 'mechanic',
-            403
-        );
+        abort_unless($request->user()->role === 'mechanic', 403);
 
         $data = $request->validate([
-            'enabled' => 'required|boolean',
-            'days' => 'nullable|array',
-            'days.*' => 'integer|between:1,7',
-            'slots' => 'nullable|array',
-            'slots.*' => 'in:' . implode(',', self::SLOTS),
+            'enabled' => 'required_without:member_id|boolean',
+            'member_id' => 'nullable|integer|min:1',
+            'days' => 'nullable|array|max:7',
+            'days.*' => 'integer|between:1,7|distinct',
+            'slots' => 'nullable|array|max:24',
+            'slots.*' => ['required', 'string', 'distinct', 'regex:/^(?:[01][0-9]|2[0-3]):00$/D'],
         ]);
 
-        if (
-            $data['enabled']
-            && (
-                empty($data['days'])
-                || empty($data['slots'])
-            )
-        ) {
-            $this->fail(
-                'Select at least one day and time slot.'
-            );
-        }
+        $profile = $request->user()->mechanicProfile()->firstOrFail();
 
-        $profile = $request->user()
-            ->mechanicProfile()
-            ->firstOrFail();
+        DB::transaction(function () use ($profile, $data, $request) {
+            // Same shop lock used by booking creation, so changes and bookings are serialized.
+            $shop = MechanicProfile::whereKey($profile->id)->lockForUpdate()->firstOrFail();
 
-        DB::transaction(function () use (
-            $profile,
-            $data,
-            $request
-        ) {
+            if (!empty($data['member_id'])) {
+                $member = $shop->activeMembers()->whereKey($data['member_id'])
+                    ->lockForUpdate()->firstOrFail();
+                // An empty array means explicitly unavailable, not the inherited default.
+                $days = array_values(array_unique(array_map('intval', $data['days'] ?? [])));
+                $slots = array_values(array_unique($data['slots'] ?? []));
+                sort($days, SORT_NUMERIC);
+                sort($slots, SORT_STRING);
+                $member->forceFill([
+                    'appointment_days' => $days,
+                    'appointment_slots' => $slots,
+                ])->save();
 
-            $shop = MechanicProfile::whereKey(
-                $profile->id
-            )
-                ->lockForUpdate()
-                ->firstOrFail();
-
-            if (
-                $data['enabled']
-                && (
-                    !$shop->is_verified
-                    || $shop->verification_status !== 'fully_verified'
-                )
-            ) {
-                $this->fail(
-                    'Shop verification is required.'
-                );
+                AuditLog::record($request->user(), 'appointment.schedule_updated', details: [
+                    'mechanic_profile_id' => $shop->id,
+                    'mechanic_shop_member_id' => $member->id,
+                    'days' => $days,
+                    'slots' => $slots,
+                ]);
+                return;
             }
 
-            $shop->forceFill([
-
-                'appointments_enabled' =>
-                    (bool) $data['enabled'],
-
-                'appointment_days' =>
-                    array_values(
-                        array_unique(
-                            $data['days'] ?? []
-                        )
-                    ),
-
-                'appointment_slots' =>
-                    array_values(
-                        array_unique(
-                            $data['slots'] ?? []
-                        )
-                    ),
-
-            ])->save();
-
-            // Record appointment schedule changes.
-
-            AuditLog::record(
-                $request->user(),
-                'appointment.schedule_updated',
-                details: [
-                    'mechanic_profile_id' => $shop->id,
-
-                    'enabled' =>
-                        (bool) $shop->appointments_enabled,
-                ]
-            );
-
+            // The shop-level switch remains independent of individual schedules.
+            if ($data['enabled'] && (!$shop->is_verified || $shop->verification_status !== 'fully_verified')) {
+                $this->fail('Shop verification is required.');
+            }
+            $shop->forceFill(['appointments_enabled' => (bool) $data['enabled']])->save();
+            AuditLog::record($request->user(), 'appointment.schedule_updated', details: [
+                'mechanic_profile_id' => $shop->id,
+                'enabled' => (bool) $shop->appointments_enabled,
+            ]);
         });
 
-        return back()->with(
-            'success',
-            'Appointment schedule saved successfully.'
-        );
+        return back()->with('success', 'Appointment availability saved successfully.');
     }
 
     /*
@@ -293,13 +261,11 @@ class AppointmentController extends Controller
         }
 
         return $shop->activeMembers->filter(
-
             fn ($member) =>
                 ShopServiceMatcher::memberIsQualified(
                     $member,
                     $services
                 )
-
         );
     }
 
@@ -328,15 +294,11 @@ class AppointmentController extends Controller
                 403
             );
 
-            if (
-                $request->input('tab') === 'appointments'
-            ) {
+            if ($request->input('tab') === 'appointments') {
 
                 return redirect()->route(
                     'rider.history',
-                    [
-                        'type' => 'appointment',
-                    ]
+                    ['type' => 'appointment']
                 );
             }
 
@@ -354,6 +316,7 @@ class AppointmentController extends Controller
             'vehicle',
             'shop',
             'member',
+            'requestedMechanic',
         ]);
 
         $profile = null;
@@ -383,7 +346,6 @@ class AppointmentController extends Controller
                 $role === 'admin',
                 403
             );
-
         }
 
         /*
@@ -393,7 +355,6 @@ class AppointmentController extends Controller
         */
 
         $filters = $request->validate([
-
             'status' => [
                 'nullable',
                 'in:' . implode(',', self::STATUSES),
@@ -404,7 +365,6 @@ class AppointmentController extends Controller
                 'string',
                 'max:150',
             ],
-
         ]);
 
         /*
@@ -424,7 +384,6 @@ class AppointmentController extends Controller
                     'status',
                     $filters['status']
                 );
-
             }
 
             if (!empty($filters['search'])) {
@@ -486,14 +445,10 @@ class AppointmentController extends Controller
                                 'like',
                                 $term
                             );
-
                         }
                     );
-
                 });
-
             }
-
         }
 
         /*
@@ -514,7 +469,6 @@ class AppointmentController extends Controller
                     ELSE 6
                 END
             ");
-
         }
 
         $query->latest('id');
@@ -531,12 +485,8 @@ class AppointmentController extends Controller
 
             return view(
                 'appointments.print',
-                compact(
-                    'records',
-                    'role'
-                )
+                compact('records', 'role')
             );
-
         }
 
         /*
@@ -549,14 +499,7 @@ class AppointmentController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        /*
-        |--------------------------------------------------------------------------
-        | ROLE-BASED APPOINTMENT INTERFACE
-        |--------------------------------------------------------------------------
-        */
-
         return view(
-
             $role === 'mechanic'
                 ? 'appointments.mechanic'
                 : 'appointments.index',
@@ -566,7 +509,6 @@ class AppointmentController extends Controller
                 'role',
                 'profile'
             )
-
         );
     }
 
@@ -584,36 +526,15 @@ class AppointmentController extends Controller
         );
 
         $data = $request->validate([
-
-            'shop_id' =>
-                'nullable|integer',
-
-            'vehicle_id' =>
-                'nullable|integer',
-
-            'services' =>
-                'nullable|array|max:10',
-
-            'services.*' =>
-                'string|max:255',
-
+            'shop_id' => 'nullable|integer',
+            'vehicle_id' => 'nullable|integer',
+            'services' => 'nullable|array|max:10',
+            'services.*' => 'string|max:255',
         ]);
-
-        /*
-        |--------------------------------------------------------------------------
-        | RIDER REGISTERED VEHICLES
-        |--------------------------------------------------------------------------
-        */
 
         $vehicles = $request->user()
             ->vehicles()
             ->get();
-
-        /*
-        |--------------------------------------------------------------------------
-        | AVAILABLE SERVICES
-        |--------------------------------------------------------------------------
-        */
 
         $services = ShopServiceCatalog::riderOptions();
 
@@ -626,10 +547,22 @@ class AppointmentController extends Controller
         $preferredShopId = $data['shop_id']
             ?? old('shop_id');
 
+        // Booking must start with a selected shop. Preserve request-help selections.
+        if (!$preferredShopId) {
+            return redirect()->route('rider.appointments', array_filter([
+                'vehicle_id' => $data['vehicle_id'] ?? null,
+                'services' => $data['services'] ?? [],
+            ]));
+        }
+
         /*
         |--------------------------------------------------------------------------
-        | PREFERRED MECHANIC SHOP
+        | VALIDATE SELECTED SHOP
         |--------------------------------------------------------------------------
+        |
+        | Offline shops cannot access
+        | their appointment booking form.
+        |
         */
 
         if ($preferredShopId) {
@@ -641,63 +574,34 @@ class AppointmentController extends Controller
             if (!$preferredShop) {
 
                 return redirect()
-
                     ->route('rider.appointments')
-
                     ->withErrors([
-
                         'appointment' =>
-                            'The selected shop is not accepting appointments.',
-
+                            'The selected shop is offline or not accepting appointments.',
                     ]);
-
             }
 
-            /*
-            |--------------------------------------------------------------------------
-            | SHOP SERVICES
-            |--------------------------------------------------------------------------
-            */
-
             $services = ShopServiceCatalog::matchingServices(
-
                 ShopServiceCatalog::riderOptions(),
-
                 $preferredShop->services ?? []
-
             );
 
             $selected = ShopServiceCatalog::matchingServices(
                 $selected,
                 $services
             );
-
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | APPOINTMENT BOOKING FORM
-        |--------------------------------------------------------------------------
-        */
-
         return view(
-
             'appointments.create',
-
             [
                 'vehicles' => $vehicles,
-
                 'services' => $services,
-
                 'selected' => $selected,
-
                 'slots' => self::SLOTS,
-
                 'preferredShop' => $preferredShop,
-
                 'preferredShopId' => $preferredShopId,
             ]
-
         );
     }
 
@@ -707,211 +611,99 @@ class AppointmentController extends Controller
     |--------------------------------------------------------------------------
     */
 
+    private function eligibleMembersForSlot($shop, array $services, CarbonImmutable $at)
+    {
+        $members = $this->qualified($shop, $services)->filter(
+            fn ($member) => in_array($at->format('H:i'), $this->memberSlotsFor($shop, $member, $at), true)
+        );
+        $bookings = Appointment::where('mechanic_profile_id', $shop->id)
+            ->where('scheduled_at', $at->format('Y-m-d H:i:s'))
+            ->whereIn('status', self::OPEN)
+            ->get(['mechanic_shop_member_id', 'requested_mechanic_id']);
+
+        // An older booking without a mechanic still needs an assignment.
+        if ($bookings->contains(fn ($booking) =>
+            !$booking->mechanic_shop_member_id && !$booking->requested_mechanic_id)) {
+            return collect();
+        }
+
+        $busyIds = $bookings->map(fn ($booking) =>
+            (int) ($booking->mechanic_shop_member_id ?? $booking->requested_mechanic_id));
+        $members = $members->reject(fn ($member) => $busyIds->contains((int) $member->id));
+
+        $buffer = max(15, (int) config('fixmoto.appointment_dispatch_buffer_minutes', 120));
+        if ($at->lte(CarbonImmutable::now('Asia/Manila')->addMinutes($buffer))) {
+            $availableIds = $shop->availableMembers(false)->pluck('id');
+            $members = $members->filter(fn ($member) => $availableIds->contains($member->id));
+        }
+
+        return $members->values();
+    }
+
     public function options(Request $request)
     {
-        abort_unless(
-            $request->user()->role === 'rider',
-            403
-        );
+        abort_unless($request->user()->role === 'rider', 403);
 
         $data = $request->validate([
-
-            'services' =>
-                'required|array|min:1|max:10',
-
-            'services.*' =>
-                'required|string|max:255',
-
-            'date' =>
-                'required|date_format:Y-m-d',
-
-            'shop_id' =>
-                'nullable|integer',
-
+            'services' => 'required|array|min:1|max:10',
+            'services.*' => 'required|string|max:255',
+            'date' => 'nullable|date_format:Y-m-d',
+            'shop_id' => 'required|integer',
         ]);
 
-        /*
-        |--------------------------------------------------------------------------
-        | VALIDATE SELECTED SERVICES
-        |--------------------------------------------------------------------------
-        */
-
-        $services = ShopServiceCatalog::normalize(
-            $data['services']
-        );
-
-        if (
-            empty($services)
-            || !ShopServiceCatalog::supports(
-                ShopServiceCatalog::riderOptions(),
-                $services
-            )
-        ) {
-            $this->fail(
-                'Invalid service selection.'
-            );
+        $services = ShopServiceCatalog::normalize($data['services']);
+        if (empty($services) || !ShopServiceCatalog::supports(ShopServiceCatalog::riderOptions(), $services)) {
+            $this->fail('Invalid service selection.');
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | VALIDATE APPOINTMENT DATE
-        |--------------------------------------------------------------------------
-        */
-
-        $date = CarbonImmutable::parse(
-            $data['date'],
-            'Asia/Manila'
-        );
-
-        $today = CarbonImmutable::now(
-            'Asia/Manila'
-        )->startOfDay();
-
-        if ($date->lt($today)) {
-
-            $this->fail(
-                'Appointment date cannot be in the past.'
-            );
-
+        $date = empty($data['date']) ? null : CarbonImmutable::parse($data['date'], 'Asia/Manila')->startOfDay();
+        $today = CarbonImmutable::now('Asia/Manila')->startOfDay();
+        if ($date && ($date->lt($today) || $date->gt($today->addDays(60)))) {
+            $this->fail('Select a date from today within 60 days.');
         }
 
-        if ($date->gt($today->addDays(60))) {
-
-            $this->fail(
-                'Select a date within 60 days.'
-            );
-
+        $shop = $this->shops()->whereKey($data['shop_id'])->first();
+        if (!$shop) {
+            return response()->json([]);
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | FIND ELIGIBLE MECHANIC SHOPS
-        |--------------------------------------------------------------------------
-        */
+        $memberData = fn ($member) => [
+            'id' => $member->id,
+            'name' => $member->name,
+            'specialization' => $member->specialization,
+        ];
 
-        $query = $this->shops()
-            ->orderByDesc('is_online')
-            ->orderBy('shop_name');
-
-        if (!empty($data['shop_id'])) {
-
-            $query->whereKey(
-                $data['shop_id']
-            );
-
-        }
-
-        $shops = $query->get();
-
-        $result = [];
-
-        foreach ($shops as $shop) {
-
-            /*
-            |--------------------------------------------------------------------------
-            | CHECK QUALIFIED MECHANICS
-            |--------------------------------------------------------------------------
-            */
-
-            if (
-                $this->qualified(
-                    $shop,
-                    $services
-                )->isEmpty()
-            ) {
-                continue;
+        $members = $this->qualified($shop, $services)->filter(
+            fn ($member) => !empty($this->memberBookingDays($shop, $member))
+                && !empty($this->memberBookingSlots($shop, $member))
+        )->values();
+        $membersBySlot = [];
+        if ($date) {
+            $candidateSlots = $members->flatMap(
+                fn ($member) => $this->memberSlotsFor($shop, $member, $date)
+            )->unique()->sort()->values();
+            foreach ($candidateSlots as $slot) {
+                $at = CarbonImmutable::parse($data['date'].' '.$slot, 'Asia/Manila');
+                if (!$at->isFuture()) {
+                    continue;
+                }
+                $eligible = $this->eligibleMembersForSlot($shop, $services, $at);
+                if ($eligible->isNotEmpty()) {
+                    $membersBySlot[$slot] = $eligible->map($memberData)->values()->all();
+                }
             }
-
-            /*
-            |--------------------------------------------------------------------------
-            | CHECK RESERVED TIME SLOTS
-            |--------------------------------------------------------------------------
-            */
-
-            $busy = Appointment::where(
-                'mechanic_profile_id',
-                $shop->id
-            )
-
-                ->whereIn(
-                    'status',
-                    self::OPEN
-                )
-
-                ->whereDate(
-                    'scheduled_at',
-                    $data['date']
-                )
-
-                ->pluck('scheduled_at')
-
-                ->map(
-                    fn ($value) =>
-                        CarbonImmutable::parse(
-                            $value,
-                            'Asia/Manila'
-                        )->format('H:i')
-                )
-
-                ->all();
-
-            /*
-            |--------------------------------------------------------------------------
-            | RETURN AVAILABLE FUTURE SCHEDULES
-            |--------------------------------------------------------------------------
-            */
-
-            $slots = array_values(
-                array_filter(
-
-                    $this->slotsFor(
-                        $shop,
-                        $date
-                    ),
-
-                    fn ($slot) =>
-
-                        !in_array(
-                            $slot,
-                            $busy,
-                            true
-                        )
-
-                        && CarbonImmutable::parse(
-                            $data['date'] . ' ' . $slot,
-                            'Asia/Manila'
-                        )->isFuture()
-
-                )
-            );
-
-            if (!empty($slots)) {
-
-                $result[] = [
-
-                    'id' => $shop->id,
-
-                    'name' => $shop->shop_name,
-
-                    'address' => $shop->service_address,
-
-                    'is_online' =>
-                        (bool) $shop->is_online,
-
-                    'status' =>
-                        $shop->is_online
-                            ? 'Online'
-                            : 'Offline',
-
-                    'slots' => $slots,
-
-                ];
-
-            }
-
         }
 
-        return response()->json($result);
+        return response()->json([[
+            'id' => $shop->id,
+            'name' => $shop->shop_name,
+            'address' => $shop->service_address,
+            'is_online' => (bool) $shop->is_online,
+            'status' => 'Online',
+            'mechanics' => $members->map($memberData)->values()->all(),
+            'slots' => array_keys($membersBySlot),
+            'mechanics_by_slot' => $membersBySlot,
+        ]]);
     }
 
     /*
@@ -927,38 +719,16 @@ class AppointmentController extends Controller
             403
         );
 
-        /*
-        |--------------------------------------------------------------------------
-        | VALIDATE APPOINTMENT FORM
-        |--------------------------------------------------------------------------
-        */
-
         $data = $request->validate([
+            'vehicle_id' => 'required|integer',
+            'shop_id' => 'required|integer',
+            'services' => 'required|array|min:1|max:10',
+            'services.*' => 'required|string|max:255',
+            'date' => 'required|date_format:Y-m-d',
 
-            'vehicle_id' =>
-                'required|integer',
+            'time' => ['required', 'string', 'regex:/^(?:[01][0-9]|2[0-3]):00$/D'],
 
-            'shop_id' =>
-                'required|integer',
-
-            'services' =>
-                'required|array|min:1|max:10',
-
-            'services.*' =>
-                'required|string|max:255',
-
-            'date' =>
-                'required|date_format:Y-m-d',
-
-            'time' =>
-                'required|in:' . implode(
-                    ',',
-                    self::SLOTS
-                ),
-
-            'notes' =>
-                'nullable|string|max:1000',
-
+            'requested_mechanic_id' => 'required|integer|min:1',
         ]);
 
         $user = $request->user();
@@ -991,11 +761,9 @@ class AppointmentController extends Controller
                 $services
             )
         ) {
-
             $this->fail(
                 'Invalid service selection.'
             );
-
         }
 
         /*
@@ -1019,11 +787,9 @@ class AppointmentController extends Controller
             !$at->isFuture()
             || $at->gt($lastDate)
         ) {
-
             $this->fail(
                 'Select a future appointment date within 60 days.'
             );
-
         }
 
         /*
@@ -1033,49 +799,37 @@ class AppointmentController extends Controller
         */
 
         DB::transaction(function () use (
-
             $data,
             $user,
             $vehicle,
             $services,
             $at
-
         ) {
 
-            /*
-            |--------------------------------------------------------------------------
-            | LOCK RIDER RECORD
-            |--------------------------------------------------------------------------
-            */
-
             User::whereKey($user->id)
-
                 ->lockForUpdate()
-
                 ->firstOrFail();
 
             /*
             |--------------------------------------------------------------------------
-            | VERIFY MECHANIC SHOP
+            | VERIFY ONLINE SHOP BEFORE SAVING
             |--------------------------------------------------------------------------
+            |
+            | Prevent booking if the shop goes offline
+            | while the rider is completing the form.
+            |
             */
 
             $shop = $this->shops()
-
-                ->whereKey(
-                    $data['shop_id']
-                )
-
+                ->whereKey($data['shop_id'])
                 ->lockForUpdate()
-
                 ->first();
 
             if (!$shop) {
 
                 $this->fail(
-                    'The selected shop is no longer accepting appointments.'
+                    'The selected shop is offline or no longer accepting appointments.'
                 );
-
             }
 
             /*
@@ -1090,11 +844,9 @@ class AppointmentController extends Controller
                     $services
                 )->isEmpty()
             ) {
-
                 $this->fail(
                     'This mechanic shop has no qualified mechanic for all selected services.'
                 );
-
             }
 
             /*
@@ -1103,67 +855,24 @@ class AppointmentController extends Controller
             |--------------------------------------------------------------------------
             */
 
-            if (!in_array(
-
-                $data['time'],
-
-                $this->slotsFor(
-                    $shop,
-                    $at
-                ),
-
-                true
-
-            )) {
-
-                $this->fail(
-                    'The selected appointment schedule is unavailable.'
-                );
-
-            }
-
+            // Individual schedule and existing reservations are checked below.
             if (!$at->isFuture()) {
 
                 $this->fail(
                     'The selected appointment time has already passed.'
                 );
-
             }
 
-            $time = $at->format(
-                'Y-m-d H:i:s'
-            );
-
-            /*
-            |--------------------------------------------------------------------------
-            | PREVENT SHOP DOUBLE BOOKING
-            |--------------------------------------------------------------------------
-            */
-
-            $shopBooked = Appointment::where(
-                'mechanic_profile_id',
-                $shop->id
-            )
-
-                ->where(
-                    'scheduled_at',
-                    $time
-                )
-
-                ->whereIn(
-                    'status',
-                    self::OPEN
-                )
-
-                ->exists();
-
-            if ($shopBooked) {
-
-                $this->fail(
-                    'This appointment slot is already booked. Please choose another time.'
-                );
-
+            $eligibleMembers = $this->eligibleMembersForSlot($shop, $services, $at);
+            if ($eligibleMembers->isEmpty()) {
+                $this->fail('No qualified mechanic is available for this schedule.');
             }
+            $requestedId = (int) $data['requested_mechanic_id'];
+            if (!$eligibleMembers->contains('id', $requestedId)) {
+                $this->fail('The requested mechanic is unavailable or not qualified for the selected services.');
+            }
+
+            $time = $at->format('Y-m-d H:i:s');
 
             /*
             |--------------------------------------------------------------------------
@@ -1193,7 +902,6 @@ class AppointmentController extends Controller
                 $this->fail(
                     'You already have an appointment at this time.'
                 );
-
             }
 
             /*
@@ -1205,77 +913,47 @@ class AppointmentController extends Controller
             $created = Appointment::create([
 
                 'reference' =>
-
                     'FM-APT-'
-
                     . now('Asia/Manila')->format('Ymd')
-
                     . '-'
+                    . Str::upper(Str::random(8)),
 
-                    . Str::upper(
-                        Str::random(8)
-                    ),
+                'rider_id' => $user->id,
 
-                'rider_id' =>
-                    $user->id,
+                'vehicle_id' => $vehicle->id,
 
-                'vehicle_id' =>
-                    $vehicle->id,
+                'mechanic_profile_id' => $shop->id,
 
-                'mechanic_profile_id' =>
-                    $shop->id,
+                'mechanic_shop_member_id' => $requestedId,
+                'requested_mechanic_id' => $requestedId,
 
-                'mechanic_shop_member_id' =>
-                    null,
+                'services' => $services,
 
-                'services' =>
-                    $services,
+                'scheduled_at' => $time,
 
-                'scheduled_at' =>
-                    $time,
+                'status' => 'pending',
 
-                'status' =>
-                    'pending',
-
-                'notes' =>
-                    $data['notes'] ?? null,
-
+                'notes' => null,
             ]);
 
             /*
             |--------------------------------------------------------------------------
-            | RECORD APPOINTMENT CREATION IN AUDIT LOGS
+            | RECORD APPOINTMENT IN AUDIT LOGS
             |--------------------------------------------------------------------------
             */
 
             AuditLog::record(
-
                 $user,
-
                 'appointment.created',
-
                 details: [
-
-                    'reference' =>
-                        $created->reference,
-
-                    'mechanic_profile_id' =>
-                        $shop->id,
-
-                    'scheduled_at' =>
-                        $time,
-
+                    'reference' => $created->reference,
+                    'mechanic_profile_id' => $shop->id,
+                    'scheduled_at' => $time,
+                    'requested_mechanic_id' => $requestedId,
+                    'mechanic_shop_member_id' => $requestedId,
                 ]
-
             );
-
         });
-
-        /*
-        |--------------------------------------------------------------------------
-        | AUTOMATIC REDIRECT TO RIDER HISTORY
-        |--------------------------------------------------------------------------
-        */
 
         return $this->riderHistory(
             'Your appointment request has been sent successfully. Please wait for the mechanic shop to confirm your booking.'
@@ -1293,38 +971,28 @@ class AppointmentController extends Controller
         Appointment $appointment
     ) {
 
-        /*
-        |--------------------------------------------------------------------------
-        | VALIDATE APPOINTMENT ACTION
-        |--------------------------------------------------------------------------
-        */
-
         $data = $request->validate([
 
             'action' =>
                 'required|in:confirm,decline,cancel,check_in,start,finish,complete',
 
-            'member_id' =>
-                'nullable|integer',
+            'member_id' => 'nullable|integer',
 
-            'reason' =>
-                'nullable|string|max:500',
+            'reason' => 'nullable|string|max:500',
 
         ]);
 
         $user = $request->user();
 
         DB::transaction(function () use (
-
             $appointment,
             $data,
             $user
-
         ) {
 
             /*
             |--------------------------------------------------------------------------
-            | LOCK MECHANIC SHOP AND APPOINTMENT RECORD
+            | LOCK SHOP AND APPOINTMENT RECORD
             |--------------------------------------------------------------------------
             */
 
@@ -1351,15 +1019,11 @@ class AppointmentController extends Controller
             */
 
             $rider =
-
                 $user->role === 'rider'
-
                 && (int) $a->rider_id === (int) $user->id;
 
             $mechanic =
-
                 $user->role === 'mechanic'
-
                 && (int) $shop->user_id === (int) $user->id;
 
             abort_unless(
@@ -1383,18 +1047,9 @@ class AppointmentController extends Controller
                 && $a->status === 'pending'
             ) {
 
-                /*
-                |--------------------------------------------------------------------------
-                | VALIDATE SCHEDULE
-                |--------------------------------------------------------------------------
-                */
-
                 $scheduled = CarbonImmutable::parse(
-
                     $a->getRawOriginal('scheduled_at'),
-
                     'Asia/Manila'
-
                 );
 
                 if (!$scheduled->isFuture()) {
@@ -1402,14 +1057,7 @@ class AppointmentController extends Controller
                     $this->fail(
                         'The appointment schedule has already passed.'
                     );
-
                 }
-
-                /*
-                |--------------------------------------------------------------------------
-                | VERIFY SHOP STATUS
-                |--------------------------------------------------------------------------
-                */
 
                 if (
                     !$shop->is_verified
@@ -1419,7 +1067,6 @@ class AppointmentController extends Controller
                     $this->fail(
                         'Shop verification is required.'
                     );
-
                 }
 
                 /*
@@ -1429,19 +1076,16 @@ class AppointmentController extends Controller
                 */
 
                 $member = $this->qualified(
-
                     $shop,
-
                     $a->services
-
                 )
 
                     ->firstWhere(
-
                         'id',
-
-                        (int) ($data['member_id'] ?? 0)
-
+                        (int) ($a->requested_mechanic_id
+                            ?? $a->mechanic_shop_member_id
+                            ?? $data['member_id']
+                            ?? 0)
                     );
 
                 if (!$member) {
@@ -1449,7 +1093,6 @@ class AppointmentController extends Controller
                     $this->fail(
                         'Select a qualified active mechanic.'
                     );
-
                 }
 
                 /*
@@ -1458,38 +1101,29 @@ class AppointmentController extends Controller
                 |--------------------------------------------------------------------------
                 */
 
-                $busy = Appointment::where(
-
-                    'mechanic_shop_member_id',
-
-                    $member->id
-
-                )
+                $busy = Appointment::where('mechanic_profile_id', $shop->id)
+                    ->where(function ($query) use ($member) {
+                        $query->where('mechanic_shop_member_id', $member->id)
+                            ->orWhere(function ($query) use ($member) {
+                                $query->whereNull('mechanic_shop_member_id')
+                                    ->where('requested_mechanic_id', $member->id);
+                            });
+                    })
 
                     ->where(
-
                         'scheduled_at',
-
                         $a->getRawOriginal('scheduled_at')
-
                     )
 
                     ->whereIn(
-
                         'status',
-
                         self::OPEN
-
                     )
 
                     ->where(
-
                         'id',
-
                         '!=',
-
                         $a->id
-
                     )
 
                     ->exists();
@@ -1499,62 +1133,38 @@ class AppointmentController extends Controller
                     $this->fail(
                         'The selected mechanic is already booked.'
                     );
-
                 }
 
                 /*
                 |--------------------------------------------------------------------------
-                | ROADside REQUEST AND APPOINTMENT CONFLICT CHECK
+                | ROADSIDE REQUEST CONFLICT CHECK
                 |--------------------------------------------------------------------------
                 */
 
                 $bufferMinutes = max(
-
                     15,
-
                     (int) config(
-
                         'fixmoto.appointment_dispatch_buffer_minutes',
-
                         120
-
                     )
-
                 );
 
                 $reservationLimit = CarbonImmutable::now(
-
                     'Asia/Manila'
-
-                )->addMinutes(
-                    $bufferMinutes
-                );
+                )->addMinutes($bufferMinutes);
 
                 if (
-
-                    $scheduled->lte(
-                        $reservationLimit
-                    )
+                    $scheduled->lte($reservationLimit)
 
                     && !$shop->availableMembers(false)
-
                         ->whereKey($member->id)
-
                         ->exists()
-
                 ) {
 
                     $this->fail(
                         'This mechanic is busy. Select an available mechanic for this upcoming appointment.'
                     );
-
                 }
-
-                /*
-                |--------------------------------------------------------------------------
-                | SAVE ASSIGNED MECHANIC
-                |--------------------------------------------------------------------------
-                */
 
                 $a->mechanic_shop_member_id = $member->id;
 
@@ -1569,13 +1179,9 @@ class AppointmentController extends Controller
             */
 
             elseif (
-
                 $action === 'decline'
-
                 && $mechanic
-
                 && $a->status === 'pending'
-
             ) {
 
                 if (
@@ -1585,7 +1191,6 @@ class AppointmentController extends Controller
                     $this->fail(
                         'Enter a reason for declining the appointment.'
                     );
-
                 }
 
                 $next = 'declined';
@@ -1599,22 +1204,15 @@ class AppointmentController extends Controller
             */
 
             elseif (
-
                 $action === 'cancel'
-
                 && in_array(
-
                     $a->status,
-
                     [
                         'pending',
                         'confirmed',
                     ],
-
                     true
-
                 )
-
             ) {
 
                 if (
@@ -1624,7 +1222,6 @@ class AppointmentController extends Controller
                     $this->fail(
                         'Enter a cancellation reason.'
                     );
-
                 }
 
                 $next = 'cancelled';
@@ -1638,45 +1235,27 @@ class AppointmentController extends Controller
             */
 
             elseif (
-
                 $action === 'check_in'
-
                 && $mechanic
-
                 && $a->status === 'confirmed'
-
             ) {
 
                 $scheduled = CarbonImmutable::parse(
-
                     $a->getRawOriginal('scheduled_at'),
-
                     'Asia/Manila'
-
                 );
 
-                /*
-                |--------------------------------------------------------------------------
-                | CHECK APPOINTMENT DATE
-                |--------------------------------------------------------------------------
-                */
-
                 if (
-
                     $scheduled->toDateString()
 
                     !== CarbonImmutable::now(
-
                         'Asia/Manila'
-
                     )->toDateString()
-
                 ) {
 
                     $this->fail(
                         'Check-in is available only on the appointment date.'
                     );
-
                 }
 
                 /*
@@ -1686,19 +1265,14 @@ class AppointmentController extends Controller
                 */
 
                 if (
-
                     $scheduled
-
                         ->subMinutes(15)
-
                         ->isFuture()
-
                 ) {
 
                     $this->fail(
                         'Check-in opens 15 minutes before the appointment.'
                     );
-
                 }
 
                 /*
@@ -1708,38 +1282,26 @@ class AppointmentController extends Controller
                 */
 
                 if (
-
                     $scheduled
-
                         ->addHour()
-
                         ->isPast()
-
                 ) {
 
                     $this->fail(
                         'The appointment grace period has passed. Please rebook.'
                     );
-
                 }
 
                 /*
                 |--------------------------------------------------------------------------
                 | VERIFY ASSIGNED MECHANIC AVAILABILITY
                 |--------------------------------------------------------------------------
-                |
-                | Ignore the reservation buffer because the
-                | mechanic is checking in an assigned appointment.
-                | Existing active-service restrictions still apply.
-                |
                 */
 
                 $member = $shop->availableMembers(false)
 
                     ->whereKey(
-
                         $a->mechanic_shop_member_id
-
                     )
 
                     ->lockForUpdate()
@@ -1747,23 +1309,17 @@ class AppointmentController extends Controller
                     ->first();
 
                 if (
-
                     !$member
 
                     || !ShopServiceMatcher::memberIsQualified(
-
                         $member,
-
                         $a->services
-
                     )
-
                 ) {
 
                     $this->fail(
                         'The assigned mechanic is busy or no longer qualified.'
                     );
-
                 }
 
                 $next = 'checked_in';
@@ -1777,13 +1333,9 @@ class AppointmentController extends Controller
             */
 
             elseif (
-
                 $action === 'start'
-
                 && $mechanic
-
                 && $a->status === 'checked_in'
-
             ) {
 
                 $next = 'repairing';
@@ -1797,13 +1349,9 @@ class AppointmentController extends Controller
             */
 
             elseif (
-
                 $action === 'finish'
-
                 && $mechanic
-
                 && $a->status === 'repairing'
-
             ) {
 
                 $next = 'awaiting_completion';
@@ -1817,13 +1365,9 @@ class AppointmentController extends Controller
             */
 
             elseif (
-
                 $action === 'complete'
-
                 && $rider
-
                 && $a->status === 'awaiting_completion'
-
             ) {
 
                 $next = 'completed';
@@ -1841,22 +1385,9 @@ class AppointmentController extends Controller
                 $this->fail(
                     'This action is not allowed for the current appointment status.'
                 );
-
             }
 
-            /*
-            |--------------------------------------------------------------------------
-            | RECORD PREVIOUS STATUS
-            |--------------------------------------------------------------------------
-            */
-
             $previousStatus = $a->status;
-
-            /*
-            |--------------------------------------------------------------------------
-            | UPDATE APPOINTMENT STATUS
-            |--------------------------------------------------------------------------
-            */
 
             $a->status = $next;
 
@@ -1867,28 +1398,19 @@ class AppointmentController extends Controller
             */
 
             if (
-
                 in_array(
-
                     $next,
-
                     [
                         'declined',
                         'cancelled',
                     ],
-
                     true
-
                 )
-
             ) {
 
                 $a->reason = trim(
-
                     $data['reason'] ?? ''
-
                 );
-
             }
 
             /*
@@ -1901,42 +1423,33 @@ class AppointmentController extends Controller
 
             /*
             |--------------------------------------------------------------------------
-            | RECORD APPOINTMENT ACTIVITIES IN ADMIN AUDIT LOGS
+            | RECORD APPOINTMENT ACTIVITIES IN AUDIT LOGS
             |--------------------------------------------------------------------------
             */
 
             AuditLog::record(
-
                 $user,
-
                 'appointment.' . $next,
-
                 details: [
 
-                    'reference' =>
-                        $a->reference,
+                    'reference' => $a->reference,
 
-                    'previous_status' =>
-                        $previousStatus,
+                    'previous_status' => $previousStatus,
 
-                    'status' =>
-                        $next,
+                    'status' => $next,
 
-                    'mechanic_profile_id' =>
-                        $shop->id,
+                    'mechanic_profile_id' => $shop->id,
 
                     'mechanic_shop_member_id' =>
                         $a->mechanic_shop_member_id,
 
                 ]
-
             );
-
         });
 
         /*
         |--------------------------------------------------------------------------
-        | REDIRECT RIDER TO SERVICE HISTORY
+        | REDIRECT RIDER TO HISTORY
         |--------------------------------------------------------------------------
         */
 
@@ -1945,21 +1458,11 @@ class AppointmentController extends Controller
             return $this->riderHistory(
                 'Appointment updated successfully.'
             );
-
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | REDIRECT MECHANIC SHOP
-        |--------------------------------------------------------------------------
-        */
-
         return back()->with(
-
             'success',
-
             'Appointment updated successfully.'
-
         );
     }
 }

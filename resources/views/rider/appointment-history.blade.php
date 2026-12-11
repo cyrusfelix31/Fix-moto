@@ -1,6 +1,6 @@
 @php
     $appointments = \App\Models\Appointment::query()
-        ->with(['vehicle', 'shop', 'member'])
+        ->with(['vehicle', 'shop', 'member', 'requestedMechanic'])
         ->where('rider_id', auth()->id())
         ->latest('id')
         ->paginate(10, ['*'], 'appointment_page')
@@ -21,6 +21,11 @@
 @endphp
 
 <style>
+
+    /* ========================================
+       APPOINTMENT HISTORY
+    ======================================== */
+
     .fm-appointment-history {
         display: flex;
         flex-direction: column;
@@ -100,6 +105,10 @@
         height: 13px;
     }
 
+    /* ========================================
+       APPOINTMENT STATUS
+    ======================================== */
+
     .fmah-status {
         display: inline-flex;
         align-items: center;
@@ -146,6 +155,10 @@
         color: #b91c1c;
     }
 
+    /* ========================================
+       APPOINTMENT INFORMATION
+    ======================================== */
+
     .fmah-info-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -187,6 +200,10 @@
         overflow-wrap: anywhere;
     }
 
+    /* ========================================
+       APPOINTMENT NOTICES
+    ======================================== */
+
     .fmah-notice {
         display: flex;
         align-items: flex-start;
@@ -212,6 +229,10 @@
         border-color: #bbf7d0;
         color: #166534;
     }
+
+    /* ========================================
+       APPOINTMENT DETAILS
+    ======================================== */
 
     .fmah-details {
         padding-top: 15px;
@@ -263,6 +284,10 @@
         margin-bottom: 6px;
     }
 
+    /* ========================================
+       CANCELLATION FORM
+    ======================================== */
+
     .fmah-cancel-form {
         padding: 15px;
         margin-top: 14px;
@@ -292,6 +317,10 @@
         resize: vertical;
         box-sizing: border-box;
     }
+
+    /* ========================================
+       ACTION BUTTONS
+    ======================================== */
 
     .fmah-btn {
         display: inline-flex;
@@ -328,6 +357,10 @@
         border-top: 1px solid #eeeeee;
     }
 
+    /* ========================================
+       EMPTY APPOINTMENT HISTORY
+    ======================================== */
+
     .fmah-empty {
         padding: 40px 20px;
         background: #ffffff;
@@ -351,13 +384,164 @@
         margin-bottom: 18px;
     }
 
+    /* ========================================
+       CUSTOM CONFIRMATION MODAL
+    ======================================== */
+
+    #fm-appointment-confirm {
+        position: fixed;
+        inset: 0;
+        margin: auto;
+        width: min(440px, calc(100% - 32px));
+        max-height: calc(100% - 32px);
+        overflow: auto;
+        box-sizing: border-box;
+        padding: 28px;
+        border: none;
+        border-radius: 18px;
+        background: #ffffff;
+        color: #171717;
+        box-shadow: 0 24px 70px rgba(0,0,0,.25);
+        text-align: center;
+    }
+
+    #fm-appointment-confirm:not([open]) {
+        display: none;
+    }
+
+    #fm-appointment-confirm::backdrop {
+        background: rgba(0,0,0,.55);
+        backdrop-filter: blur(3px);
+    }
+
+    /* MODAL ICON */
+
+    #fm-appointment-confirm .fm-ac-icon {
+        display: grid;
+        place-items: center;
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 18px;
+        border-radius: 50%;
+        background: #fee2e2;
+        color: #c90000;
+    }
+
+    #fm-appointment-confirm[data-mode="complete"]
+    .fm-ac-icon {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    #fm-appointment-confirm .fm-ac-icon svg {
+        width: 30px;
+        height: 30px;
+    }
+
+    #fm-appointment-confirm [hidden] {
+        display: none !important;
+    }
+
+    /* MODAL TITLE AND DESCRIPTION */
+
+    #fm-ac-title {
+        margin: 0 0 10px;
+        color: #171717;
+        font-size: 23px;
+        font-weight: 800;
+    }
+
+    #fm-ac-description {
+        margin: 0 0 24px;
+        color: #6b7280;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    /* MODAL ACTIONS */
+
+    #fm-appointment-confirm .fm-ac-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        padding-top: 18px;
+        border-top: 1px solid #e5e7eb;
+    }
+
+    #fm-appointment-confirm button {
+        min-height: 46px;
+        padding: 12px 10px;
+        border: none;
+        border-radius: 9px;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        color: #ffffff;
+        transition: background .2s ease;
+    }
+
+    /* GREEN KEEP APPOINTMENT BUTTON */
+
+    #fm-ac-back {
+        background: #15803d;
+    }
+
+    #fm-ac-back:hover {
+        background: #166534;
+    }
+
+    /* RED CANCEL APPOINTMENT BUTTON */
+
+    #fm-ac-yes {
+        background: #c90000;
+    }
+
+    #fm-ac-yes:hover {
+        background: #a90000;
+    }
+
+    /* REPAIR COMPLETION MODE */
+
+    #fm-appointment-confirm[data-mode="complete"]
+    #fm-ac-back {
+        background: #f3f4f6;
+        color: #374151;
+    }
+
+    #fm-appointment-confirm[data-mode="complete"]
+    #fm-ac-back:hover {
+        background: #e5e7eb;
+    }
+
+    #fm-appointment-confirm[data-mode="complete"]
+    #fm-ac-yes {
+        background: #15803d;
+    }
+
+    #fm-appointment-confirm[data-mode="complete"]
+    #fm-ac-yes:hover {
+        background: #166534;
+    }
+
+    #fm-appointment-confirm button:focus-visible {
+        outline: 2px solid #171717;
+        outline-offset: 3px;
+    }
+
+    /* ========================================
+       RESPONSIVE DESIGN
+    ======================================== */
+
     @@media (max-width: 1000px) {
+
         .fmah-info-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
+
     }
 
     @@media (max-width: 600px) {
+
         .fm-appointment-history .fmah-card {
             padding: 16px;
         }
@@ -376,21 +560,48 @@
         .fmah-cancel-form .fmah-btn {
             width: 100%;
         }
+
     }
+
+    @@media (max-width: 420px) {
+
+        #fm-appointment-confirm {
+            padding: 22px;
+        }
+
+        #fm-ac-title {
+            font-size: 20px;
+        }
+
+        #fm-appointment-confirm .fm-ac-actions {
+            grid-template-columns: 1fr;
+        }
+
+    }
+
 </style>
+
+
+{{-- ========================================
+     APPOINTMENT HISTORY RECORDS
+======================================== --}}
 
 <div class="fm-appointment-history">
 
     @forelse($appointments as $appointment)
 
         @php
-            $services = \App\Services\ShopServiceCatalog::normalize(
-                $appointment->services ?? []
-            );
+
+            $services =
+                \App\Services\ShopServiceCatalog::normalize(
+                    $appointment->services ?? []
+                );
 
             $serviceTitle = implode(', ', array_map(
                 fn ($service) =>
-                    \App\Services\ShopServiceCatalog::label($service),
+                    \App\Services\ShopServiceCatalog::label(
+                        $service
+                    ),
                 $services
             )) ?: 'Scheduled Repair';
 
@@ -407,62 +618,95 @@
                 )
                 : 'Vehicle unavailable';
 
-            $statusLabel = $appointmentStatuses[$appointment->status]
-                ?? ucfirst(str_replace('_', ' ', $appointment->status));
+            $statusLabel =
+                $appointmentStatuses[$appointment->status]
+                ?? ucfirst(
+                    str_replace(
+                        '_',
+                        ' ',
+                        $appointment->status
+                    )
+                );
 
             $appointmentDetails = [
+
                 [
                     'icon' => 'calendar-days',
                     'label' => 'Appointment Date',
                     'value' => $scheduledAt->format('M d, Y'),
                 ],
+
                 [
                     'icon' => 'clock',
                     'label' => 'Appointment Time',
-                    'value' => $scheduledAt->format('h:i A') . ' PHT',
+                    'value' => $scheduledAt->format('h:i A')
+                        . ' PHT',
                 ],
+
                 [
                     'icon' => 'car-front',
                     'label' => 'Vehicle',
                     'value' => $vehicleName,
                 ],
+
                 [
                     'icon' => 'store',
                     'label' => 'Mechanic Shop',
                     'value' => $appointment->shop?->shop_name
                         ?? 'Shop unavailable',
                 ],
+
                 [
                     'icon' => 'user-round',
                     'label' => 'Assigned Mechanic',
                     'value' => $appointment->member?->name
                         ?? 'Not assigned',
                 ],
+
                 [
                     'icon' => 'map-pin',
                     'label' => 'Service Location',
-                    'value' => $appointment->shop?->service_address
+                    'value' =>
+                        $appointment->shop?->service_address
                         ?? 'Address not recorded',
                 ],
+
             ];
+            if ($appointment->requested_mechanic_id) {
+                $appointmentDetails[] = [
+                    'icon' => 'user-round',
+                    'label' => 'Requested Mechanic',
+                    'value' => $appointment->requestedMechanic?->name ?? 'Mechanic unavailable',
+                ];
+            }
+
         @endphp
 
+
         <article class="fmah-card">
+
+            {{-- APPOINTMENT HEADER --}}
 
             <div class="fmah-header">
 
                 <div class="fmah-title">
 
                     <div class="fmah-icon">
+
                         <i data-lucide="calendar-days"></i>
+
                     </div>
 
                     <div>
 
-                        <h2>{{ $serviceTitle }}</h2>
+                        <h2>
+                            {{ $serviceTitle }}
+                        </h2>
 
                         <div class="fmah-reference">
+
                             {{ $appointment->reference }}
+
                         </div>
 
                         <span class="fmah-type">
@@ -476,6 +720,9 @@
                     </div>
 
                 </div>
+
+
+                {{-- APPOINTMENT STATUS --}}
 
                 <span class="fmah-status {{ $appointment->status }}">
 
@@ -491,6 +738,9 @@
 
             </div>
 
+
+            {{-- APPOINTMENT INFORMATION --}}
+
             <div class="fmah-info-grid">
 
                 @foreach($appointmentDetails as $detail)
@@ -501,9 +751,17 @@
 
                         <div>
 
-                            <small>{{ $detail['label'] }}</small>
+                            <small>
 
-                            <strong>{{ $detail['value'] }}</strong>
+                                {{ $detail['label'] }}
+
+                            </small>
+
+                            <strong>
+
+                                {{ $detail['value'] }}
+
+                            </strong>
 
                         </div>
 
@@ -512,6 +770,9 @@
                 @endforeach
 
             </div>
+
+
+            {{-- APPOINTMENT STATUS NOTICES --}}
 
             @if($appointment->status === 'pending')
 
@@ -559,6 +820,9 @@
 
             @endif
 
+
+            {{-- VIEW APPOINTMENT DETAILS --}}
+
             <details class="fmah-details">
 
                 <summary>
@@ -567,23 +831,32 @@
 
                     View Appointment Details
 
-                    <i data-lucide="chevron-down" class="chevron"></i>
+                    <i
+                        data-lucide="chevron-down"
+                        class="chevron">
+                    </i>
 
                 </summary>
 
+
                 <div class="fmah-note">
 
-                    <strong>Requested Services</strong>
+                    <strong>
+                        Requested Services
+                    </strong>
 
                     {{ $serviceTitle }}
 
                 </div>
 
+
                 @if($appointment->notes)
 
                     <div class="fmah-note">
 
-                        <strong>Problem Description</strong>
+                        <strong>
+                            Problem Description
+                        </strong>
 
                         {{ $appointment->notes }}
 
@@ -591,11 +864,14 @@
 
                 @endif
 
+
                 @if($appointment->reason)
 
                     <div class="fmah-note">
 
-                        <strong>Reason</strong>
+                        <strong>
+                            Reason
+                        </strong>
 
                         {{ $appointment->reason }}
 
@@ -603,9 +879,12 @@
 
                 @endif
 
+
                 <div class="fmah-note">
 
-                    <strong>Appointment Requested At</strong>
+                    <strong>
+                        Appointment Requested At
+                    </strong>
 
                     {{ $appointment->created_at
                         ?->timezone('Asia/Manila')
@@ -616,7 +895,10 @@
 
             </details>
 
-            {{-- CANCEL APPOINTMENT --}}
+
+            {{-- ========================================
+                 CANCEL APPOINTMENT
+            ======================================== --}}
 
             @if(in_array(
                 $appointment->status,
@@ -632,9 +914,13 @@
 
                         Cancel Appointment
 
-                        <i data-lucide="chevron-down" class="chevron"></i>
+                        <i
+                            data-lucide="chevron-down"
+                            class="chevron">
+                        </i>
 
                     </summary>
+
 
                     <form
                         method="POST"
@@ -643,33 +929,37 @@
                             $appointment
                         ) }}"
                         class="fmah-cancel-form"
-                        onsubmit="return confirm('Cancel this appointment?')"
-                    >
+                        data-fm-appointment-confirm="cancel">
 
                         @csrf
                         @method('PATCH')
 
+
                         <input
                             type="hidden"
                             name="action"
-                            value="cancel"
-                        >
+                            value="cancel">
 
-                        <label for="cancel-apt-{{ $appointment->id }}">
+
+                        <label
+                            for="cancel-apt-{{ $appointment->id }}">
 
                             Cancellation Reason
 
                         </label>
+
 
                         <textarea
                             id="cancel-apt-{{ $appointment->id }}"
                             name="reason"
                             maxlength="500"
                             placeholder="Enter cancellation reason..."
-                            required
-                        ></textarea>
+                            required></textarea>
 
-                        <button type="submit" class="fmah-btn">
+
+                        <button
+                            type="submit"
+                            class="fmah-btn">
 
                             <i data-lucide="x"></i>
 
@@ -683,11 +973,16 @@
 
             @endif
 
-            {{-- CONFIRM COMPLETION --}}
+
+            {{-- ========================================
+                 CONFIRM REPAIR COMPLETION
+            ======================================== --}}
 
             @if($appointment->status === 'awaiting_completion')
 
-                <div class="fmah-notice" style="margin-top:15px">
+                <div
+                    class="fmah-notice"
+                    style="margin-top:15px">
 
                     <i data-lucide="clipboard-check"></i>
 
@@ -697,6 +992,7 @@
 
                 </div>
 
+
                 <div class="fmah-footer">
 
                     <form
@@ -705,19 +1001,21 @@
                             'rider.appointments.update',
                             $appointment
                         ) }}"
-                        onsubmit="return confirm('Confirm completed repair?')"
-                    >
+                        data-fm-appointment-confirm="complete">
 
                         @csrf
                         @method('PATCH')
 
+
                         <input
                             type="hidden"
                             name="action"
-                            value="complete"
-                        >
+                            value="complete">
 
-                        <button type="submit" class="fmah-btn green">
+
+                        <button
+                            type="submit"
+                            class="fmah-btn green">
 
                             <i data-lucide="check"></i>
 
@@ -733,7 +1031,11 @@
 
         </article>
 
+
     @empty
+
+
+        {{-- NO APPOINTMENTS FOUND --}}
 
         <div class="fmah-empty">
 
@@ -745,12 +1047,15 @@
 
             <h2>No appointments yet</h2>
 
-            <p>Your scheduled appointments will appear here.</p>
+            <p>
+
+                Your scheduled appointments will appear here.
+
+            </p>
 
             <a
                 href="{{ route('rider.appointments') }}"
-                class="fmah-btn"
-            >
+                class="fmah-btn">
 
                 <i data-lucide="calendar-plus"></i>
 
@@ -761,6 +1066,9 @@
         </div>
 
     @endforelse
+
+
+    {{-- APPOINTMENT PAGINATION --}}
 
     @if($appointments->hasPages())
 
@@ -773,3 +1081,479 @@
     @endif
 
 </div>
+
+
+{{-- ========================================
+     CUSTOM FIXMOTO CONFIRMATION MODAL
+======================================== --}}
+
+<dialog
+    id="fm-appointment-confirm"
+    data-mode="cancel"
+    aria-labelledby="fm-ac-title"
+    aria-describedby="fm-ac-description">
+
+
+    {{-- MODAL ICON --}}
+
+    <div class="fm-ac-icon" aria-hidden="true">
+
+        {{-- CANCEL APPOINTMENT ICON --}}
+
+        <svg
+            id="fm-ac-cancel-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round">
+
+            <rect
+                x="3"
+                y="5"
+                width="18"
+                height="16"
+                rx="2"/>
+
+            <path d="M16 3v4M8 3v4M3 10h18"/>
+
+            <path d="m10 13 4 5m0-5-4 5"/>
+
+        </svg>
+
+
+        {{-- REPAIR COMPLETION ICON --}}
+
+        <svg
+            id="fm-ac-complete-icon"
+            hidden
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round">
+
+            <circle cx="12" cy="12" r="9"/>
+
+            <path d="m8 12 3 3 5-6"/>
+
+        </svg>
+
+    </div>
+
+
+    {{-- MODAL TITLE --}}
+
+    <h2 id="fm-ac-title">
+
+        Cancel Appointment?
+
+    </h2>
+
+
+    {{-- MODAL DESCRIPTION --}}
+
+    <p id="fm-ac-description">
+
+        Are you sure you want to cancel this appointment?
+        This action cannot be undone.
+
+    </p>
+
+
+    {{-- MODAL BUTTONS --}}
+
+    <div class="fm-ac-actions">
+
+        <button
+            type="button"
+            id="fm-ac-back"
+            autofocus>
+
+            Keep Appointment
+
+        </button>
+
+
+        <button
+            type="button"
+            id="fm-ac-yes">
+
+            Yes, Cancel
+
+        </button>
+
+    </div>
+
+</dialog>
+
+
+{{-- ========================================
+     CUSTOM CONFIRMATION JAVASCRIPT
+======================================== --}}
+
+<script>
+
+(function () {
+
+    const modal = document.getElementById(
+        'fm-appointment-confirm'
+    );
+
+    if (!modal || modal.dataset.initialized) {
+        return;
+    }
+
+    modal.dataset.initialized = 'true';
+
+
+    const title = document.getElementById(
+        'fm-ac-title'
+    );
+
+    const description = document.getElementById(
+        'fm-ac-description'
+    );
+
+    const back = document.getElementById(
+        'fm-ac-back'
+    );
+
+    const yes = document.getElementById(
+        'fm-ac-yes'
+    );
+
+    const cancelIcon = document.getElementById(
+        'fm-ac-cancel-icon'
+    );
+
+    const completeIcon = document.getElementById(
+        'fm-ac-complete-icon'
+    );
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | STORE APPROVED FORMS
+    |--------------------------------------------------------------------------
+    */
+
+    const approved = new WeakSet();
+
+    let pending = null;
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | INTERCEPT APPOINTMENT FORM SUBMISSION
+    |--------------------------------------------------------------------------
+    */
+
+    document.addEventListener('submit', function (event) {
+
+        const form = event.target;
+
+        if (
+            !(form instanceof HTMLFormElement)
+            || !form.matches(
+                'form[data-fm-appointment-confirm]'
+            )
+        ) {
+            return;
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | ALLOW CONFIRMED FORM SUBMISSION
+        |--------------------------------------------------------------------------
+        */
+
+        if (approved.has(form)) {
+            return;
+        }
+
+        if (event.defaultPrevented) {
+            return;
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | PREVENT IMMEDIATE FORM SUBMISSION
+        |--------------------------------------------------------------------------
+        */
+
+        event.preventDefault();
+
+        if (modal.open) {
+            return;
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | GET CONFIRMATION ACTION
+        |--------------------------------------------------------------------------
+        */
+
+        const mode = form.dataset.fmAppointmentConfirm;
+
+        if (
+            mode !== 'cancel'
+            && mode !== 'complete'
+        ) {
+            return;
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | VALIDATE CANCELLATION REASON
+        |--------------------------------------------------------------------------
+        */
+
+        if (mode === 'cancel') {
+
+            const reason = form.querySelector(
+                '[name="reason"]'
+            );
+
+            if (reason && !reason.value.trim()) {
+
+                reason.setCustomValidity(
+                    'Please enter a cancellation reason.'
+                );
+
+                reason.addEventListener(
+                    'input',
+                    function () {
+
+                        reason.setCustomValidity('');
+
+                    },
+                    { once: true }
+                );
+
+                reason.reportValidity();
+
+                return;
+
+            }
+
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | CONFIGURE MODAL DESIGN
+        |--------------------------------------------------------------------------
+        */
+
+        const complete = mode === 'complete';
+
+        modal.dataset.mode = mode;
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | CHANGE MODAL ICON
+        |--------------------------------------------------------------------------
+        */
+
+        cancelIcon.toggleAttribute(
+            'hidden',
+            complete
+        );
+
+        completeIcon.toggleAttribute(
+            'hidden',
+            !complete
+        );
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | CHANGE MODAL TITLE
+        |--------------------------------------------------------------------------
+        */
+
+        title.textContent = complete
+
+            ? 'Confirm Repair Completion?'
+
+            : 'Cancel Appointment?';
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | CHANGE MODAL DESCRIPTION
+        |--------------------------------------------------------------------------
+        */
+
+        description.textContent = complete
+
+            ? 'Please confirm only if the requested repair has been completed.'
+
+            : 'Are you sure you want to cancel this appointment? This action cannot be undone.';
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | CHANGE BUTTON LABELS
+        |--------------------------------------------------------------------------
+        */
+
+        back.textContent = complete
+
+            ? 'Go Back'
+
+            : 'Keep Appointment';
+
+
+        yes.textContent = complete
+
+            ? 'Yes, Complete'
+
+            : 'Yes, Cancel';
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | STORE THE SELECTED APPOINTMENT FORM
+        |--------------------------------------------------------------------------
+        */
+
+        pending = {
+
+            form: form,
+
+            submitter: event.submitter || null
+
+        };
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | OPEN CUSTOM CONFIRMATION MODAL
+        |--------------------------------------------------------------------------
+        */
+
+        modal.showModal();
+
+        back.focus();
+
+    });
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | KEEP APPOINTMENT / GO BACK
+    |--------------------------------------------------------------------------
+    */
+
+    back.addEventListener('click', function () {
+
+        pending = null;
+
+        modal.close();
+
+    });
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | CLOSE MODAL USING ESCAPE KEY
+    |--------------------------------------------------------------------------
+    */
+
+    modal.addEventListener('cancel', function () {
+
+        pending = null;
+
+    });
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | RESET MODAL STATE WHEN CLOSED
+    |--------------------------------------------------------------------------
+    */
+
+    modal.addEventListener('close', function () {
+
+        if (!modal.open) {
+
+            pending = null;
+
+        }
+
+    });
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | CONFIRM CANCELLATION OR REPAIR COMPLETION
+    |--------------------------------------------------------------------------
+    */
+
+    yes.addEventListener('click', function () {
+
+        if (!pending) {
+            return;
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | GET SELECTED APPOINTMENT FORM
+        |--------------------------------------------------------------------------
+        */
+
+        const { form, submitter } = pending;
+
+        pending = null;
+
+        modal.close();
+
+
+        if (!form.isConnected) {
+            return;
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | APPROVE FORM SUBMISSION
+        |--------------------------------------------------------------------------
+        */
+
+        approved.add(form);
+
+        try {
+
+            if (
+                submitter
+                && submitter.form === form
+            ) {
+
+                form.requestSubmit(submitter);
+
+            } else {
+
+                form.requestSubmit();
+
+            }
+
+        } finally {
+
+            approved.delete(form);
+
+        }
+
+    });
+
+})();
+
+</script>
