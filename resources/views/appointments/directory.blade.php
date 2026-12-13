@@ -3,6 +3,10 @@
 @section('page_title', 'Appointments')
 @section('content')
 
+
+
+
+
 <style>
 
     .appointment-directory-page {

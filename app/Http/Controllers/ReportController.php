@@ -66,6 +66,7 @@ class ReportController extends Controller
                     : [])
             ],
             'print' => ['nullable', 'boolean'],
+            'export' => ['nullable', 'in:csv'],
         ]);
 
         $filters['service_type'] =
@@ -1349,6 +1350,25 @@ class ReportController extends Controller
 
 
 
+        // FIXMOTO_FILTERED_PRINT_CSV
+
+        // Printed summaries must include only
+        // records matching the applied status filter.
+
+        if (
+            $request->boolean('print')
+            && $filters['status'] !== 'all'
+        ) {
+
+            $rows = $rows
+                ->where(
+                    'report_status',
+                    $filters['status']
+                )
+                ->values();
+
+        }
+
         $waitingRecords = $rows->whereNotNull('wait');
 
         $stats = [
@@ -1539,6 +1559,176 @@ class ReportController extends Controller
         | PRINT AND PAGINATION
         |--------------------------------------------------------------------------
         */
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | EXPORT FILTERED REPORTS TO CSV
+        |--------------------------------------------------------------------------
+        |
+        | Export all matching records.
+        | Do not limit export to the current page.
+        | Preserve existing role-based data access.
+        |
+        */
+
+        if (($filters['export'] ?? null) === 'csv') {
+
+            $columns = [
+
+                'reference' =>
+                    'Reference',
+
+                'type_label' =>
+                    'Service Type',
+
+                'date' =>
+                    'Request / Booking Date (PHT)',
+
+                'scheduled_at' =>
+                    'Appointment Schedule (PHT)',
+
+                'rider' =>
+                    'Rider',
+
+                'shop' =>
+                    'Mechanic Shop',
+
+                'member' =>
+                    'Assigned Mechanic',
+
+                'services' =>
+                    'Service Requested',
+
+                'specialization' =>
+                    'Mechanic Specialization',
+
+                'barangay' =>
+                    'Barangay',
+
+                'city' =>
+                    'City',
+
+                'vehicle' =>
+                    'Vehicle',
+
+                'report_status' =>
+                    'Service Status',
+
+                'status' =>
+                    'Detailed Status',
+
+            ];
+
+            // ADMIN REPORTS ARE GROUPED BY SHOP.
+
+            if ($role === 'admin') {
+                unset($columns['member']);
+            }
+
+            $filename = 'FixMoto-'
+                . $role
+                . '-reports-'
+                . now('Asia/Manila')->format('Ymd-His')
+                . '.csv';
+
+            return response()->streamDownload(
+
+                static function () use (
+                    $rows,
+                    $columns
+                ) {
+
+                    $output = fopen(
+                        'php://output',
+                        'wb'
+                    );
+
+                    // UTF-8 BOM FOR MICROSOFT EXCEL
+
+                    fwrite(
+                        $output,
+                        "\xEF\xBB\xBF"
+                    );
+
+                    // CSV COLUMN HEADINGS
+
+                    fputcsv(
+                        $output,
+                        array_values($columns),
+                        ',',
+                        '"',
+                        ''
+                    );
+
+                    // EXPORT FILTERED RECORDS ONLY
+
+                    foreach ($rows as $row) {
+
+                        $values = [];
+
+                        foreach (
+                            $columns as $key => $heading
+                        ) {
+
+                            $value = (string) (
+                                $row[$key] ?? ''
+                            );
+
+                            if ($key === 'report_status') {
+
+                                $value = ucfirst(
+                                    $value
+                                );
+
+                            }
+
+                            // PREVENT CSV FORMULA INJECTION
+
+                            if (
+                                preg_match(
+                                    '/^(?:[\t\r\n]|[\s\x{FEFF}]*[=+\-@])/u',
+                                    $value
+                                )
+                            ) {
+
+                                $value = "'" . $value;
+
+                            }
+
+                            $values[] = $value;
+
+                        }
+
+                        fputcsv(
+                            $output,
+                            $values,
+                            ',',
+                            '"',
+                            ''
+                        );
+
+                    }
+
+                    fclose($output);
+
+                },
+
+                $filename,
+
+                [
+
+                    'Content-Type' =>
+                        'text/csv; charset=UTF-8',
+
+                    'Cache-Control' =>
+                        'private, no-store',
+
+                ]
+
+            );
+
+        }
 
         $printing = $request->boolean('print');
 

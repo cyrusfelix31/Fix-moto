@@ -1099,6 +1099,18 @@
 <div class="page">
 
     <div class="fm-rider-dashboard">
+        @if(isset($latestRoadsideRequest)
+            && $latestRoadsideRequest->service_status === 'pending'
+            && in_array($latestRoadsideRequest->dispatch_status, ['pending', 'offered', 'no_mechanics'], true)
+            && !$latestRoadsideRequest->mechanic_id
+            && (!$latestRoadsideRequest->expires_at || $latestRoadsideRequest->expires_at->lte(now())))
+            <section role="status" style="padding:18px;margin:0 0 18px;border:1px solid #fecaca;border-radius:14px;background:#fffafa">
+                <strong>Roadside Assistance Update</strong>
+                <p>No mechanic shop accepted request {{ $latestRoadsideRequest->reference }}. Would you like to request again?</p>
+                <a class="btn primary" href="{{ route('rider.request-help') }}">Request Again</a>
+                <a class="btn" href="{{ route('rider.requests.show', $latestRoadsideRequest) }}">View Dispatch History</a>
+            </section>
+        @endif
 
 
         {{-- =====================================

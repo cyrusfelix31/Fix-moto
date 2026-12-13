@@ -547,24 +547,39 @@ class AdminController extends Controller
 
     public function liveDispatch(): View
     {
-        $mechanics = MechanicProfile::with('mechanic')
+        return view('admin.live-dispatch');
+    }
+
+    public function liveDispatchData(): JsonResponse
+    {
+        $shops = MechanicProfile::query()
+            ->where('is_verified', true)
+            ->where('verification_status', 'fully_verified')
+            ->whereHas('mechanic', fn ($q) =>
+                $q->where('role', 'mechanic')
+            )
+            ->with('mechanic:id,name,is_suspended')
             ->withCount('activeMembers')
-            ->whereNotNull('latitude')
-            ->whereNotNull('longitude')
-            ->get();
+            ->orderBy('shop_name')
+            ->get()
+            ->map(fn ($shop) => [
+                'id' => $shop->id,
+                'name' => $shop->shop_name
+                    ?: $shop->mechanic?->name,
+                'address' => $shop->service_address,
+                'barangay' => $shop->barangay,
+                'latitude' => $shop->latitude,
+                'longitude' => $shop->longitude,
+                'online' => (bool) (
+                    $shop->is_online
+                    && $shop->active_members_count > 0
+                    && !$shop->mechanic?->is_suspended
+                ),
+            ])->values();
 
-        $requests = ServiceRequest::with([
-            'rider',
-            'mechanic.mechanicProfile'
-        ])
-            ->latest()
-            ->limit(100)
-            ->get();
-
-        return view(
-            'admin.live-dispatch',
-            compact('mechanics', 'requests')
-        );
+        return response()->json([
+            'shops' => $shops
+        ])->header('Cache-Control', 'private, no-store');
     }
 
 
@@ -1156,6 +1171,35 @@ class AdminController extends Controller
 
     public function updateSettings(Request $request)
     {
+
+        // BEGIN FIXMOTO RESPONSE TIMEOUT MINUTES
+
+        if ($request->has('response_timeout_minutes')) {
+
+            $minutes = $request->validate([
+                'response_timeout_minutes' => [
+                    'required',
+                    'numeric',
+                    'min:0.166666',
+                    'max:10',
+                ],
+            ]);
+
+            $request->merge([
+
+                'response_timeout' => (int) round(
+                    (float) $minutes[
+                        'response_timeout_minutes'
+                    ] * 60
+                ),
+
+            ]);
+
+        }
+
+        // END FIXMOTO RESPONSE TIMEOUT MINUTES
+
+
         $data = $request->validate([
 
             'dispatch_radius' => [
@@ -1173,7 +1217,7 @@ class AdminController extends Controller
             'dispatch_timeout' => [
                 'required',
                 'integer',
-                'between:10,1440'
+                'between:10,30'
             ],
 
         ]);

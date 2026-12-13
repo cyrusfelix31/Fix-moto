@@ -4,6 +4,470 @@
 
 @section('content')
 
+{{-- BEGIN FIXMOTO SERVICE DESCRIPTIONS --}}
+
+<style>
+
+.fm-service-copy {
+    display: flex !important;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    gap: 6px;
+    text-align: left;
+}
+
+.fm-service-description {
+    display: block;
+    margin: 6px 0 0;
+    padding: 0 0 0 16px;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.65;
+    color: #64748b;
+    text-align: left;
+    white-space: normal;
+    letter-spacing: normal;
+    text-transform: none;
+    overflow-wrap: anywhere;
+    list-style-type: disc;
+}
+
+.fm-service-description li {
+    display: list-item;
+    list-style-type: disc;
+    list-style-position: outside;
+    margin: 3px 0;
+    padding-left: 1px;
+    font-weight: 400;
+}
+
+.fm-service-card {
+    height: auto !important;
+    min-height: 145px !important;
+    align-items: center !important;
+}
+
+.fm-service-card input[type="checkbox"] {
+    flex-shrink: 0;
+}
+
+.fm-service-card .service-option-icon {
+    flex-shrink: 0;
+}
+
+.fm-service-card:has(input:checked)
+.fm-service-description {
+    color: #475569;
+}
+
+@media (max-width: 650px) {
+
+    .fm-service-card {
+        min-height: 130px !important;
+        padding: 14px !important;
+    }
+
+    .fm-service-description {
+        font-size: 12px;
+    }
+
+}
+
+</style>
+
+<script>
+(() => {
+
+    const symptoms = {
+
+        'flat tire repair': [
+            'Flat tire',
+            'Tire keeps losing air',
+            'Nail or hole in the tire'
+        ],
+
+        'battery replacement': [
+            'Completely dead battery',
+            'Battery will not hold a charge',
+            'Old or damaged battery'
+        ],
+
+        'battery repair': [
+            'Weak battery',
+            'Starter turns slowly',
+            'Loose battery connection'
+        ],
+
+        'chain repair and adjustment': [
+            'Loose motorcycle chain',
+            'Noisy motorcycle chain',
+            'Chain keeps falling off'
+        ],
+
+        'spark plug replacement': [
+            'Engine is hard to start',
+            'Vehicle jerks while running',
+            'Engine runs unevenly'
+        ],
+
+        'electrical repair': [
+            'Lights are not working',
+            'Horn is not working',
+            'Dashboard has no power'
+        ],
+
+        'vehicle diagnostics': [
+            'Not sure what is wrong',
+            'Strange noises or shaking',
+            'Engine suddenly stops'
+        ],
+
+        'brake repair': [
+            'Brakes feel weak',
+            'Brakes make strange noises',
+            'Vehicle is difficult to stop'
+        ],
+
+        'engine repair': [
+            'Engine keeps stopping',
+            'Engine makes strange noises',
+            'Vehicle loses power'
+        ],
+
+        'tire replacement': [
+            'Tire is badly worn',
+            'Tire has cracks or damage',
+            'Tire cannot be repaired'
+        ],
+
+        'fuel system repair': [
+            'Engine is hard to start',
+            'Engine keeps stopping',
+            'Vehicle loses power'
+        ],
+
+        'cooling system repair': [
+            'Engine becomes too hot',
+            'Coolant is leaking',
+            'Temperature warning light is on'
+        ],
+
+        'clutch repair': [
+            'Hard to change gears',
+            'Clutch feels unusual',
+            'Vehicle struggles to speed up'
+        ],
+
+        'transmission repair': [
+            'Difficulty changing gears',
+            'Gears keep slipping',
+            'Noise when changing gears'
+        ],
+
+        'general mechanical repair': [
+            'Strange vehicle noises',
+            'Vehicle parts are not working',
+            'Other mechanical problems'
+        ]
+
+    };
+
+    // SUPPORT EXISTING DATABASE SERVICE VALUES
+
+    const aliases = {
+
+        'flat tire': 'flat tire repair',
+
+        'battery problem': 'battery repair',
+
+        'chain problem': 'chain repair and adjustment',
+
+        'chain repair': 'chain repair and adjustment',
+
+        'electrical problem': 'electrical repair',
+
+        'brake problem': 'brake repair',
+
+        'engine problem': 'engine repair',
+
+        'spark plug': 'spark plug replacement',
+
+        'diagnostics': 'vehicle diagnostics'
+
+    };
+
+    function normalize(value) {
+
+        return String(value || '')
+            .toLowerCase()
+            .replace(/[_-]+/g, ' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+
+    }
+
+    function getSymptoms(value) {
+
+        const key = normalize(value);
+
+        return symptoms[key]
+            || symptoms[aliases[key]]
+            || null;
+
+    }
+
+    let descriptionId = 0;
+
+    function addDescriptions() {
+
+        const inputs = document.querySelectorAll(
+            'input[type="checkbox"]'
+        );
+
+        inputs.forEach(input => {
+
+            const card = input.closest(
+                '.service-option'
+            ) || input.closest('label')
+              || input.labels?.[0];
+
+            if (!card) {
+                return;
+            }
+
+            // PREVENT DUPLICATE DESCRIPTIONS
+
+            if (
+                card.querySelector(
+                    '[data-fm-symptoms]'
+                )
+            ) {
+                return;
+            }
+
+            // FIND EXISTING SERVICE TITLE
+
+            let title = card.querySelector(
+                '.service-option-label'
+            );
+
+            let description = title
+                ? getSymptoms(title.textContent)
+                : null;
+
+            if (!description) {
+
+                const elements = Array.from(
+                    card.querySelectorAll(
+                        'span, strong, div, p'
+                    )
+                );
+
+                title = elements.find(element => {
+
+                    return element.children.length === 0
+                        && getSymptoms(
+                            element.textContent
+                        );
+
+                });
+
+                if (title) {
+
+                    description = getSymptoms(
+                        title.textContent
+                    );
+
+                }
+
+            }
+
+            // SUPPORT SERVICE TITLES AS PLAIN TEXT
+
+            if (!title || !description) {
+
+                const walker = document.createTreeWalker(
+                    card,
+                    NodeFilter.SHOW_TEXT
+                );
+
+                let textNode;
+
+                while (textNode = walker.nextNode()) {
+
+                    const matched = getSymptoms(
+                        textNode.textContent
+                    );
+
+                    if (!matched) {
+                        continue;
+                    }
+
+                    title = document.createElement(
+                        'span'
+                    );
+
+                    title.textContent =
+                        textNode.textContent.trim();
+
+                    title.className =
+                        'fm-service-title';
+
+                    textNode.parentNode.replaceChild(
+                        title,
+                        textNode
+                    );
+
+                    description = matched;
+
+                    break;
+
+                }
+
+            }
+
+            if (!description) {
+
+                description = getSymptoms(
+                    input.value
+                );
+
+            }
+
+            // IGNORE NON-SERVICE CHECKBOXES
+
+            if (!description || !title) {
+                return;
+            }
+
+            card.classList.add(
+                'fm-service-card'
+            );
+
+            // REMOVE OLD DESCRIPTION ELEMENTS
+
+            card.querySelectorAll(
+                '.fm-service-description'
+            ).forEach(element => {
+
+                element.remove();
+
+            });
+
+            // PRESERVE THE ORIGINAL TITLE
+
+            let wrapper = title.closest(
+                '.fm-service-copy'
+            );
+
+            if (!wrapper) {
+
+                wrapper = document.createElement(
+                    'span'
+                );
+
+                wrapper.className =
+                    'fm-service-copy';
+
+                title.parentNode.insertBefore(
+                    wrapper,
+                    title
+                );
+
+                wrapper.appendChild(title);
+
+            }
+
+            // CREATE REAL BULLET POINTS
+
+            const list = document.createElement(
+                'ul'
+            );
+
+            list.className =
+                'fm-service-description';
+
+            list.setAttribute(
+                'data-fm-symptoms',
+                'true'
+            );
+
+            list.id =
+                'fm-rider-symptoms-' +
+                (++descriptionId);
+
+            description.forEach(symptom => {
+
+                const bullet =
+                    document.createElement('li');
+
+                bullet.textContent = symptom;
+
+                list.appendChild(bullet);
+
+            });
+
+            wrapper.appendChild(list);
+
+            // ACCESSIBILITY SUPPORT
+
+            const previous = (
+                input.getAttribute(
+                    'aria-describedby'
+                ) || ''
+            ).split(/\s+/).filter(id =>
+                id && document.getElementById(id)
+            );
+
+            input.setAttribute(
+                'aria-describedby',
+                [...previous, list.id].join(' ')
+            );
+
+        });
+
+    }
+
+    function initialize() {
+
+        addDescriptions();
+
+        // SUPPORT DYNAMIC SERVICE OPTIONS
+
+        const observer = new MutationObserver(() => {
+
+            addDescriptions();
+
+        });
+
+        observer.observe(document.body, {
+            childList: true,
+            subtree: true
+        });
+
+    }
+
+    if (document.readyState === 'loading') {
+
+        document.addEventListener(
+            'DOMContentLoaded',
+            initialize
+        );
+
+    } else {
+
+        initialize();
+
+    }
+
+})();
+</script>
+
+{{-- END FIXMOTO SERVICE DESCRIPTIONS --}}
+
+
+
 @php
     $selectedVehicle = old('vehicle_id');
     $selectedServices = (array) old('services', []);

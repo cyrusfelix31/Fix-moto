@@ -5,6 +5,167 @@
 
 @include('appointments.styles')
 
+{{-- BEGIN APPOINTMENT SERVICE DESCRIPTION CSS --}}
+
+<style>
+
+.apt-page label.booking-service-card {
+
+    height: auto !important;
+    min-height: 126px !important;
+
+    display: flex !important;
+    align-items: center !important;
+
+    gap: 13px !important;
+    padding: 16px !important;
+
+}
+
+.apt-page .booking-service-name {
+
+    display: flex !important;
+    flex-direction: column;
+
+    flex: 1 !important;
+    min-width: 0 !important;
+
+    gap: 7px;
+    text-align: left !important;
+
+}
+
+.fm-booking-service-title {
+
+    display: block;
+
+    font-size: 14px;
+    font-weight: 750;
+    line-height: 1.45;
+
+    color: #171717;
+
+    overflow-wrap: anywhere;
+
+}
+
+.fm-booking-service-symptoms {
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 4px;
+
+    margin: 0;
+    padding: 0;
+
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.5;
+
+    color: #64748b;
+
+    text-transform: none;
+    letter-spacing: normal;
+
+}
+
+.fm-booking-service-symptom {
+
+    display: block;
+    position: relative;
+
+    padding-left: 13px;
+
+    font-size: inherit;
+    font-weight: 400;
+    line-height: inherit;
+
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+}
+
+.fm-booking-service-symptom::before {
+
+    content: "";
+
+    position: absolute;
+
+    left: 2px;
+    top: 7px;
+
+    width: 4px;
+    height: 4px;
+
+    border-radius: 50%;
+    background: #64748b;
+
+}
+
+.booking-service-card .apt-service-icon {
+
+    flex-shrink: 0;
+
+}
+
+.booking-service-card input[type="checkbox"] {
+
+    flex-shrink: 0 !important;
+
+}
+
+.booking-service-card:has(input:checked)
+.fm-booking-service-title {
+
+    color: #b90000;
+
+}
+
+.booking-service-card:has(input:checked)
+.fm-booking-service-symptoms {
+
+    color: #475569;
+
+}
+
+.booking-service-card:has(input:checked)
+.fm-booking-service-symptom::before {
+
+    background: #dc0000;
+
+}
+
+@@media (max-width: 768px) {
+
+    .apt-page label.booking-service-card {
+
+        min-height: 118px !important;
+        padding: 13px !important;
+        gap: 10px !important;
+
+    }
+
+    .fm-booking-service-title {
+
+        font-size: 14px;
+
+    }
+
+    .fm-booking-service-symptoms {
+
+        font-size: 12px;
+
+    }
+
+}
+
+</style>
+
+{{-- END APPOINTMENT SERVICE DESCRIPTION CSS --}}
+
+
+
 @php
     $preferredShop = $preferredShop ?? null;
 
@@ -400,11 +561,152 @@
 
                         </div>
 
-                        <span class="booking-service-name">
+                        
+{{-- BEGIN APPOINTMENT SERVICE DESCRIPTIONS --}}
 
-                            {{ $serviceLabel }}
+@php
 
-                        </span>
+    $serviceSymptoms = match(
+        mb_strtolower(trim($serviceLabel))
+    ) {
+
+        'battery repair' => [
+            'Weak battery',
+            'Vehicle is slow to start',
+            'Loose battery connection',
+        ],
+
+        'brake repair' => [
+            'Brakes feel weak',
+            'Brakes make strange noises',
+            'Vehicle is hard to stop',
+        ],
+
+        'chain repair and adjustment' => [
+            'Loose motorcycle chain',
+            'Chain makes strange noises',
+            'Chain keeps falling off',
+        ],
+
+        'electrical repair' => [
+            'Lights are not working',
+            'Horn is not working',
+            'Dashboard has no power',
+        ],
+
+        'engine repair' => [
+            'Engine keeps stopping',
+            'Engine makes strange noises',
+            'Vehicle loses power',
+        ],
+
+        'flat tire repair' => [
+            'Flat tire',
+            'Tire keeps losing air',
+            'Nail or hole in the tire',
+        ],
+
+        'battery replacement' => [
+            'Battery no longer holds a charge',
+            'Old or damaged battery',
+        ],
+
+        'tire replacement' => [
+            'Tire is badly worn',
+            'Tire has cracks or damage',
+            'Tire cannot be repaired',
+        ],
+
+        'fuel system repair' => [
+            'Engine is hard to start',
+            'Engine keeps stopping',
+            'Vehicle loses power',
+        ],
+
+        'cooling system repair' => [
+            'Engine gets too hot',
+            'Coolant is leaking',
+            'Temperature warning light is on',
+        ],
+
+        'clutch repair' => [
+            'Hard to change gears',
+            'Clutch feels loose or stiff',
+            'Vehicle struggles to speed up',
+        ],
+
+        'transmission repair' => [
+            'Hard to change gears',
+            'Gears keep slipping',
+            'Noise when changing gears',
+        ],
+
+        'spark plug replacement' => [
+            'Engine is hard to start',
+            'Vehicle jerks while running',
+            'Engine runs unevenly',
+        ],
+
+        'vehicle diagnostics' => [
+            'Not sure what is wrong',
+            'Strange noises or shaking',
+            'Warning light is on',
+        ],
+
+        'change oil',
+        'oil change',
+        'engine oil change' => [
+            'Regular oil change is due',
+            'Oil change reminder is on',
+            'Scheduled vehicle maintenance',
+        ],
+
+        'general mechanical repair' => [
+            'Vehicle makes unusual noises',
+            'Some vehicle parts are not working',
+            'Other mechanical problems',
+        ],
+
+        default => [
+            'Ask the mechanic shop about this service.',
+        ],
+
+    };
+
+@endphp
+
+<span class="booking-service-name">
+
+    <span class="fm-booking-service-title">
+
+        {{ $serviceLabel }}
+
+    </span>
+
+    <span
+        class="fm-booking-service-symptoms"
+        role="list"
+    >
+
+        @foreach($serviceSymptoms as $symptom)
+
+            <span
+                class="fm-booking-service-symptom"
+                role="listitem"
+            >
+
+                {{ $symptom }}
+
+            </span>
+
+        @endforeach
+
+    </span>
+
+</span>
+
+{{-- END APPOINTMENT SERVICE DESCRIPTIONS --}}
+
 
                         <input
                             type="checkbox"

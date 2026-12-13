@@ -473,6 +473,25 @@ Route::middleware([
             'shopRequests',
         ])->name('shop-requests');
 
+        Route::post('/team/{member}/confirm-return', [
+            MechanicController::class,
+            'confirmReturnToShop',
+        ])->name('team.confirm-return');
+
+
+
+        Route::get('/live-dispatch', [
+            MechanicController::class,
+            'liveDispatch'
+        ])->name('live-dispatch');
+
+        Route::get('/live-dispatch/data', [
+            MechanicController::class,
+            'liveDispatchData'
+        ])->middleware('throttle:60,1')
+          ->name('live-dispatch.data');
+
+
 
         /*
         |--------------------------------------------------------------------------
@@ -868,6 +887,13 @@ Route::middleware([
             AdminController::class,
             'liveDispatch',
         ])->name('live-dispatch');
+
+        Route::get('/live-dispatch/data', [
+            AdminController::class,
+            'liveDispatchData'
+        ])->middleware('throttle:60,1')
+          ->name('live-dispatch.data');
+
 
 
         /*

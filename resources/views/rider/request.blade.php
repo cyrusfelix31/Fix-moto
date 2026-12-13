@@ -686,6 +686,7 @@
         data-dispatch="{{ $dispatchStatus }}"
         data-member="{{ $serviceRequest->mechanic_shop_member_id }}"
         data-expired="{{ $isExpired ? '1' : '0' }}"
+        data-dispatch-revision="{{ hash('sha256', $serviceRequest->dispatchAttempts->sortBy('id')->map(fn ($attempt) => $attempt->id.':'.$attempt->status)->implode('|')) }}"
         hidden>
     </div>
 
@@ -847,6 +848,8 @@
 
             {{-- Rider confirmation --}}
 
+            @include('rider.partials.dispatch-history')
+
             <section class="rider-confirmation-card">
 
                 @if($currentStatus === 'completed')
@@ -918,21 +921,21 @@
 
                 @elseif($isExpired)
 
-                    <h3>No mechanic available</h3>
-
-                    <p class="muted">
-                        Your request has expired without an
-                        available qualified mechanic. Please
-                        submit a new request if you still
-                        need assistance.
-                    </p>
-
-                    <a
-                        href="{{ route('rider.request-help') }}"
-                        class="btn primary">
-
-                        Request Assistance Again
-                    </a>
+                    <div role="alert" class="fm-dispatch-retry">
+                        <h3>No Mechanic Available</h3>
+                        <p class="muted">
+                            @if($serviceRequest->dispatchAttempts->isNotEmpty() && $serviceRequest->dispatchAttempts->every(fn ($attempt) => $attempt->status === 'declined'))
+                                All contacted shops declined and the search has ended.
+                            @else
+                                No shop accepted before the search ended.
+                            @endif
+                        </p>
+                        <p>Would you like to request assistance again?</p>
+                        <div class="fm-dispatch-actions">
+                            <a href="{{ route('rider.request-help') }}" class="btn primary">Yes, Request Again</a>
+                            <a href="{{ route('rider.history') }}" class="btn">No, Not Now</a>
+                        </div>
+                    </div>
 
                 @elseif($isSearching || $dispatchStatus === 'offered')
 
@@ -2306,7 +2309,8 @@
                 'status',
                 'dispatch',
                 'member',
-                'expired'
+                'expired',
+                'dispatchRevision'
             ].some(key =>
                 updatedMarker.dataset[key]
                     !== statusMarker.dataset[key]

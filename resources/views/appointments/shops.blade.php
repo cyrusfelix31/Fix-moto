@@ -1,10 +1,20 @@
 @php
-    $shops = \App\Models\MechanicProfile::query()
+
+    // USE SHOP RECORDS FROM THE CONTROLLER
+
+    $shops = $shops ?? \App\Models\MechanicProfile::query()
         ->where('is_verified', true)
         ->where('verification_status', 'fully_verified')
+        ->with(['activeMembers', 'barangay'])
         ->orderByDesc('is_online')
         ->orderBy('shop_name')
         ->get();
+
+    // ENSURE BARANGAY RELATIONSHIP IS LOADED
+
+    $shops->loadMissing('barangay');
+
+    // SHOP COUNTERS
 
     $totalShops = $shops->count();
 
@@ -13,6 +23,7 @@
         ->count();
 
     $offlineShops = $totalShops - $onlineShops;
+
 @endphp
 
 <style>
@@ -921,7 +932,7 @@
                 type="search"
                 id="shop-directory-search"
                 class="shop-search-input"
-                placeholder="Search shop name, location or service..."
+                placeholder="Search shop name, barangay, street or service..."
                 autocomplete="off">
 
             <button
@@ -1119,7 +1130,7 @@
             <article
                 class="directory-shop-card"
                 data-shop-id="{{ $shop->id }}"
-                data-search="{{ $searchText }}"
+                data-search="{{ $searchText }} {{ $shop->getRawOriginal('barangay') ?? '' }} {{ data_get($shop->getRelations(), 'barangay.name', '') }}"
                 data-status="{{ $isOnline ? 'online' : 'offline' }}">
 
                 {{-- SHOP HEADER --}}
@@ -1471,7 +1482,9 @@
 
             const keyword = search.value
                 .trim()
-                .toLowerCase();
+                .toLowerCase()
+                .replace(/^(barangay|brgy\.?)\s+/i, '')
+                .trim();
 
             const status = filters.find(
                 filter => filter.checked
@@ -1486,9 +1499,12 @@
 
                 const matches =
 
-                    (card.dataset.search || '')
-                        .toLowerCase()
-                        .includes(keyword)
+                    keyword.split(/\s+/)
+                    .filter(Boolean)
+                    .every(word =>
+                        (card.dataset.search || '')
+                        .toLowerCase().includes(word)
+                    )
 
                     && (
 

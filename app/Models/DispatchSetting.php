@@ -98,7 +98,7 @@ class DispatchSetting extends Model
     | OVERALL REQUEST EXPIRATION
     |--------------------------------------------------------------------------
     |
-    | Default: 120 minutes
+    | Default and maximum: 30 minutes
     |
     */
 
@@ -106,9 +106,9 @@ class DispatchSetting extends Model
     {
         return static::setting(
             'dispatch_timeout',
-            120,
+            30,
             10,
-            1440
+            30
         );
     }
 

@@ -30,6 +30,7 @@ class MechanicShopMember extends Model
     {
         return [
             'is_active' => 'boolean',
+            'is_away_for_dispatch' => 'boolean',
             'appointment_days' => 'array',
             'appointment_slots' => 'array',
             'years_of_experience' => 'integer',

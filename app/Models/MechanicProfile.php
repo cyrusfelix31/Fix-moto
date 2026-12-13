@@ -64,13 +64,36 @@ class MechanicProfile extends Model
             ->where('is_active', true);
     }
 
-    public function availableMembers(bool $protectAppointments = true): HasMany
-    {
+    public function availableMembers(
+        bool $protectAppointments = true
+    ): HasMany {
+
+        $today = now('Asia/Manila')
+            ->toDateString();
+
         $query = $this->members()
+
             ->where('is_active', true)
+
+            // MECHANIC MUST BE BACK AT THE SHOP
+
+            ->where('is_away_for_dispatch', false)
+
+            // NO ACTIVE REQUEST HELP
+
+            ->whereDoesntHave(
+                'serviceRequests',
+                fn ($query) => $query->whereIn(
+                    'service_status',
+                    self::ACTIVE_SERVICE_STATUSES
+                )
+            )
+
+            // NO APPOINTMENT CURRENTLY IN PROGRESS
+
             ->whereDoesntHave(
                 'appointments',
-                fn ($q) => $q->whereIn(
+                fn ($query) => $query->whereIn(
                     'status',
                     [
                         'checked_in',
@@ -78,46 +101,62 @@ class MechanicProfile extends Model
                         'awaiting_completion',
                     ]
                 )
-            )
-            ->whereDoesntHave(
-                'serviceRequests',
-                fn ($query) => $query->whereIn(
-                    'service_status',
-                    self::ACTIVE_SERVICE_STATUSES
-                )
             );
+
+        // BLOCK REQUEST HELP IF THERE IS
+        // AN OPEN APPOINTMENT TODAY
 
         if ($protectAppointments) {
 
-            $now = now('Asia/Manila');
+            $query->whereNotExists(
+                function ($appointment) use ($today) {
 
-            $minutes = max(
-                15,
-                (int) config(
-                    'fixmoto.appointment_dispatch_buffer_minutes',
-                    120
-                )
+                    $appointment->selectRaw('1')
+                        ->from('appointments')
+
+                        ->where(function ($q) {
+
+                            $q->whereColumn(
+                                'appointments.mechanic_shop_member_id',
+                                'mechanic_shop_members.id'
+                            )
+
+                            ->orWhere(function ($q) {
+
+                                $q->whereNull(
+                                    'appointments.mechanic_shop_member_id'
+                                )
+
+                                ->whereColumn(
+                                    'appointments.requested_mechanic_id',
+                                    'mechanic_shop_members.id'
+                                );
+
+                            });
+
+                        })
+
+                        ->whereDate(
+                            'appointments.scheduled_at',
+                            $today
+                        )
+
+                        ->whereIn(
+                            'appointments.status',
+                            [
+                                'pending',
+                                'confirmed',
+                                'checked_in',
+                                'repairing',
+                                'awaiting_completion',
+                            ]
+                        );
+
+                }
             );
-
-            $query->whereDoesntHave(
-                'appointments',
-                fn ($q) => $q
-                    ->where('status', 'confirmed')
-                    ->whereBetween('scheduled_at', [
-                        $now->copy()
-                            ->subHour()
-                            ->format('Y-m-d H:i:s'),
-
-                        $now->copy()
-                            ->addMinutes($minutes)
-                            ->format('Y-m-d H:i:s'),
-                    ])
-            );
-
         }
 
         return $query;
-
     }
 
     public function availableMechanicCount(): int

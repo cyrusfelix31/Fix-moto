@@ -532,7 +532,11 @@
 
     $backFilters = $filters;
 
-    unset($backFilters['print']);
+    unset(
+        $backFilters['print'],
+        $backFilters['export'],
+        $backFilters['page']
+    );
 
 @endphp
 
@@ -765,7 +769,7 @@
 
     <div class="report-section-title">
 
-        Overall Service Summary
+        Filtered Service Summary
 
     </div>
 

@@ -397,6 +397,17 @@ class AutomaticDispatchService
             */
 
             if (!$nearest) {
+                // Finish early only after every contacted shop has declined.
+                // Otherwise, allow a temporarily unavailable shop to come online.
+                $attempts = $job->dispatchAttempts()->get();
+                if ($attempts->isNotEmpty()
+                    && $attempts->every(fn ($attempt) => $attempt->status === 'declined')) {
+                    $job->update([
+                        'dispatch_status' => 'no_mechanics',
+                        'expires_at' => $now,
+                    ]);
+                    return false;
+                }
 
                 if ($job->dispatch_status !== 'pending') {
 

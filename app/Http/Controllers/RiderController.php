@@ -33,6 +33,7 @@ class RiderController extends Controller
         );
 
         return view('rider.dashboard', [
+            'latestRoadsideRequest' => $user->riderRequests()->latest('id')->first(),
 
             'appointmentOverview' =>
                 \App\Services\AppointmentOverview::forUser(
@@ -252,6 +253,10 @@ class RiderController extends Controller
             elseif (
                 $serviceStatus === 'expired'
                 || $dispatchStatus === 'expired'
+                || ($serviceStatus === 'pending'
+                    && in_array($dispatchStatus, ['pending', 'offered', 'no_mechanics'], true)
+                    && !$serviceRequest->mechanic_id
+                    && (!$serviceRequest->expires_at || $serviceRequest->expires_at->lte(now())))
             ) {
 
                 $status = 'Expired';
@@ -1618,7 +1623,7 @@ class RiderController extends Controller
 
             'assignedMechanicMember',
 
-            'dispatchAttempts',
+            'dispatchAttempts.mechanic.mechanicProfile',
 
             'statusHistory',
 

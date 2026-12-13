@@ -2571,6 +2571,12 @@
 
     </section>
 
+    {{-- MECHANIC PERFORMANCE CHART --}}
+
+    @include('mechanic.partials.performance-chart', [
+        'performance' => $mechanicPerformance
+    ])
+
 <section class="fm-shop-panel">
 
 

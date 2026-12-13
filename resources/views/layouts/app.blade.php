@@ -138,6 +138,12 @@
                 ],
 
                 [
+                    'mechanic.live-dispatch',
+                    'map-pin',
+                    'Live Dispatch'
+                ],
+
+                [
                     'mechanic.shop-requests',
                     'clipboard-list',
                     'Shop Requests'

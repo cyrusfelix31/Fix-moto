@@ -111,7 +111,10 @@ class AppointmentController extends Controller
     private function directory(Request $request)
     {
         $shops = $this->verifiedShops()
-            ->with('activeMembers')
+            ->with([
+                'activeMembers',
+                'barangay',
+            ])
             ->orderByDesc('is_online')
             ->orderBy('shop_name')
             ->get();
@@ -632,7 +635,10 @@ class AppointmentController extends Controller
         $members = $members->reject(fn ($member) => $busyIds->contains((int) $member->id));
 
         $buffer = max(15, (int) config('fixmoto.appointment_dispatch_buffer_minutes', 120));
-        if ($at->lte(CarbonImmutable::now('Asia/Manila')->addMinutes($buffer))) {
+        if (
+            $at->isSameDay(CarbonImmutable::now('Asia/Manila'))
+            || $at->lte(CarbonImmutable::now('Asia/Manila')->addMinutes($buffer))
+        ) {
             $availableIds = $shop->availableMembers(false)->pluck('id');
             $members = $members->filter(fn ($member) => $availableIds->contains($member->id));
         }
@@ -694,7 +700,12 @@ class AppointmentController extends Controller
             }
         }
 
-        return response()->json([[
+        // KEEP QUALIFIED MECHANICS IN THE DROPDOWN.
+        // Availability is validated separately for the
+        // selected date and time through mechanics_by_slot.
+        // This allows riders to choose another date.
+
+return response()->json([[
             'id' => $shop->id,
             'name' => $shop->shop_name,
             'address' => $shop->service_address,
@@ -1154,7 +1165,12 @@ class AppointmentController extends Controller
                 )->addMinutes($bufferMinutes);
 
                 if (
-                    $scheduled->lte($reservationLimit)
+                    (
+                        $scheduled->isSameDay(
+                            CarbonImmutable::now('Asia/Manila')
+                        )
+                        || $scheduled->lte($reservationLimit)
+                    )
 
                     && !$shop->availableMembers(false)
                         ->whereKey($member->id)

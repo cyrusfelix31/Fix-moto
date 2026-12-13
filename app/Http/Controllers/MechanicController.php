@@ -56,6 +56,11 @@ class MechanicController extends Controller
 
         return view('mechanic.dashboard', [
 
+            'mechanicPerformance' =>
+                \App\Services\MechanicPerformanceService::forShop(
+                    $profile
+                ),
+
             'appointmentOverview' =>
                 \App\Services\AppointmentOverview::forUser(
                     request()->user()
@@ -87,6 +92,201 @@ class MechanicController extends Controller
         ]);
     }
 
+
+    public function liveDispatch(Request $request): View
+    {
+        return view('mechanic.live-dispatch');
+    }
+
+    public function liveDispatchData(
+        Request $request
+    ): \Illuminate\Http\JsonResponse
+    {
+        $user = $request->user();
+
+        $profile = $user->mechanicProfile()
+            ->withCount('activeMembers')
+            ->firstOrFail();
+
+        $jobs = $user->assignedRequests()
+            // Include accepted request history
+            ->where(function ($query) {
+
+                $query->where(function ($active) {
+
+                    $active
+                        ->where('dispatch_status', 'assigned')
+                        ->whereIn(
+                            'service_status',
+                            self::ACTIVE_SERVICE_STATUSES
+                        );
+
+                })->orWhereIn(
+                    'service_status',
+                    [
+                        'completed',
+                        'cancelled',
+                    ]
+                );
+
+            })
+            ->with('assignedMechanicMember:id,name')
+            ->latest()
+            ->get();
+
+        $data = $jobs->map(function ($job) use ($profile) {
+
+            $distance = null;
+
+            if (
+                is_numeric($profile->latitude)
+                && is_numeric($profile->longitude)
+                && is_numeric($job->latitude)
+                && is_numeric($job->longitude)
+            ) {
+                $distance = round(
+                    GpsDistance::meters(
+                        (float) $profile->latitude,
+                        (float) $profile->longitude,
+                        (float) $job->latitude,
+                        (float) $job->longitude
+                    ) / 1000,
+                    2
+                );
+            }
+
+            return [
+                'id' => $job->id,
+
+                'reference' => $job->reference,
+
+                'service' => $job->issue_category,
+
+                'status' => $job->service_status,
+
+                'status_label' =>
+                    $job->serviceStatusLabel(),
+
+                'mechanic' =>
+                    $job->assignedMechanicMember?->name,
+
+                'latitude' => $job->latitude,
+
+                'longitude' => $job->longitude,
+
+                'distance_km' => $distance,
+            ];
+
+        })->values();
+
+        return response()->json([
+
+            'shop' => [
+                'name' => $profile->shop_name
+                    ?: $user->name,
+
+                'address' => $profile->service_address,
+
+                'latitude' => $profile->latitude,
+
+                'longitude' => $profile->longitude,
+
+                'online' => (bool) (
+                    $profile->is_online
+                    && $profile->active_members_count > 0
+                    && !$user->is_suspended
+                ),
+            ],
+
+            'jobs' => $data,
+
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+
+    public function confirmReturnToShop(
+        Request $request,
+        MechanicShopMember $member
+    ): RedirectResponse {
+
+        abort_unless(
+            $request->user()->role === 'mechanic',
+            403
+        );
+
+        $profile = $request->user()
+            ->mechanicProfile()
+            ->firstOrFail();
+
+        DB::transaction(function () use (
+            $profile,
+            $member,
+            $request
+        ) {
+
+            $shop = MechanicProfile::query()
+                ->whereKey($profile->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // VERIFY MEMBER BELONGS TO THIS SHOP
+
+            $lockedMember = $shop->members()
+                ->whereKey($member->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (!$lockedMember->is_away_for_dispatch) {
+                return;
+            }
+
+            // SERVICE MUST BE FINISHED OR CANCELLED
+
+            $active = $lockedMember->serviceRequests()
+                ->whereIn(
+                    'service_status',
+                    self::ACTIVE_SERVICE_STATUSES
+                )
+                ->exists();
+
+            if ($active) {
+
+                throw ValidationException::withMessages([
+                    'team' =>
+                        'The mechanic still has an active roadside request.',
+                ]);
+
+            }
+
+            // OWNER CONFIRMS PHYSICAL RETURN
+
+            $lockedMember->forceFill([
+                'is_away_for_dispatch' => false,
+            ])->save();
+
+            AuditLog::record(
+                $request->user(),
+                'mechanic.returned_to_shop',
+                details: [
+                    'mechanic_shop_member_id' =>
+                        $lockedMember->id,
+
+                    'mechanic_name' =>
+                        $lockedMember->name,
+                ]
+            );
+
+        }, 3);
+
+        // RECHECK WAITING RIDER REQUESTS
+
+        $this->recheckDispatch();
+
+        return back()->with(
+            'success',
+            'Mechanic return confirmed. Availability updated.'
+        );
+    }
     // SHOP REQUESTS
 
     public function shopRequests(Request $request): View
@@ -177,6 +377,10 @@ class MechanicController extends Controller
             ->firstOrFail();
 
         return view('mechanic.team', [
+
+            'availableMemberIds' =>
+                $profile->availableMembers()
+                    ->pluck('id'),
             'profile' => $profile,
 
             'teamMembers' => $profile->members()
@@ -514,6 +718,10 @@ class MechanicController extends Controller
                 ->whereKey($member->id)
                 ->lockForUpdate()
                 ->firstOrFail();
+            if ($member->is_away_for_dispatch) {
+                return false;
+            }
+
 
             if (
                 $member->appointments()
@@ -548,7 +756,7 @@ class MechanicController extends Controller
         if (!$removed) {
             return back()->withErrors([
                 'team' =>
-                    'A mechanic with an active request or confirmed appointment cannot be removed.',
+                    'A mechanic who is away, busy, or has a confirmed appointment cannot be removed.',
             ]);
         }
 
@@ -850,6 +1058,10 @@ class MechanicController extends Controller
                 ->whereKey($member->id)
                 ->lockForUpdate()
                 ->firstOrFail();
+            if ($member->is_away_for_dispatch) {
+                return false;
+            }
+
 
             if (
                 $member->is_active && (
@@ -897,7 +1109,7 @@ class MechanicController extends Controller
         if (!$updated) {
             return back()->withErrors([
                 'team' =>
-                    'A mechanic with an active request or confirmed appointment cannot be deactivated.',
+                    'A mechanic who is away, busy, or has a confirmed appointment cannot be deactivated.',
             ]);
         }
 
@@ -1061,6 +1273,12 @@ class MechanicController extends Controller
                 ->update([
                     'status' => 'cancelled',
                 ]);
+
+            // LOCK MECHANIC UNTIL RETURN TO SHOP
+
+            $member->forceFill([
+                'is_away_for_dispatch' => true,
+            ])->save();
 
             $serviceRequest->update([
                 'mechanic_id' => $request->user()->id,
@@ -1309,6 +1527,12 @@ class MechanicController extends Controller
                 422,
                 'This mechanic is busy or reserved for an upcoming appointment.'
             );
+
+            // LOCK MECHANIC UNTIL RETURN TO SHOP
+
+            $member->forceFill([
+                'is_away_for_dispatch' => true,
+            ])->save();
 
             $serviceRequest->update([
                 'mechanic_shop_member_id' => $member->id,

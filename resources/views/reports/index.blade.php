@@ -944,9 +944,23 @@
 
     $selectedStatus = $filters['status'] ?? 'all';
 
-    $printFilters = array_merge(
+    $appliedFilters = \Illuminate\Support\Arr::except(
         $filters,
+        [
+            'print',
+            'export',
+            'page'
+        ]
+    );
+
+    $printFilters = array_merge(
+        $appliedFilters,
         ['print' => 1]
+    );
+
+    $csvFilters = array_merge(
+        $appliedFilters,
+        ['export' => 'csv']
     );
 
     $performanceTitle = $role === 'admin'
@@ -1068,7 +1082,35 @@
 
         </div>
 
-        <a
+        <div
+    class="fm-report-export-actions"
+    style="
+        display:flex;
+        flex-wrap:wrap;
+        align-items:center;
+        gap:10px;
+        max-width:100%;
+    "
+>
+
+    <a
+        href="{{ route($routeName, $csvFilters) }}"
+        class="report-button report-button-secondary"
+        style="
+            color:#166534;
+            border-color:#bbd7c0;
+            background:#ffffff;
+        "
+        title="Export all filtered records to CSV"
+    >
+
+        <i data-lucide="file-spreadsheet"></i>
+
+        Export CSV
+
+    </a>
+
+<a
             href="{{ route($routeName, $printFilters) }}"
             target="_blank"
             rel="noopener"
@@ -1080,6 +1122,9 @@
             Print Report
 
         </a>
+
+</div>
+
 
     </div>
 
@@ -2272,7 +2317,7 @@
 
             <div class="report-pagination">
 
-                {{ $records->links() }}
+                {{ $records->onEachSide(1)->links('reports.pagination') }}
 
             </div>
 

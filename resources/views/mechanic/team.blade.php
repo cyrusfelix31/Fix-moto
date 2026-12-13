@@ -369,11 +369,33 @@
 
                                     </span>
 
-                                @elseif($member->active_request_count > 0)
+                                @elseif(
+                                    $member->is_away_for_dispatch
+                                    && $member->active_request_count === 0
+                                )
+
+                                    <span class="sp-status busy">
+                                        Awaiting Return
+                                    </span>
+
+                                @elseif(
+                                    $member->is_away_for_dispatch
+                                    || $member->active_request_count > 0
+                                )
+
+                                    <span class="sp-status busy">
+                                        Dispatched
+                                    </span>
+
+                                @elseif(
+                                    !$availableMemberIds->contains(
+                                        $member->id
+                                    )
+                                )
 
                                     <span class="sp-status busy">
 
-                                        On service
+                                        Appointment Reserved / Busy
 
                                     </span>
 
@@ -405,6 +427,53 @@
 
                                 <div class="fm-team-actions">
 
+                                    @if(
+                                        $member->is_away_for_dispatch
+                                        && $member->active_request_count === 0
+                                    )
+
+                                        <form
+                                            method="POST"
+                                            action="{{ route(
+                                                'mechanic.team.confirm-return',
+                                                $member
+                                            ) }}"
+                                            onsubmit="return confirm('Confirm that this mechanic has physically returned to the shop?')"
+                                        >
+
+                                            @csrf
+
+                                            <button
+                                                type="submit"
+                                                class="sp-button"
+                                                style="
+                                                    background:#15803d;
+                                                    color:#ffffff;
+                                                    border:1px solid #15803d;
+                                                    border-radius:8px;
+                                                    padding:10px 14px;
+                                                    font-weight:700;
+                                                "
+                                            >
+
+                                                Confirm Return to Shop
+
+                                            </button>
+
+                                        </form>
+
+                                    @elseif($member->is_away_for_dispatch)
+
+                                        <small style="
+                                            color:#b45309;
+                                            font-weight:600;
+                                        ">
+                                            Mechanic is currently deployed.
+                                        </small>
+
+                                    @endif
+
+
                                     {{-- EDIT MECHANIC --}}
 
                                     <a href="{{ route(
@@ -435,7 +504,10 @@
                                             class="sp-button sp-outline"
                                             @disabled(
                                                 $member->is_active
-                                                && $member->active_request_count > 0
+                                                && (
+                                                    $member->active_request_count > 0
+                                                    || $member->is_away_for_dispatch
+                                                )
                                             )>
 
                                             {{ $member->is_active
