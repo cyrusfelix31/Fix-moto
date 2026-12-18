@@ -322,7 +322,9 @@
                     <form
                         method="POST"
                         action="{{ route('rider.vehicles.archive.update', $vehicle->id) }}"
-                        onsubmit="return confirm('Restore this vehicle?');"
+                        data-fm-vehicle-confirm="restore"
+                        data-fm-vehicle-name="{{ trim($vehicle->brand . ' ' . $vehicle->model . ' ' . $vehicle->year) }}"
+                        data-fm-vehicle-plate="{{ $vehicle->plate_number ?: 'No plate number' }}"
                     >
 
                         @csrf
@@ -374,5 +376,7 @@
     </div>
 
 </div>
+
+@include('rider.partials.vehicle-confirmation')
 
 @endsection

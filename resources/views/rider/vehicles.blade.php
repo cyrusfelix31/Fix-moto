@@ -1729,7 +1729,9 @@
                         <form
                             method="POST"
                             action="{{ route('rider.vehicles.archive.update', $vehicle->id) }}"
-                            onsubmit="return confirm('Archive this vehicle? Its service history will be retained.');"
+                            data-fm-vehicle-confirm="archive"
+                            data-fm-vehicle-name="{{ trim($vehicle->brand . ' ' . $vehicle->model . ' ' . $vehicle->year) }}"
+                            data-fm-vehicle-plate="{{ $vehicle->plate_number ?: 'No plate number' }}"
                         >
 
                             @csrf
@@ -2299,5 +2301,7 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 </script>
+
+@include('rider.partials.vehicle-confirmation')
 
 @endsection

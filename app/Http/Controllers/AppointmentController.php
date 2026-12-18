@@ -1202,6 +1202,19 @@ return response()->json([[
                     'Asia/Manila'
                 );
 
+                // FM_APPOINTMENT_24_HOUR_VALIDATION
+
+                if (
+                    $a->created_at
+                    && $a->created_at->lte(now()->subHours(24))
+                ) {
+
+                    $this->fail(
+                        'The 24-hour appointment confirmation period has expired.'
+                    );
+
+                }
+
                 if (!$scheduled->isFuture()) {
 
                     $this->fail(

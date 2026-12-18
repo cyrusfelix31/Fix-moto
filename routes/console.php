@@ -125,20 +125,32 @@ Artisan::command('fixmoto:appointments-expire', function () {
 
         $expired = Appointment::query()
 
+            // FM_APPOINTMENT_24_HOUR_EXPIRATION
+
             ->where('status', 'pending')
 
-            ->where(
-                'scheduled_at',
-                '<=',
-                $now->format('Y-m-d H:i:s')
-            )
+            ->where(function ($query) use ($now) {
+
+                $query->where(
+                    'created_at',
+                    '<=',
+                    now()->subHours(24)
+                )
+
+                ->orWhere(
+                    'scheduled_at',
+                    '<=',
+                    $now->format('Y-m-d H:i:s')
+                );
+
+            })
 
             ->update([
 
                 'status' => 'expired',
 
                 'reason' =>
-                    'Appointment time passed before confirmation.',
+                    'The 24-hour confirmation deadline or appointment time has passed.',
 
                 'updated_at' => now(),
 
@@ -222,3 +234,71 @@ Schedule::command('fixmoto:appointments-expire')
         return Schema::hasTable('appointments');
 
     });
+
+
+/*
+|--------------------------------------------------------------------------
+| FM_APPOINTMENT_NOTIFICATION_SCHEDULER
+|--------------------------------------------------------------------------
+*/
+
+\Illuminate\Support\Facades\Artisan::command(
+    'fixmoto:appointments-notify',
+    function () {
+
+        if (
+            !\Illuminate\Support\Facades\Schema::hasTable(
+                'appointment_email_deliveries'
+            )
+        ) {
+
+            $this->error(
+                'Run the appointment email delivery migration first.'
+            );
+
+            return 1;
+
+        }
+
+        $lock = \Illuminate\Support\Facades\Cache::lock(
+            'fixmoto-appointment-email-processing',
+            600
+        );
+
+        if (!$lock->get()) {
+            $this->info('Notification processing already running.');
+            return 0;
+        }
+
+        try {
+
+            $sent = app(
+                \App\Services\AppointmentNotificationService::class
+            )->process();
+
+            $this->info(
+                "Appointment emails submitted: {$sent}"
+            );
+
+            return 0;
+
+        } finally {
+
+            $lock->release();
+
+        }
+
+    }
+)->purpose(
+    'Send appointment confirmations and daily reminders'
+);
+
+\Illuminate\Support\Facades\Schedule::command(
+    'fixmoto:appointments-notify'
+)
+
+    ->everyMinute()
+
+    ->timezone('Asia/Manila')
+
+    ->withoutOverlapping(10);
