@@ -6,27 +6,71 @@ class AppointmentServiceCatalog
 {
     /*
     |--------------------------------------------------------------------------
-    | BASIC ROADSIDE SERVICES
+    | EMERGENCY ROADSIDE SERVICES
     |--------------------------------------------------------------------------
     */
 
     public static function roadside(): array
     {
+        // FM_EMERGENCY_ROADSIDE_SERVICES
+
         return ShopServiceCatalog::normalize([
 
+            // ==========================
+            // URGENT TIRE PROBLEMS
+            // ==========================
+
             'Flat tire',
+
+            'Tire Inflation',
+
+            'Spare Tire Installation',
+
+            // ==========================
+            // BATTERY BREAKDOWN
+            // ==========================
+
+            'Battery problem',
 
             'Battery Replacement',
 
             'Battery Jump-start',
 
-            'Battery problem',
+            // ==========================
+            // MOTORCYCLE CHAIN BREAKDOWN
+            // ==========================
 
             'Chain problem',
 
-            'Spark Plug Replacement',
+            // ==========================
+            // ELECTRICAL FAILURE
+            // ==========================
 
             'Electrical problem',
+
+            // ==========================
+            // URGENT BRAKE PROBLEMS
+            // ==========================
+
+            'Brake System Inspection',
+
+            // ==========================
+            // ENGINE OVERHEATING
+            // ==========================
+
+            'Cooling System Inspection',
+
+            // ==========================
+            // VEHICLE STARTING FAILURE
+            // ==========================
+
+            'Starter System Diagnostics',
+
+            'Charging System Diagnostics',
+
+            // ==========================
+            // UNKNOWN VEHICLE BREAKDOWN
+            // ==========================
 
             'Vehicle Diagnostics',
 

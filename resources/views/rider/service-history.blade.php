@@ -822,7 +822,7 @@
     @if($records->hasPages())
 
         <div class="history-pagination">
-            {{ $records->withQueryString()->links() }}
+            {{ $records->withQueryString()->links('pagination.fixmoto-history') }}
         </div>
 
     @endif

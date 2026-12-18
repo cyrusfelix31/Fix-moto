@@ -1209,10 +1209,10 @@ document.addEventListener('DOMContentLoaded', function () {
         const total =
             currentTotal + selectedServices.length;
 
-        if (total > 50) {
+        if (total > 100) {
 
             showError(
-                'Maximum of 50 services per shop is allowed.'
+                'Maximum of 100 services per shop is allowed.'
             );
 
             return;

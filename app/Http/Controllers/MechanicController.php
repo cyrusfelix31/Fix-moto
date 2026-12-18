@@ -1015,9 +1015,9 @@ class MechanicController extends Controller
 
         $services = ShopServiceCatalog::normalize($services);
 
-        if (count($services) > 50) {
+        if (count($services) > 100) {
             throw ValidationException::withMessages([
-                'name' => 'Maximum of 50 services allowed.',
+                'name' => 'Maximum of 100 services allowed.',
             ]);
         }
 
@@ -1137,6 +1137,7 @@ class MechanicController extends Controller
         );
 
         $data = $request->validate([
+            'onsite_ready' => ['accepted'],
             'mechanic_shop_member_id' => [
                 'required',
                 'integer',
@@ -1447,6 +1448,7 @@ class MechanicController extends Controller
         );
 
         $data = $request->validate([
+            'onsite_ready' => ['accepted'],
             'mechanic_shop_member_id' => [
                 'required',
                 'integer',

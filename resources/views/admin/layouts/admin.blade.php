@@ -226,6 +226,7 @@
                     'users',
                     'Users & shops'
                 ],
+                ['admin.services', 'wrench', 'Services'],
 
                 [
                     'admin.verification',

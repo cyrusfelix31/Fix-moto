@@ -51,12 +51,13 @@ class ReportController extends Controller
             'mechanic' => ['nullable', 'integer'],
             'barangay' => ['nullable', 'integer'],
             'vehicle' => ['nullable', 'string', 'max:255'],
+            // FM_REGISTERED_VEHICLE_VALIDATION
+
+            'registered_vehicle_id' => $role === 'rider'
+                ? ['nullable', 'integer', 'min:1']
+                : ['exclude'],
+
             'service' => ['nullable', 'string', 'max:255'],
-            'specialization' => [
-                'nullable',
-                'string',
-                'max:255'
-            ],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => [
                 'nullable',
@@ -69,6 +70,77 @@ class ReportController extends Controller
             'export' => ['nullable', 'in:csv'],
         ]);
 
+
+        // FM_RIDER_REGISTERED_VEHICLES
+
+        $registeredVehicles = [];
+
+        if ($role === 'rider') {
+
+            $registeredVehicles = $user->vehicles()
+                ->orderByDesc('is_active')
+                ->orderBy('brand')
+                ->orderBy('model')
+                ->orderBy('id')
+                ->get()
+                ->mapWithKeys(function ($vehicle) {
+
+                    $name = trim(
+                        $vehicle->brand . ' ' .
+                        $vehicle->model . ' ' .
+                        ($vehicle->year ?? '')
+                    );
+
+                    $plate = trim(
+                        $vehicle->plate_number ?? ''
+                    );
+
+                    if ($plate !== '') {
+
+                        $name .= ' - ' . $plate;
+
+                    } else {
+
+                        $name .= ' - No plate recorded (#'
+                            . $vehicle->id . ')';
+
+                    }
+
+                    if (!$vehicle->is_active) {
+
+                        $name .= ' (Archived)';
+
+                    }
+
+                    return [
+                        $vehicle->id => $name,
+                    ];
+
+                })
+                ->all();
+
+            // Prevent selecting another rider's vehicle.
+
+            if (
+                !empty($filters['registered_vehicle_id'])
+                && !array_key_exists(
+                    (int) $filters['registered_vehicle_id'],
+                    $registeredVehicles
+                )
+            ) {
+
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'registered_vehicle_id' =>
+                        'Please select a vehicle registered to your account.',
+                ]);
+
+            }
+
+        } else {
+
+            unset($filters['registered_vehicle_id']);
+
+        }
         $filters['service_type'] =
             $filters['service_type'] ?? 'all';
 
@@ -95,7 +167,6 @@ class ReportController extends Controller
         $mechanics = [];
         $vehicles = [];
         $services = [];
-        $specializationOptions = [];
 
         $rows = collect();
 
@@ -165,6 +236,18 @@ class ReportController extends Controller
                 'rider_id',
                 $user->id
             );
+
+            // FM_REGISTERED_VEHICLE_ROADSIDE_FILTER
+
+            if (!empty($filters['registered_vehicle_id'])) {
+
+                $query->where(
+                    'vehicle_id',
+                    (int) $filters['registered_vehicle_id']
+                );
+
+            }
+
 
         }
 
@@ -534,25 +617,6 @@ class ReportController extends Controller
                 $requested
             );
 
-            /*
-            |--------------------------------------------------------------------------
-            | MECHANIC SPECIALIZATION
-            |--------------------------------------------------------------------------
-            */
-
-            $specializations = $member
-                ? ShopServiceCatalog::normalize(
-                    $member->specializationList()
-                )
-                : [];
-
-            $specializationLabels = array_map(
-                fn ($specialization) =>
-                    ShopServiceCatalog::label(
-                        $specialization
-                    ),
-                $specializations
-            );
 
             /*
             |--------------------------------------------------------------------------
@@ -612,14 +676,6 @@ class ReportController extends Controller
 
             }
 
-            foreach ($specializations as $specialization) {
-
-                $specializationOptions[$specialization] =
-                    ShopServiceCatalog::label(
-                        $specialization
-                    );
-
-            }
 
             /*
             |--------------------------------------------------------------------------
@@ -668,22 +724,6 @@ class ReportController extends Controller
                 continue;
             }
 
-            /*
-            |--------------------------------------------------------------------------
-            | MECHANIC SPECIALIZATION FILTER
-            |--------------------------------------------------------------------------
-            */
-
-            if (
-                !empty($filters['specialization'])
-                && !in_array(
-                    $filters['specialization'],
-                    $specializations,
-                    true
-                )
-            ) {
-                continue;
-            }
 
             /*
             |--------------------------------------------------------------------------
@@ -773,10 +813,6 @@ class ReportController extends Controller
 
                 'service_labels' => $serviceLabels,
 
-                'specialization' =>
-                    !empty($specializationLabels)
-                        ? implode(', ', $specializationLabels)
-                        : 'Not recorded',
 
                 'accommodation' => $accommodation,
 
@@ -839,6 +875,18 @@ class ReportController extends Controller
                     'rider_id',
                     $user->id
                 );
+
+                // FM_REGISTERED_VEHICLE_APPOINTMENT_FILTER
+
+                if (!empty($filters['registered_vehicle_id'])) {
+
+                    $appointments->where(
+                        'vehicle_id',
+                        (int) $filters['registered_vehicle_id']
+                    );
+
+                }
+
 
             } elseif ($role === 'mechanic') {
 
@@ -939,25 +987,6 @@ class ReportController extends Controller
                     $requested
                 );
 
-                /*
-                |--------------------------------------------------------------------------
-                | MECHANIC SPECIALIZATION
-                |--------------------------------------------------------------------------
-                */
-
-                $specializations = $member
-
-                    ? ShopServiceCatalog::normalize(
-                        $member->specializationList()
-                    )
-
-                    : [];
-
-                $specializationLabels = array_map(
-                    fn ($specialization) =>
-                        ShopServiceCatalog::label($specialization),
-                    $specializations
-                );
 
                 /*
                 |--------------------------------------------------------------------------
@@ -1019,13 +1048,6 @@ class ReportController extends Controller
 
                 }
 
-                foreach ($specializations as $specialization) {
-
-                    $specializationOptions[$specialization] =
-                        ShopServiceCatalog::label(
-                            $specialization
-                        );
-                }
 
                 /*
                 |--------------------------------------------------------------------------
@@ -1074,22 +1096,6 @@ class ReportController extends Controller
                     continue;
                 }
 
-                /*
-                |--------------------------------------------------------------------------
-                | SPECIALIZATION FILTER
-                |--------------------------------------------------------------------------
-                */
-
-                if (
-                    !empty($filters['specialization'])
-                    && !in_array(
-                        $filters['specialization'],
-                        $specializations,
-                        true
-                    )
-                ) {
-                    continue;
-                }
 
                 /*
                 |--------------------------------------------------------------------------
@@ -1242,12 +1248,6 @@ class ReportController extends Controller
 
                     'service_labels' => $labels,
 
-                    'specialization' =>
-                        implode(
-                            ', ',
-                            $specializationLabels
-                        )
-                        ?: 'Not recorded',
 
                     'accommodation' => $accommodation,
 
@@ -1313,7 +1313,6 @@ class ReportController extends Controller
 
                     $row['services'] ?? '',
 
-                    $row['specialization'] ?? '',
 
                     $row['status'] ?? '',
 
@@ -1340,7 +1339,6 @@ class ReportController extends Controller
         asort($mechanics, SORT_NATURAL | SORT_FLAG_CASE);
         asort($vehicles);
         asort($services);
-        asort($specializationOptions);
 
         /*
         |--------------------------------------------------------------------------
@@ -1600,8 +1598,6 @@ class ReportController extends Controller
                 'services' =>
                     'Service Requested',
 
-                'specialization' =>
-                    'Mechanic Specialization',
 
                 'barangay' =>
                     'Barangay',
@@ -1780,10 +1776,10 @@ class ReportController extends Controller
                 'filters',
                 'barangays',
                 'vehicles',
+                'registeredVehicles',
                 'shops',
                 'mechanics',
                 'services',
-                'specializationOptions',
                 'serviceBreakdown',
                 'performanceBreakdown',
                 'records',

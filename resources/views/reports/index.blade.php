@@ -1489,7 +1489,65 @@
 
                 </div>
 
-                {{-- VEHICLE TYPE FILTER --}}
+                
+                {{-- FM_REGISTERED_VEHICLE_DROPDOWN --}}
+
+                @if($role === 'rider')
+
+                    <div class="report-field">
+
+                        <label for="report-registered-vehicle">
+
+                            Registered Vehicle
+
+                        </label>
+
+                        <select
+                            name="registered_vehicle_id"
+                            id="report-registered-vehicle"
+                        >
+
+                            <option value="">
+
+                                All my vehicles
+
+                            </option>
+
+                            @foreach($registeredVehicles as $vehicleId => $vehicleName)
+
+                                <option
+                                    value="{{ $vehicleId }}"
+                                    @selected(
+                                        (string) ($filters['registered_vehicle_id'] ?? '')
+                                        === (string) $vehicleId
+                                    )
+                                >
+
+                                    {{ $vehicleName }}
+
+                                </option>
+
+                            @endforeach
+
+                        </select>
+
+                        @error('registered_vehicle_id')
+
+                            <small
+                                style="display:block;color:#b91c1c;font-size:12px;margin-top:6px;"
+                                role="alert"
+                            >
+
+                                {{ $message }}
+
+                            </small>
+
+                        @enderror
+
+                    </div>
+
+                @endif
+{{-- VEHICLE TYPE FILTER --}}
 
                 <div class="report-field">
 
@@ -1711,74 +1769,7 @@
 
                 </div>
 
-                {{-- MECHANIC SPECIALIZATION FILTER --}}
-
-                <div class="report-field">
-
-                    <label for="report-specialization">
-
-                        Mechanic Specialization
-
-                    </label>
-
-                    <select
-                        name="specialization"
-                        id="report-specialization"
-                    >
-
-                        <option value="">
-
-                            All specializations
-
-                        </option>
-
-                        @if(
-                            !empty($filters['specialization'])
-                            && !isset(
-                                $specializationOptions[
-                                    $filters['specialization']
-                                ]
-                            )
-                        )
-
-                            <option
-
-                                value="{{ $filters['specialization'] }}"
-
-                                selected
-
-                            >
-
-                                {{ $filters['specialization'] }}
-
-                            </option>
-
-                        @endif
-
-                        @foreach(
-                            $specializationOptions as $value => $label
-                        )
-
-                            <option
-
-                                value="{{ $value }}"
-
-                                @selected(
-                                    (string) ($filters['specialization'] ?? '')
-                                    === (string) $value
-                                )
-
-                            >
-
-                                {{ $label }}
-
-                            </option>
-
-                        @endforeach
-
-                    </select>
-
-                </div>
+                
 
                 {{-- SERVICE STATUS FILTER --}}
 
@@ -1985,7 +1976,7 @@
 
                         <th>Requested Service</th>
 
-                        <th>Specialization</th>
+                        
 
                         <th>Barangay / City</th>
 
@@ -2194,13 +2185,7 @@
 
                             </td>
 
-                            {{-- MECHANIC SPECIALIZATION --}}
-
-                            <td>
-
-                                {{ $record['specialization'] }}
-
-                            </td>
+                            
 
                             {{-- LOCATION --}}
 
@@ -2264,7 +2249,7 @@
                         <tr>
 
                             <td
-                                colspan="{{ $role === 'admin' ? 9 : 10 }}"
+                                colspan="{{ $role === 'admin' ? 8 : 9 }}"
                                 class="report-empty"
                             >
 

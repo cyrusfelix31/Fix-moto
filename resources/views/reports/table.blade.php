@@ -16,7 +16,7 @@
 
                 <th>Vehicle</th>
 
-                <th>Service / Specialization</th>
+                <th>Service Requested</th>
 
                 <th>Accommodation</th>
 
@@ -167,7 +167,7 @@
 
                     </td>
 
-                    {{-- SERVICE AND SPECIALIZATION --}}
+                    {{-- REQUESTED SERVICE --}}
 
                     <td>
 
@@ -177,13 +177,7 @@
 
                         </strong>
 
-                        <span class="report-secondary">
-
-                            Specialization:
-
-                            {{ $row['specialization'] ?? '—' }}
-
-                        </span>
+                        
 
                     </td>
 

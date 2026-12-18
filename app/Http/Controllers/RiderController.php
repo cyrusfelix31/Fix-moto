@@ -42,7 +42,7 @@ class RiderController extends Controller
 
 
             'vehicleCount' =>
-                $user->vehicles()->count(),
+                $user->vehicles()->where('is_active', true)->count(),
 
             'availableShopCount' => MechanicProfile::query()
                 ->where('is_verified', true)
@@ -99,6 +99,7 @@ class RiderController extends Controller
 
             'vehicles' => $request->user()
                 ->vehicles()
+                ->where('is_active', true) // FM_ACTIVE_VEHICLE_FILTER
                 ->latest()
                 ->get(),
 
@@ -577,6 +578,7 @@ class RiderController extends Controller
 
             'vehicles' => $request->user()
                 ->vehicles()
+                ->where('is_active', true) // FM_ACTIVE_VEHICLE_FILTER
                 ->latest()
                 ->get(),
 
@@ -598,28 +600,33 @@ class RiderController extends Controller
 
     private function allowedVehicleTypes(): array
     {
-        return [
+        $catalog = config(
+            'vehicle_registration_catalog',
+            []
+        );
 
-            'two_wheeled' => [
+        $allowed = [];
 
-                'Scooter',
-                'Underbone',
-                'Sport',
-                'Dual sport',
-                'Classic',
+        foreach ($catalog as $category => $transmissions) {
 
-            ],
+            $types = [];
 
-            'four_wheeled' => [
+            foreach ($transmissions as $vehicleTypes) {
 
-                'Car',
-                'SUV',
-                'Van',
-                'Pickup truck',
+                $types = array_merge(
+                    $types,
+                    array_keys($vehicleTypes)
+                );
 
-            ],
+            }
 
-        ];
+            $allowed[$category] = array_values(
+                array_unique($types)
+            );
+
+        }
+
+        return $allowed;
     }
 
 
@@ -699,6 +706,15 @@ class RiderController extends Controller
                 ),
             ],
 
+            'transmission' => [
+                'required',
+                Rule::in(
+                    $request->input('vehicle_category') === 'two_wheeled'
+                        ? ['automatic', 'manual', 'semi_automatic']
+                        : ['automatic', 'manual']
+                ),
+            ],
+
             'vehicle_type' => [
                 'required',
                 'string',
@@ -722,11 +738,11 @@ class RiderController extends Controller
             'year' => [
                 'required',
                 'integer',
-                'between:1950,'.(date('Y') + 1),
+                'between:1950,'.date('Y'),
             ],
 
             'plate_number' => [
-                'nullable',
+                'required',
                 'string',
                 'max:30',
                 'regex:/^[A-Z0-9]+(?:[ -][A-Z0-9]+)*$/',
@@ -739,6 +755,12 @@ class RiderController extends Controller
 
             'vehicle_category.in' =>
                 'Please select a valid vehicle category.',
+
+            'transmission.required' =>
+                'Please select the transmission type.',
+
+            'transmission.in' =>
+                'Please select a valid transmission type for this vehicle.',
 
             'vehicle_type.required' =>
                 'Please select your vehicle type.',
@@ -770,6 +792,9 @@ class RiderController extends Controller
             'year.between' =>
                 'Please select a valid manufacturing year.',
 
+            'plate_number.required' =>
+                'Please enter your vehicle plate number.',
+
             'plate_number.regex' =>
                 'Plate number may contain letters, numbers, spaces, and hyphens only.',
 
@@ -786,6 +811,68 @@ class RiderController extends Controller
         */
 
         $category = $data['vehicle_category'];
+
+        // FM_TRANSMISSION_FIRST_VALIDATION
+
+        $catalog = config(
+            'vehicle_registration_catalog',
+            []
+        );
+
+        $selectedTransmission = $data['transmission'];
+
+        $compatibleTypes =
+            $catalog[$category][$selectedTransmission]
+            ?? [];
+
+        if (empty($compatibleTypes)) {
+
+            throw ValidationException::withMessages([
+                'transmission' =>
+                    'Select a valid transmission for this vehicle category.',
+            ]);
+        }
+
+        if (!array_key_exists(
+            $data['vehicle_type'],
+            $compatibleTypes
+        )) {
+
+            throw ValidationException::withMessages([
+                'vehicle_type' =>
+                    'The selected vehicle type is not compatible with the transmission.',
+            ]);
+        }
+
+        $compatibleBrands =
+            $compatibleTypes[$data['vehicle_type']];
+
+        if (!array_key_exists(
+            $data['brand'],
+            $compatibleBrands
+        )) {
+
+            throw ValidationException::withMessages([
+                'brand' =>
+                    'Select a compatible vehicle brand.',
+            ]);
+        }
+
+        $compatibleModels =
+            $compatibleBrands[$data['brand']];
+
+        if (!in_array(
+            $data['model'],
+            $compatibleModels,
+            true
+        )) {
+
+            throw ValidationException::withMessages([
+                'model' =>
+                    'The selected model does not match the vehicle specifications.',
+            ]);
+        }
+
 
         $allowedTypes = $allowedVehicleTypes[
             $category
@@ -891,6 +978,9 @@ class RiderController extends Controller
 
                     'vehicle_type' =>
                         $data['vehicle_type'],
+
+                    'transmission' =>
+                        $data['transmission'],
 
                     'brand' =>
                         $data['brand'],
@@ -1252,7 +1342,7 @@ class RiderController extends Controller
 
         if (!ShopServiceCatalog::supports(
 
-            $allowedServices,
+            \App\Services\VehicleRoadsideCompatibility::options($vehicle),
 
             $selectedServices
 
@@ -1302,6 +1392,32 @@ class RiderController extends Controller
                 $problemDescription
 
             ) {
+
+                // FM_ARCHIVE_REQUEST_GUARD
+
+                $currentVehicle = \App\Models\Vehicle::query()
+                    ->whereKey($vehicle->id)
+                    ->where('user_id', $request->user()->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if (!ShopServiceCatalog::supports(
+                    \App\Services\VehicleRoadsideCompatibility::options($currentVehicle),
+                    $selectedServices
+                )) {
+                    throw ValidationException::withMessages([
+                        'services' => 'Select only services compatible with your vehicle.',
+                    ]);
+                }
+
+                if (!$currentVehicle->is_active) {
+
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'vehicle_id' =>
+                            'Please select an active vehicle. Archived vehicles cannot request roadside assistance.',
+                    ]);
+                }
+
 
                 /*
                 |--------------------------------------------------------------------------

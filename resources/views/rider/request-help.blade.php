@@ -1,476 +1,16 @@
 @extends('layouts.app')
-@section('title', 'Request roadside help')
+@section('title', 'Emergency Roadside Assistance')
 @section('page_title', 'Request Help')
 
 @section('content')
 
-{{-- BEGIN FIXMOTO SERVICE DESCRIPTIONS --}}
 
-<style>
-
-.fm-service-copy {
-    display: flex !important;
-    flex-direction: column;
-    flex: 1;
-    min-width: 0;
-    gap: 6px;
-    text-align: left;
-}
-
-.fm-service-description {
-    display: block;
-    margin: 6px 0 0;
-    padding: 0 0 0 16px;
-    font-size: 12px;
-    font-weight: 400;
-    line-height: 1.65;
-    color: #64748b;
-    text-align: left;
-    white-space: normal;
-    letter-spacing: normal;
-    text-transform: none;
-    overflow-wrap: anywhere;
-    list-style-type: disc;
-}
-
-.fm-service-description li {
-    display: list-item;
-    list-style-type: disc;
-    list-style-position: outside;
-    margin: 3px 0;
-    padding-left: 1px;
-    font-weight: 400;
-}
-
-.fm-service-card {
-    height: auto !important;
-    min-height: 145px !important;
-    align-items: center !important;
-}
-
-.fm-service-card input[type="checkbox"] {
-    flex-shrink: 0;
-}
-
-.fm-service-card .service-option-icon {
-    flex-shrink: 0;
-}
-
-.fm-service-card:has(input:checked)
-.fm-service-description {
-    color: #475569;
-}
-
-@media (max-width: 650px) {
-
-    .fm-service-card {
-        min-height: 130px !important;
-        padding: 14px !important;
-    }
-
-    .fm-service-description {
-        font-size: 12px;
-    }
-
-}
-
-</style>
-
-<script>
-(() => {
-
-    const symptoms = {
-
-        'flat tire repair': [
-            'Flat tire',
-            'Tire keeps losing air',
-            'Nail or hole in the tire'
-        ],
-
-        'battery replacement': [
-            'Completely dead battery',
-            'Battery will not hold a charge',
-            'Old or damaged battery'
-        ],
-
-        'battery repair': [
-            'Weak battery',
-            'Starter turns slowly',
-            'Loose battery connection'
-        ],
-
-        'chain repair and adjustment': [
-            'Loose motorcycle chain',
-            'Noisy motorcycle chain',
-            'Chain keeps falling off'
-        ],
-
-        'spark plug replacement': [
-            'Engine is hard to start',
-            'Vehicle jerks while running',
-            'Engine runs unevenly'
-        ],
-
-        'electrical repair': [
-            'Lights are not working',
-            'Horn is not working',
-            'Dashboard has no power'
-        ],
-
-        'vehicle diagnostics': [
-            'Not sure what is wrong',
-            'Strange noises or shaking',
-            'Engine suddenly stops'
-        ],
-
-        'brake repair': [
-            'Brakes feel weak',
-            'Brakes make strange noises',
-            'Vehicle is difficult to stop'
-        ],
-
-        'engine repair': [
-            'Engine keeps stopping',
-            'Engine makes strange noises',
-            'Vehicle loses power'
-        ],
-
-        'tire replacement': [
-            'Tire is badly worn',
-            'Tire has cracks or damage',
-            'Tire cannot be repaired'
-        ],
-
-        'fuel system repair': [
-            'Engine is hard to start',
-            'Engine keeps stopping',
-            'Vehicle loses power'
-        ],
-
-        'cooling system repair': [
-            'Engine becomes too hot',
-            'Coolant is leaking',
-            'Temperature warning light is on'
-        ],
-
-        'clutch repair': [
-            'Hard to change gears',
-            'Clutch feels unusual',
-            'Vehicle struggles to speed up'
-        ],
-
-        'transmission repair': [
-            'Difficulty changing gears',
-            'Gears keep slipping',
-            'Noise when changing gears'
-        ],
-
-        'general mechanical repair': [
-            'Strange vehicle noises',
-            'Vehicle parts are not working',
-            'Other mechanical problems'
-        ]
-
-    };
-
-    // SUPPORT EXISTING DATABASE SERVICE VALUES
-
-    const aliases = {
-
-        'flat tire': 'flat tire repair',
-
-        'battery problem': 'battery repair',
-
-        'chain problem': 'chain repair and adjustment',
-
-        'chain repair': 'chain repair and adjustment',
-
-        'electrical problem': 'electrical repair',
-
-        'brake problem': 'brake repair',
-
-        'engine problem': 'engine repair',
-
-        'spark plug': 'spark plug replacement',
-
-        'diagnostics': 'vehicle diagnostics'
-
-    };
-
-    function normalize(value) {
-
-        return String(value || '')
-            .toLowerCase()
-            .replace(/[_-]+/g, ' ')
-            .replace(/\s+/g, ' ')
-            .trim();
-
-    }
-
-    function getSymptoms(value) {
-
-        const key = normalize(value);
-
-        return symptoms[key]
-            || symptoms[aliases[key]]
-            || null;
-
-    }
-
-    let descriptionId = 0;
-
-    function addDescriptions() {
-
-        const inputs = document.querySelectorAll(
-            'input[type="checkbox"]'
-        );
-
-        inputs.forEach(input => {
-
-            const card = input.closest(
-                '.service-option'
-            ) || input.closest('label')
-              || input.labels?.[0];
-
-            if (!card) {
-                return;
-            }
-
-            // PREVENT DUPLICATE DESCRIPTIONS
-
-            if (
-                card.querySelector(
-                    '[data-fm-symptoms]'
-                )
-            ) {
-                return;
-            }
-
-            // FIND EXISTING SERVICE TITLE
-
-            let title = card.querySelector(
-                '.service-option-label'
-            );
-
-            let description = title
-                ? getSymptoms(title.textContent)
-                : null;
-
-            if (!description) {
-
-                const elements = Array.from(
-                    card.querySelectorAll(
-                        'span, strong, div, p'
-                    )
-                );
-
-                title = elements.find(element => {
-
-                    return element.children.length === 0
-                        && getSymptoms(
-                            element.textContent
-                        );
-
-                });
-
-                if (title) {
-
-                    description = getSymptoms(
-                        title.textContent
-                    );
-
-                }
-
-            }
-
-            // SUPPORT SERVICE TITLES AS PLAIN TEXT
-
-            if (!title || !description) {
-
-                const walker = document.createTreeWalker(
-                    card,
-                    NodeFilter.SHOW_TEXT
-                );
-
-                let textNode;
-
-                while (textNode = walker.nextNode()) {
-
-                    const matched = getSymptoms(
-                        textNode.textContent
-                    );
-
-                    if (!matched) {
-                        continue;
-                    }
-
-                    title = document.createElement(
-                        'span'
-                    );
-
-                    title.textContent =
-                        textNode.textContent.trim();
-
-                    title.className =
-                        'fm-service-title';
-
-                    textNode.parentNode.replaceChild(
-                        title,
-                        textNode
-                    );
-
-                    description = matched;
-
-                    break;
-
-                }
-
-            }
-
-            if (!description) {
-
-                description = getSymptoms(
-                    input.value
-                );
-
-            }
-
-            // IGNORE NON-SERVICE CHECKBOXES
-
-            if (!description || !title) {
-                return;
-            }
-
-            card.classList.add(
-                'fm-service-card'
-            );
-
-            // REMOVE OLD DESCRIPTION ELEMENTS
-
-            card.querySelectorAll(
-                '.fm-service-description'
-            ).forEach(element => {
-
-                element.remove();
-
-            });
-
-            // PRESERVE THE ORIGINAL TITLE
-
-            let wrapper = title.closest(
-                '.fm-service-copy'
-            );
-
-            if (!wrapper) {
-
-                wrapper = document.createElement(
-                    'span'
-                );
-
-                wrapper.className =
-                    'fm-service-copy';
-
-                title.parentNode.insertBefore(
-                    wrapper,
-                    title
-                );
-
-                wrapper.appendChild(title);
-
-            }
-
-            // CREATE REAL BULLET POINTS
-
-            const list = document.createElement(
-                'ul'
-            );
-
-            list.className =
-                'fm-service-description';
-
-            list.setAttribute(
-                'data-fm-symptoms',
-                'true'
-            );
-
-            list.id =
-                'fm-rider-symptoms-' +
-                (++descriptionId);
-
-            description.forEach(symptom => {
-
-                const bullet =
-                    document.createElement('li');
-
-                bullet.textContent = symptom;
-
-                list.appendChild(bullet);
-
-            });
-
-            wrapper.appendChild(list);
-
-            // ACCESSIBILITY SUPPORT
-
-            const previous = (
-                input.getAttribute(
-                    'aria-describedby'
-                ) || ''
-            ).split(/\s+/).filter(id =>
-                id && document.getElementById(id)
-            );
-
-            input.setAttribute(
-                'aria-describedby',
-                [...previous, list.id].join(' ')
-            );
-
-        });
-
-    }
-
-    function initialize() {
-
-        addDescriptions();
-
-        // SUPPORT DYNAMIC SERVICE OPTIONS
-
-        const observer = new MutationObserver(() => {
-
-            addDescriptions();
-
-        });
-
-        observer.observe(document.body, {
-            childList: true,
-            subtree: true
-        });
-
-    }
-
-    if (document.readyState === 'loading') {
-
-        document.addEventListener(
-            'DOMContentLoaded',
-            initialize
-        );
-
-    } else {
-
-        initialize();
-
-    }
-
-})();
-</script>
-
-{{-- END FIXMOTO SERVICE DESCRIPTIONS --}}
 
 
 
 @php
     $selectedVehicle = old('vehicle_id');
-    $selectedServices = (array) old('services', []);
+    $selectedServices = \App\Services\ShopServiceCatalog::normalize(old('services', []));
 
     $requestConfig = [
         'latitude' => old('latitude'),
@@ -1668,11 +1208,10 @@
                 </div>
 
                 <div>
-                    <h2>Request roadside help</h2>
+                    <h2>Emergency Roadside Assistance</h2>
 
                     <p>
-                        Get roadside assistance from a nearby
-                        verified mechanic shop.
+                        Request immediate roadside assistance from a nearby verified mechanic shop.
                     </p>
                 </div>
 
@@ -1752,7 +1291,7 @@
                         </div>
 
                         <p class="rh-description">
-                            Choose the vehicle that needs assistance.
+                            Select the registered vehicle that needs assistance.
                         </p>
 
                         <div class="rh-vehicle-grid">
@@ -1783,6 +1322,7 @@
                                         name="vehicle_id"
                                         value="{{ $vehicle->id }}"
                                         data-vehicle-name="{{ $vehicleName }}"
+                                        data-compatible-services="{{ json_encode(\App\Services\VehicleRoadsideCompatibility::options($vehicle)) }}"
                                         data-vehicle-plate="{{ $vehicle->plate_number ?: 'No plate number' }}"
                                         data-vehicle-category="{{ $category }}"
                                         data-vehicle-year="{{ $vehicle->year }}"
@@ -1909,7 +1449,7 @@
 
                             <i data-lucide="wrench"></i>
 
-                            <h3>Select Services</h3>
+                            <h3>Select Emergency Services</h3>
 
                         </div>
 
@@ -1918,7 +1458,7 @@
                             <p class="rh-description"
                                style="margin: 0">
 
-                                Choose basic roadside services that can be performed with portable tools.
+                                Choose the emergency assistance you need.
 
                             </p>
 
@@ -1974,7 +1514,7 @@
                 margin:0 0 5px;
             ">
 
-                Need a major repair?
+                Need Maintenance or a Scheduled Repair?
 
             </h3>
 
@@ -1984,8 +1524,7 @@
                 margin:0;
             ">
 
-                Book an appointment for services
-                that require mechanic shop equipment.
+                For routine maintenance, non-urgent concerns, or repairs requiring shop equipment, book an appointment instead.
 
             </p>
 
@@ -2051,73 +1590,556 @@ document.addEventListener('click', function(event) {
 });
 </script>
 
-<div class="rh-service-grid">
+<p id="fm-compatible-service-note" role="status" style="margin:0 0 14px;color:#475569;font-size:13px;">
+    Select a vehicle to view compatible emergency services.
+</p>
 
-                            @forelse($availableServices as $service)
+{{-- FM_EMERGENCY_SERVICE_NOTICE --}}
 
-                                @php
-                                    $serviceLabel =
-                                        \App\Services\ShopServiceCatalog::label(
-                                            $service
-                                        );
+<style>
 
-                                    $serviceIcon =
-                                        $serviceIcons[$service]
-                                        ?? $serviceIcons[$serviceLabel]
-                                        ?? 'wrench';
-                                @endphp
+    .rh-emergency-notice {
 
-                                <label class="rh-service-option">
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 16px;
+        margin: 0 0 18px;
+        border: 1px solid #fecaca;
+        border-radius: 12px;
+        background: #fff7f7;
 
-                                    <input
-                                        type="checkbox"
-                                        name="services[]"
-                                        value="{{ $service }}"
-                                        data-service-label="{{ $serviceLabel }}"
-                                        @checked(in_array($service, $selectedServices, true))>
+    }
 
-                                    <div class="rh-service-card">
+    .rh-emergency-notice-icon {
 
-                                        <div class="rh-service-icon">
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: #fee2e2;
+        color: #b91c1c;
+        flex-shrink: 0;
 
-                                            <i data-lucide="{{ $serviceIcon }}"></i>
+    }
 
-                                        </div>
+    .rh-emergency-notice-icon svg {
 
-                                        <span class="rh-service-name">
+        width: 21px;
+        height: 21px;
 
-                                            {{ $serviceLabel }}
+    }
 
-                                        </span>
+    .rh-emergency-notice-content {
 
-                                        <span class="rh-checkbox-indicator">
+        flex: 1;
+        min-width: 0;
 
-                                            <i data-lucide="check"></i>
+    }
 
-                                        </span>
+    .rh-emergency-notice-title {
 
-                                    </div>
+        display: block;
+        font-size: 14px;
+        font-weight: 700;
+        color: #991b1b;
+        margin-bottom: 5px;
 
-                                </label>
+    }
 
-                            @empty
+    .rh-emergency-notice-description {
 
-                                <div class="rh-empty-state">
+        font-size: 12px;
+        line-height: 1.7;
+        color: #475569;
+        margin: 0;
 
-                                    <i data-lucide="wrench"></i>
+    }
 
-                                    <h4>No services available</h4>
+    .rh-emergency-notice-safety {
 
-                                    <p>
-                                        Available mechanic services
-                                        will appear here.
-                                    </p>
+        display: block;
+        margin-top: 7px;
+        font-size: 12px;
+        line-height: 1.6;
+        color: #991b1b;
 
-                                </div>
+    }
 
-                            @endforelse
+    .rh-service-option[hidden] {
 
-                        </div>
+        display: none !important;
+
+    }
+
+    @media (max-width: 600px) {
+
+        .rh-emergency-notice {
+
+            padding: 12px;
+            gap: 10px;
+
+        }
+
+        .rh-emergency-notice-icon {
+
+            width: 32px;
+            height: 32px;
+
+        }
+
+    }
+
+</style>
+
+<div class="rh-emergency-notice" role="note">
+
+    <div class="rh-emergency-notice-icon">
+
+        <i data-lucide="alert-triangle"></i>
+
+    </div>
+
+    <div class="rh-emergency-notice-content">
+
+        <span class="rh-emergency-notice-title">
+
+            Emergency Roadside Assistance Only
+
+        </span>
+
+        <p class="rh-emergency-notice-description">
+
+            Use this feature when your vehicle breaks
+            down, cannot continue traveling, or develops
+            a sudden problem that makes driving unsafe.
+
+            For regular maintenance and non-urgent
+            repairs, please book an appointment.
+
+        </p>
+
+        <span class="rh-emergency-notice-safety">
+
+            For accidents involving injuries, fire,
+            or immediate danger, contact emergency
+            services instead.
+
+        </span>
+
+    </div>
+
+</div>
+
+
+{{-- BEGIN FM_GROUPED_EMERGENCY_SERVICES --}}
+
+@php
+
+    $fmGroups = [
+
+        [
+            'title' => 'Tire Assistance',
+            'icon' => 'circle-dot',
+            'services' => [
+                'Flat tire' => 'Flat or punctured tire',
+                'Tire Inflation' => 'Sudden loss of tire pressure',
+                'Spare Tire Installation' => 'Damaged tire requiring a spare',
+            ],
+        ],
+
+        [
+            'title' => 'Battery and Starting Assistance',
+            'icon' => 'battery-charging',
+            'services' => [
+                'Battery problem' => 'Weak battery or loose battery connection',
+                'Battery Replacement' => 'Failed battery requiring replacement',
+                'Battery Jump-start' => 'Discharged battery requiring starting assistance',
+                'Starter System Diagnostics' => 'Engine does not crank or start',
+                'Charging System Diagnostics' => 'Battery charging system failure',
+            ],
+        ],
+
+        [
+            'title' => 'Electrical Assistance',
+            'icon' => 'zap',
+            'services' => [
+                'Electrical problem' => 'Sudden electrical failure or loss of electrical power',
+            ],
+        ],
+
+        [
+            'title' => 'Chain Assistance',
+            'icon' => 'link',
+            'services' => [
+                'Chain problem' => 'Loose, damaged, or disconnected motorcycle chain',
+            ],
+        ],
+
+        [
+            'title' => 'Brake Assistance',
+            'icon' => 'disc',
+            'services' => [
+                'Brake System Inspection' => 'Sudden loss of braking power or brakes not responding properly',
+            ],
+        ],
+
+        [
+            'title' => 'Overheating Assistance',
+            'icon' => 'thermometer',
+            'services' => [
+                'Cooling System Inspection' => 'Engine overheating, temperature warning, or suspected coolant leakage',
+            ],
+        ],
+
+        [
+            'title' => 'Vehicle Diagnostics',
+            'icon' => 'clipboard-list',
+            'services' => [
+                'Vehicle Diagnostics' => 'Sudden engine failure, loss of power, or unknown vehicle breakdown',
+            ],
+        ],
+
+    ];
+
+    $fmAvailable = \App\Services\ShopServiceCatalog::normalize(
+        $availableServices ?? []
+    );
+
+    $fmSelected = \App\Services\ShopServiceCatalog::normalize(
+        old('services', [])
+    );
+
+@endphp
+
+<style>
+
+    /* GROUPED SERVICE GRID */
+
+    #fm-grouped-services {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        align-items: start;
+        width: 100%;
+    }
+
+    #fm-grouped-services * {
+        box-sizing: border-box;
+    }
+
+    /* SERVICE CATEGORY CARD */
+
+    #fm-grouped-services .fm-group-card {
+        background: #ffffff;
+        border: 1px solid #e2e5e9;
+        border-radius: 15px;
+        padding: 19px;
+        min-width: 0;
+        transition: border-color .18s ease;
+    }
+
+    #fm-grouped-services .fm-group-card:hover {
+        border-color: #cbd5e1;
+    }
+
+    #fm-grouped-services .fm-group-card:has(input:checked) {
+        border-color: #dc071d;
+        background: #fffafa;
+    }
+
+    /* SERVICE HEADER */
+
+    #fm-grouped-services .fm-group-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 14px;
+    }
+
+    #fm-grouped-services .fm-group-icon {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 45px;
+        height: 45px;
+        background: #f3f4f6;
+        color: #52525b;
+        border-radius: 11px;
+    }
+
+    #fm-grouped-services .fm-group-icon svg {
+        width: 22px;
+        height: 22px;
+    }
+
+    #fm-grouped-services .fm-group-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 750;
+        color: #171717;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+    }
+
+    /* ACTUAL HTML BULLET POINTS */
+
+    #fm-grouped-services .fm-description-list {
+        display: block !important;
+        list-style-type: disc !important;
+        list-style-position: outside !important;
+        padding-left: 19px !important;
+        margin: 0 !important;
+    }
+
+    #fm-grouped-services .fm-description-list > li {
+        display: list-item !important;
+        list-style-type: disc !important;
+        margin: 4px 0 !important;
+        padding: 0 !important;
+        color: #64748b;
+        font-size: 13px;
+        font-weight: 400;
+        line-height: 1.7;
+    }
+
+    #fm-grouped-services .fm-description-list > li::marker {
+        color: #94a3b8;
+        font-size: 13px;
+    }
+
+    /* SELECTABLE SERVICE ROW */
+
+    #fm-grouped-services .rh-service-option {
+        display: block;
+        position: relative;
+        margin: 0;
+        padding: 0;
+        cursor: pointer;
+    }
+
+    #fm-grouped-services .rh-service-option[hidden] {
+        display: none !important;
+    }
+
+    #fm-grouped-services .rh-service-option input {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+    }
+
+    #fm-grouped-services .rh-service-card {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        min-height: 0 !important;
+        height: auto !important;
+        margin: 0;
+        padding: 7px 8px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+    }
+
+    #fm-grouped-services .rh-service-card:hover {
+        background: #f8fafc;
+    }
+
+    #fm-grouped-services .fm-bullet-description {
+        display: block;
+        flex: 1;
+        min-width: 0;
+        color: #64748b;
+        font-size: 13px;
+        font-weight: 400 !important;
+        line-height: 1.7;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    /* CHECKBOX */
+
+    #fm-grouped-services .rh-checkbox-indicator {
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+        width: 19px;
+        height: 19px;
+        margin-top: 2px;
+        border: 1px solid #a1a1aa;
+        border-radius: 5px;
+        background: #ffffff;
+    }
+
+    #fm-grouped-services .rh-checkbox-indicator svg {
+        width: 13px;
+        height: 13px;
+        opacity: 0;
+        color: #ffffff;
+    }
+
+    #fm-grouped-services input:checked + .rh-service-card {
+        background: #fff1f2;
+        border-color: #fecdd3;
+    }
+
+    #fm-grouped-services input:checked + .rh-service-card .fm-bullet-description {
+        color: #991b1b;
+    }
+
+    #fm-grouped-services input:checked + .rh-service-card .rh-checkbox-indicator {
+        background: #c50912;
+        border-color: #c50912;
+    }
+
+    #fm-grouped-services input:checked + .rh-service-card .rh-checkbox-indicator svg {
+        opacity: 1;
+    }
+
+    #fm-grouped-services input:focus-visible + .rh-service-card {
+        outline: 2px solid #c50912;
+        outline-offset: 2px;
+    }
+
+    /* HIDE INCOMPATIBLE SERVICES */
+
+    #fm-grouped-services li:not(:has(.rh-service-option:not([hidden]))) {
+        display: none !important;
+    }
+
+    #fm-grouped-services .fm-group-card:not(:has(.rh-service-option:not([hidden]))) {
+        display: none !important;
+    }
+
+    /* EMPTY STATE */
+
+    #fm-grouped-services .fm-group-empty {
+        display: none;
+        grid-column: 1 / -1;
+        padding: 25px;
+        border: 1px dashed #cbd5e1;
+        border-radius: 12px;
+        text-align: center;
+        font-size: 13px;
+        color: #64748b;
+        background: #f8fafc;
+    }
+
+    #fm-grouped-services:not(:has(.rh-service-option:not([hidden]))) .fm-group-empty {
+        display: block;
+    }
+
+    /* RESPONSIVE DESIGN */
+
+    @media(max-width: 760px) {
+
+        #fm-grouped-services {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 12px;
+        }
+
+        #fm-grouped-services .fm-group-card {
+            padding: 15px;
+        }
+
+        #fm-grouped-services .fm-group-title {
+            font-size: 15px;
+        }
+
+    }
+
+</style>
+
+<div id="fm-grouped-services">
+
+    @foreach($fmGroups as $group)
+
+        <section class="fm-group-card">
+
+            <div class="fm-group-header">
+
+                <div class="fm-group-icon">
+                    <i data-lucide="{{ $group['icon'] }}"></i>
+                </div>
+
+                <h4 class="fm-group-title">
+                    {{ $group['title'] }}
+                </h4>
+
+            </div>
+
+            <ul class="fm-description-list">
+
+                @foreach($group['services'] as $serviceKey => $description)
+
+                    @php
+
+                        $service = \App\Services\ShopServiceCatalog::normalize(
+                            [$serviceKey]
+                        )[0] ?? null;
+
+                    @endphp
+
+                    @if($service && in_array($service, $fmAvailable, true))
+
+                        <li>
+
+                            <label class="rh-service-option" hidden>
+
+                                <input
+                                    type="checkbox"
+                                    name="services[]"
+                                    value="{{ $service }}"
+                                    data-service-label="{{ \App\Services\ShopServiceCatalog::label($service) }}"
+                                    @checked(in_array($service, $fmSelected, true))
+                                    disabled
+                                >
+
+                                <span class="rh-service-card">
+
+                                    <span class="fm-bullet-description">
+
+                                        {{ $description }}
+
+                                    </span>
+
+                                    <span class="rh-checkbox-indicator" aria-hidden="true">
+
+                                        <i data-lucide="check"></i>
+
+                                    </span>
+
+                                </span>
+
+                            </label>
+
+                        </li>
+
+                    @endif
+
+                @endforeach
+
+            </ul>
+
+        </section>
+
+    @endforeach
+
+    <div class="fm-group-empty" role="status">
+
+        No compatible services available.
+        Select a registered vehicle first.
+
+    </div>
+
+</div>
+
+{{-- END FM_GROUPED_EMERGENCY_SERVICES --}}
+
 
                         {{-- Maximum service validation --}}
 
@@ -2140,7 +2162,7 @@ document.addEventListener('click', function(event) {
                                 for="problem_description"
                                 class="rh-field-label">
 
-                                Problem description
+                                Problem Description
 
                                 <span class="rh-optional">
                                     Optional
@@ -2153,13 +2175,12 @@ document.addEventListener('click', function(event) {
                                 id="problem_description"
                                 class="rh-textarea"
                                 maxlength="500"
-                                placeholder="Describe the problem with your vehicle...">{{ old('problem_description') }}</textarea>
+                                placeholder="Describe what happened to your vehicle...">{{ old('problem_description') }}</textarea>
 
                             <div class="rh-input-footer">
 
                                 <span>
-                                    Provide additional details about
-                                    the vehicle problem.
+                                    Describe any unusual noises, warning lights, or other symptoms you noticed.
                                 </span>
 
                                 <span id="rh-description-count">
@@ -2432,7 +2453,7 @@ document.addEventListener('click', function(event) {
                             <div class="rh-review-row">
 
                                 <span class="rh-review-label">
-                                    Problem description
+                                    Problem Description
                                 </span>
 
                                 <span
@@ -2687,7 +2708,7 @@ document.addEventListener('click', function(event) {
     function selectedServices() {
 
         return serviceCheckboxes.filter(
-            input => input.checked
+            input => input.checked && !input.disabled
         );
 
     }
@@ -2700,12 +2721,28 @@ document.addEventListener('click', function(event) {
 
     function updateVehicleSelection() {
 
-        continueServices.disabled =
-            !selectedVehicle();
+        const vehicle = selectedVehicle();
+        let compatible = [];
+        if (vehicle) {
+            try { compatible = JSON.parse(vehicle.dataset.compatibleServices || '[]'); }
+            catch (_) { compatible = []; }
+        }
 
-        updateReview();
+        serviceCheckboxes.forEach(input => {
+            const allowed = compatible.includes(input.value);
+            input.disabled = !allowed;
+            if (!allowed) input.checked = false;
+            const card = input.closest('.rh-service-option');
+            if (card) card.hidden = !allowed;
+        });
 
-        updateSubmitButton();
+        const note = get('fm-compatible-service-note');
+        if (note) note.textContent = vehicle
+            ? `${compatible.length} compatible emergency service options.`
+            : 'Select a vehicle to view compatible emergency services.';
+
+        continueServices.disabled = !vehicle || compatible.length === 0;
+        updateServiceSelection();
 
     }
 
@@ -4081,5 +4118,11 @@ document.addEventListener('click', function(event) {
 
 })();
 </script>
+
+
+
+
+
+
 
 @endsection

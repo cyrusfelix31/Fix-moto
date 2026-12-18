@@ -2,9 +2,110 @@
 
 @section('title', 'My Vehicles')
 
-@section('page_title', 'My vehicles')
+@section('page_title', 'My Vehicles')
 
 @section('content')
+
+{{-- FM_VEHICLE_HISTORY_UPDATE --}}
+
+@php
+    $fmVehicleAdding =
+        request()->boolean('add') ||
+        $errors->any() ||
+        session()->hasOldInput('vehicle_category');
+@endphp
+
+<style>
+
+.fm-vehicle-page-heading {
+    flex-wrap: wrap;
+}
+
+.fm-vh-top-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.fm-vh-top-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 11px 18px;
+    border-radius: 9px;
+    background: #d60918;
+    color: #ffffff !important;
+    text-decoration: none !important;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.fm-vh-top-btn:hover {
+    background: #ae0710;
+}
+
+.fm-vh-top-btn.back {
+    background: #ffffff;
+    color: #334155 !important;
+    border: 1px solid #e5e7eb;
+}
+
+.fm-vh-top-btn svg {
+    width: 18px;
+    height: 18px;
+}
+
+.fm-vehicles-page .fm-vh-link {
+    text-decoration: none !important;
+    color: inherit;
+    cursor: pointer;
+    flex-wrap: wrap;
+}
+
+.fm-vehicles-page .fm-vh-link:hover {
+    border-color: #d60918;
+    box-shadow: 0 4px 14px rgba(197,9,18,.07);
+}
+
+.fm-vehicles-page .fm-vh-link:focus-visible {
+    outline: 2px solid #d60918;
+    outline-offset: 3px;
+}
+
+.fm-vh-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #c50912;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.fm-vh-hint svg {
+    width: 16px;
+    height: 16px;
+}
+
+@media (max-width: 650px) {
+
+    .fm-vh-top-actions {
+        width: 100%;
+    }
+
+    .fm-vh-top-btn {
+        flex: 1;
+    }
+
+    .fm-vh-hint {
+        width: 100%;
+    }
+}
+
+</style>
+
 
 <style>
 
@@ -830,7 +931,7 @@
 
         <div>
 
-            <h2>My vehicles</h2>
+            <h2>My Vehicles</h2>
 
             <p>
 
@@ -841,7 +942,8 @@
 
         </div>
 
-        <span class="fm-vehicle-total">
+        <div class="fm-vh-top-actions">
+<span class="fm-vehicle-total">
 
             <i data-lucide="car-front"></i>
 
@@ -853,6 +955,36 @@
 
         </span>
 
+@if(!$fmVehicleAdding)
+
+    <a
+        href="{{ route('rider.vehicles.index', ['add' => 1]) }}"
+        class="fm-vh-top-btn"
+    >
+
+        <i data-lucide="plus"></i>
+
+        Add Vehicle
+
+    </a>
+
+@else
+
+    <a
+        href="{{ route('rider.vehicles.index') }}"
+        class="fm-vh-top-btn back"
+    >
+
+        <i data-lucide="arrow-left"></i>
+
+        Back to Vehicles
+
+    </a>
+
+@endif
+
+</div>
+
     </div>
 
 
@@ -860,7 +992,8 @@
          ADD VEHICLE CARD
          ====================================== --}}
 
-    <section class="fm-vehicle-card">
+    <section class="fm-vehicle-card"
+    @if(!$fmVehicleAdding) hidden @endif>
 
 
         {{-- CARD HEADER --}}
@@ -875,11 +1008,11 @@
 
             <div>
 
-                <h3>Add a vehicle</h3>
+                <h3>Add Vehicle</h3>
 
                 <p>
 
-                    Enter your vehicle information below.
+                    Complete the vehicle registration form below.
 
                 </p>
 
@@ -920,7 +1053,7 @@
 
             <h4 class="fm-form-section-title">
 
-                Vehicle category
+                Vehicle Category
 
                 <span class="fm-required">*</span>
 
@@ -962,14 +1095,16 @@
 
                         <span class="fm-category-name">
 
-                            {{ $label }}
+                            {{ $value === 'four_wheeled'
+    ? 'Four-Wheels'
+    : 'Two-Wheels' }}
 
                         </span>
 
                         <small class="fm-category-description">
 
                             {{ $value === 'four_wheeled'
-                                ? 'Car, SUV, van or pickup'
+                                ? 'Sedan, hatchback, SUV, crossover, MPV, van, or pickup truck'
                                 : 'Motorcycle or scooter' }}
 
                         </small>
@@ -990,7 +1125,7 @@
 
                 <i data-lucide="clipboard-list"></i>
 
-                Vehicle details
+                Vehicle Details
 
             </h4>
 
@@ -998,13 +1133,70 @@
             <div class="fm-vehicle-fields">
 
 
+                
+                {{-- FM_TRANSMISSION_FIRST_FIELD --}}
+
+                <div class="fm-vehicle-field full-width">
+
+                    <label for="vehicle-transmission">
+
+                        Transmission Type
+
+                        <span class="fm-required">*</span>
+
+                    </label>
+
+                    <select
+                        id="vehicle-transmission"
+                        name="transmission"
+                        required
+                    >
+
+                        <option value="">
+                            Select a transmission type
+                        </option>
+
+                        <option value="automatic"
+                            @selected(old('transmission') === 'automatic')>
+                            Automatic
+                        </option>
+
+                        <option value="manual"
+                            @selected(old('transmission') === 'manual')>
+                            Manual
+                        </option>
+
+                        <option value="semi_automatic"
+                            @selected(old('transmission') === 'semi_automatic')>
+                            Semi-Manual
+                        </option>
+
+                    </select>
+
+                    <small id="fm-transmission-hint">
+
+                        Select the transmission type first
+                        to display compatible vehicles.
+
+                    </small>
+
+                    @error('transmission')
+
+                        <small class="fm-field-error">
+                            {{ $message }}
+                        </small>
+
+                    @enderror
+
+                </div>
+
                 {{-- VEHICLE TYPE --}}
 
                 <div class="fm-vehicle-field">
 
                     <label for="vehicle-type">
 
-                        Vehicle type
+                        Vehicle Type
 
                         <span class="fm-required">*</span>
 
@@ -1016,7 +1208,7 @@
 
                         <option value="">
 
-                            Select vehicle type
+                            Select a vehicle type
 
                         </option>
 
@@ -1041,7 +1233,7 @@
 
                     <label for="vehicle-brand">
 
-                        Make / Brand
+                        Brand
 
                         <span class="fm-required">*</span>
 
@@ -1054,7 +1246,7 @@
 
                         <option value="">
 
-                            Select brand
+                            Select a brand
 
                         </option>
 
@@ -1069,7 +1261,7 @@
 
                         <label for="fm-other-brand">
 
-                            Enter vehicle brand
+                            Enter the vehicle brand
 
                         </label>
 
@@ -1113,7 +1305,7 @@
 
                         <option value="">
 
-                            Select model
+                            Select a vehicle model
 
                         </option>
 
@@ -1128,7 +1320,7 @@
 
                         <label for="fm-other-model">
 
-                            Enter vehicle model
+                            Enter the vehicle model
 
                         </label>
 
@@ -1153,13 +1345,14 @@
                 </div>
 
 
+                
                 {{-- MANUFACTURING YEAR --}}
 
                 <div class="fm-vehicle-field">
 
                     <label for="vehicle-year">
 
-                        Manufacturing year
+                        Manufacturing Year
 
                         <span class="fm-required">*</span>
 
@@ -1171,15 +1364,15 @@
 
                         <option value="">
 
-                            Select year
+                            Select the manufacturing year
 
                         </option>
 
-                        @for($year = date('Y') + 1; $year >= 1950; $year--)
+                        @for($year = date('Y'); $year >= 1950; $year--)
 
                             <option value="{{ $year }}"
                                     @selected(
-                                        (string) old('year', date('Y'))
+                                        (string) old('year', '')
                                         === (string) $year
                                     )>
 
@@ -1209,24 +1402,17 @@
                 <div class="fm-vehicle-field full-width">
 
                     <label for="fm-plate-number">
+    Plate Number
+    <span class="fm-required" style="color:#c50912;">*</span>
+</label>
 
-                        Plate number
-
-                        <span class="fm-optional">
-
-                            (Optional)
-
-                        </span>
-
-                    </label>
-
-                    <input type="text"
+                    <input required type="text"
                            id="fm-plate-number"
                            name="plate_number"
                            value="{{ old('plate_number') }}"
                            maxlength="30"
                            autocomplete="off"
-                           placeholder="e.g. ABC 1234">
+                           placeholder="e.g., ABC 1234">
 
                     <small>
 
@@ -1299,7 +1485,8 @@
          REGISTERED VEHICLES
          ====================================== --}}
 
-    <section class="fm-vehicle-card fm-registered-vehicles">
+    <section class="fm-vehicle-card fm-registered-vehicles"
+    @if($fmVehicleAdding) hidden @endif>
 
         <div class="fm-registered-header">
 
@@ -1313,11 +1500,11 @@
 
                 <div>
 
-                    <h3>Registered vehicles</h3>
+                    <h3>Registered Vehicles</h3>
 
                     <p>
 
-                        Your saved vehicle information.
+                        View your registered vehicle information.
 
                     </p>
 
@@ -1337,6 +1524,128 @@
 
         </div>
 
+
+        
+        {{-- FM_ARCHIVE_VEHICLE_TABS --}}
+
+        <style>
+
+            .fm-archive-tabs {
+                display:flex;
+                align-items:center;
+                flex-wrap:wrap;
+                gap:8px;
+                padding:8px;
+                margin:20px 24px 0;
+                background:#f8fafc;
+                border:1px solid #e5e7eb;
+                border-radius:10px;
+                width:fit-content;
+                max-width:100%;
+            }
+
+            .fm-archive-tab {
+                padding:10px 15px;
+                border-radius:7px;
+                text-decoration:none !important;
+                color:#475569;
+                font-size:13px;
+                font-weight:700;
+            }
+
+            .fm-archive-tab.active {
+                color:white;
+                background:#c50912;
+            }
+
+            .fm-archive-actions {
+                display:flex;
+                flex-wrap:wrap;
+                align-items:center;
+                gap:12px;
+            }
+
+            .fm-archive-button {
+                display:inline-flex;
+                align-items:center;
+                justify-content:center;
+                gap:6px;
+                padding:9px 12px;
+                border:1px solid #e5e7eb;
+                border-radius:8px;
+                color:#475569;
+                background:#ffffff;
+                font-size:12px;
+                font-weight:700;
+                cursor:pointer;
+            }
+
+            .fm-archive-button:hover {
+                background:#fff1f2;
+                border-color:#fca5a5;
+                color:#b91c1c;
+            }
+
+            .fm-archive-button svg {
+                width:16px;
+                height:16px;
+            }
+
+            .fm-archive-error {
+                margin:18px 24px 0;
+                padding:14px;
+                background:#fef2f2;
+                color:#b91c1c;
+                border:1px solid #fecaca;
+                border-radius:9px;
+                font-size:13px;
+            }
+
+            @media(max-width:650px) {
+
+                .fm-archive-tabs {
+                    margin:14px;
+                }
+
+                .fm-archive-actions {
+                    width:100%;
+                    justify-content:space-between;
+                }
+            }
+
+        </style>
+
+        <nav class="fm-archive-tabs">
+
+            <a
+                href="{{ route('rider.vehicles.index') }}"
+                class="fm-archive-tab active"
+            >
+
+                Active ({{ $vehicles->count() }})
+
+            </a>
+
+            <a
+                href="{{ route('rider.vehicles.archived') }}"
+                class="fm-archive-tab"
+            >
+
+                Archived ({{ auth()->user()->vehicles()->where('is_active', false)->count() }})
+
+            </a>
+
+        </nav>
+
+        @if(session('vehicle_archive_error'))
+
+            <div class="fm-archive-error" role="alert">
+
+                {{ session('vehicle_archive_error') }}
+
+            </div>
+
+        @endif
 
         <div class="fm-registered-list">
 
@@ -1374,6 +1683,17 @@
 
                             {{ $vehicle->year }}
 
+                            {{-- FM_REGISTERED_TRANSMISSION --}}
+
+                            &bull;
+
+                            {{ match ($vehicle->transmission) {
+                                'automatic' => 'Automatic',
+                                'manual' => 'Manual',
+                                'semi_automatic' => 'Semi-Manual',
+                                default => 'Transmission not specified'
+                            } }}
+
                         </p>
 
                     </div>
@@ -1387,7 +1707,57 @@
 
                     </span>
 
+                
+    
+
+
+                    {{-- FM_VEHICLE_ARCHIVE_ACTIONS --}}
+
+                    <div class="fm-archive-actions">
+
+                        <a
+                            class="fm-vh-hint"
+                            href="{{ route('rider.vehicles.history', $vehicle->id) }}"
+                        >
+
+                            View Service History
+
+                            <i data-lucide="chevron-right"></i>
+
+                        </a>
+
+                        <form
+                            method="POST"
+                            action="{{ route('rider.vehicles.archive.update', $vehicle->id) }}"
+                            onsubmit="return confirm('Archive this vehicle? Its service history will be retained.');"
+                        >
+
+                            @csrf
+                            @method('PATCH')
+
+                            <input
+                                type="hidden"
+                                name="action"
+                                value="archive"
+                            >
+
+                            <button
+                                type="submit"
+                                class="fm-archive-button"
+                            >
+
+                                <i data-lucide="archive"></i>
+
+                                Archive
+
+                            </button>
+
+                        </form>
+
+                    </div>
+
                 </article>
+
 
             @empty
 
@@ -1401,14 +1771,13 @@
 
                     <strong>
 
-                        No registered vehicles
+                        No Vehicles Registered
 
                     </strong>
 
                     <p>
 
-                        Add your first vehicle using the
-                        form above to request roadside assistance.
+                        Click Add Vehicle to register your first vehicle.
 
                     </p>
 
@@ -1431,675 +1800,13 @@
 
 document.addEventListener('DOMContentLoaded', function () {
 
-    /*
-    |--------------------------------------------------------------------------
-    | COMMON VEHICLE CATALOG
-    |--------------------------------------------------------------------------
-    |
-    | Category values and vehicle types follow the existing FixMoto form.
-    |
-    */
+    // FM_TRANSMISSION_FIRST_AUTOMATION
 
-    const vehicleCatalog = {
-
-        two_wheeled: {
-
-            'Scooter': {
-
-                'Honda': [
-                    'Click 125',
-                    'Click 150i',
-                    'Click 160',
-                    'BeAT',
-                    'ADV 150',
-                    'ADV 160',
-                    'PCX 150',
-                    'PCX 160',
-                    'Genio',
-                    'Giorno+',
-                    'Dio'
-                ],
-
-                'Yamaha': [
-                    'Mio Sporty',
-                    'Mio i 125',
-                    'Mio Soul i 125',
-                    'Mio Gear',
-                    'Mio Gravis',
-                    'Mio Fazzio',
-                    'Mio Aerox',
-                    'Aerox 155',
-                    'NMAX',
-                    'XMAX'
-                ],
-
-                'Suzuki': [
-                    'Burgman Street',
-                    'Burgman Street EX',
-                    'Avenis',
-                    'Skydrive Sport',
-                    'Skydrive Crossover',
-                    'Address'
-                ],
-
-                'Kymco': [
-                    'Like 125',
-                    'Like 150i',
-                    'KRV 180',
-                    'Dink R 150',
-                    'AK 550'
-                ],
-
-                'SYM': [
-                    'Jet X 150',
-                    'Cruisym 150',
-                    'Jet 14'
-                ],
-
-                'Vespa': [
-                    'Primavera',
-                    'Sprint',
-                    'GTS'
-                ],
-
-                'CFMoto': [
-                    '150SC'
-                ]
-
-            },
-
-
-            'Underbone': {
-
-                'Honda': [
-                    'Wave 100',
-                    'Wave 110',
-                    'Wave 125',
-                    'Wave RSX',
-                    'XRM 110',
-                    'XRM 125',
-                    'RS 125',
-                    'Supra GTR 150'
-                ],
-
-                'Yamaha': [
-                    'Crypton',
-                    'Sight',
-                    'Sniper 135',
-                    'Sniper 150',
-                    'Sniper 155',
-                    'Vega Force'
-                ],
-
-                'Suzuki': [
-                    'Raider J 115',
-                    'Raider R150',
-                    'Raider R150 FI',
-                    'Smash 115',
-                    'Shogun'
-                ],
-
-                'Kawasaki': [
-                    'Fury 125',
-                    'Rouser 125'
-                ]
-
-            },
-
-
-            'Sport': {
-
-                'Honda': [
-                    'CBR150R',
-                    'CBR250RR',
-                    'CBR500R',
-                    'CBR650R',
-                    'CB150R',
-                    'CB650R'
-                ],
-
-                'Yamaha': [
-                    'R15',
-                    'R3',
-                    'R7',
-                    'MT-15',
-                    'MT-03',
-                    'MT-07',
-                    'FZ16',
-                    'FZi'
-                ],
-
-                'Kawasaki': [
-                    'Ninja 250',
-                    'Ninja 400',
-                    'Ninja 500',
-                    'Ninja 650',
-                    'ZX-25R',
-                    'Z400',
-                    'Z650',
-                    'Rouser NS160',
-                    'Rouser NS200'
-                ],
-
-                'Suzuki': [
-                    'Gixxer 150',
-                    'Gixxer 250',
-                    'GSX-R150',
-                    'GSX-S150',
-                    'GSX-S750'
-                ],
-
-                'CFMoto': [
-                    '300SR',
-                    '450SR',
-                    '450NK',
-                    '650NK'
-                ],
-
-                'KTM': [
-                    'Duke 200',
-                    'Duke 390',
-                    'RC 200',
-                    'RC 390'
-                ],
-
-                'Bajaj': [
-                    'Dominar 400',
-                    'Pulsar NS200'
-                ]
-
-            },
-
-
-            'Dual sport': {
-
-                'Honda': [
-                    'XR150L',
-                    'CRF150L',
-                    'CRF250L',
-                    'CRF300L',
-                    'CB150X'
-                ],
-
-                'Yamaha': [
-                    'XTZ 125',
-                    'WR155R',
-                    'Tenere 700'
-                ],
-
-                'Kawasaki': [
-                    'KLX 150',
-                    'KLX 230',
-                    'Versys-X 300'
-                ],
-
-                'Suzuki': [
-                    'DR-Z400',
-                    'V-Strom 250',
-                    'V-Strom 650'
-                ],
-
-                'CFMoto': [
-                    '450MT',
-                    '650MT',
-                    '800MT'
-                ],
-
-                'KTM': [
-                    '390 Adventure'
-                ]
-
-            },
-
-
-            'Classic': {
-
-                'Honda': [
-                    'TMX 125 Alpha',
-                    'TMX 155',
-                    'TMX Supremo',
-                    'Rebel 500'
-                ],
-
-                'Yamaha': [
-                    'YTX 125',
-                    'XSR155',
-                    'XSR700'
-                ],
-
-                'Kawasaki': [
-                    'Barako 175',
-                    'Barako II',
-                    'W175',
-                    'W800'
-                ],
-
-                'Suzuki': [
-                    'GD 110',
-                    'Thunder 125'
-                ],
-
-                'MotorStar': [
-                    'Cafe 150',
-                    'Cafe 400',
-                    'Star-X 125'
-                ],
-
-                'Skygo': [
-                    'Wizard 125',
-                    'Earl 150',
-                    'King 150'
-                ],
-
-                'Royal Enfield': [
-                    'Classic 350',
-                    'Bullet 350',
-                    'Hunter 350',
-                    'Meteor 350',
-                    'Interceptor 650'
-                ],
-
-                'Bajaj': [
-                    'CT 100',
-                    'CT 125',
-                    'Avenger 220'
-                ]
-
-            }
-
-        },
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | FOUR-WHEELED VEHICLES
-        |--------------------------------------------------------------------------
-        */
-
-        four_wheeled: {
-
-            'Car': {
-
-                'Toyota': [
-                    'Vios',
-                    'Wigo',
-                    'Corolla Altis',
-                    'Camry',
-                    'Yaris',
-                    'Prius',
-                    'Raize'
-                ],
-
-                'Honda': [
-                    'City',
-                    'Civic',
-                    'Accord',
-                    'Brio',
-                    'Jazz'
-                ],
-
-                'Mitsubishi': [
-                    'Mirage',
-                    'Mirage G4',
-                    'Lancer'
-                ],
-
-                'Nissan': [
-                    'Almera',
-                    'Sentra',
-                    'Sylphy',
-                    'Teana',
-                    'Leaf'
-                ],
-
-                'Hyundai': [
-                    'Accent',
-                    'Elantra',
-                    'Reina',
-                    'i10',
-                    'Eon'
-                ],
-
-                'Suzuki': [
-                    'Swift',
-                    'Celerio',
-                    'Dzire',
-                    'Alto',
-                    'S-Presso',
-                    'Ciaz'
-                ],
-
-                'Kia': [
-                    'Picanto',
-                    'Soluto',
-                    'Rio',
-                    'Forte'
-                ],
-
-                'Mazda': [
-                    'Mazda2',
-                    'Mazda3',
-                    'Mazda6'
-                ],
-
-                'Ford': [
-                    'Fiesta',
-                    'Focus',
-                    'Mustang'
-                ],
-
-                'MG': [
-                    'MG3',
-                    'MG4',
-                    'MG5',
-                    'MG GT'
-                ],
-
-                'BYD': [
-                    'Dolphin',
-                    'Seal',
-                    'Seagull'
-                ],
-
-                'Chevrolet': [
-                    'Spark',
-                    'Sail',
-                    'Cruze',
-                    'Aveo'
-                ]
-
-            },
-
-
-            'SUV': {
-
-                'Toyota': [
-                    'Fortuner',
-                    'Rush',
-                    'RAV4',
-                    'Corolla Cross',
-                    'Yaris Cross',
-                    'Raize',
-                    'Land Cruiser',
-                    'Land Cruiser Prado',
-                    'FJ Cruiser'
-                ],
-
-                'Mitsubishi': [
-                    'Montero Sport',
-                    'Pajero',
-                    'ASX',
-                    'Outlander',
-                    'Xpander Cross'
-                ],
-
-                'Ford': [
-                    'Everest',
-                    'Territory',
-                    'Explorer',
-                    'EcoSport',
-                    'Escape',
-                    'Bronco'
-                ],
-
-                'Nissan': [
-                    'Terra',
-                    'X-Trail',
-                    'Juke',
-                    'Patrol',
-                    'Kicks'
-                ],
-
-                'Honda': [
-                    'CR-V',
-                    'HR-V',
-                    'BR-V',
-                    'WR-V'
-                ],
-
-                'Isuzu': [
-                    'mu-X',
-                    'Alterra'
-                ],
-
-                'Hyundai': [
-                    'Tucson',
-                    'Santa Fe',
-                    'Creta',
-                    'Palisade',
-                    'Kona'
-                ],
-
-                'Kia': [
-                    'Seltos',
-                    'Sportage',
-                    'Sorento',
-                    'Stonic',
-                    'Sonet'
-                ],
-
-                'Suzuki': [
-                    'Jimny',
-                    'Vitara',
-                    'XL7'
-                ],
-
-                'Mazda': [
-                    'CX-3',
-                    'CX-5',
-                    'CX-8',
-                    'CX-9',
-                    'CX-30',
-                    'CX-60',
-                    'CX-90'
-                ],
-
-                'Geely': [
-                    'Coolray',
-                    'Azkarra',
-                    'Okavango'
-                ],
-
-                'Chery': [
-                    'Tiggo 2',
-                    'Tiggo 5X',
-                    'Tiggo 7 Pro',
-                    'Tiggo 8 Pro'
-                ],
-
-                'MG': [
-                    'ZS',
-                    'HS',
-                    'RX5',
-                    'One'
-                ],
-
-                'GAC': [
-                    'Emzoom',
-                    'Emkoo',
-                    'GS3',
-                    'GS4',
-                    'GS8'
-                ],
-
-                'BYD': [
-                    'Atto 3',
-                    'Seal U',
-                    'Sealion 6'
-                ],
-
-                'Chevrolet': [
-                    'Trailblazer',
-                    'Captiva',
-                    'Tracker'
-                ],
-
-                'Subaru': [
-                    'Forester',
-                    'XV',
-                    'Crosstrek',
-                    'Outback'
-                ]
-
-            },
-
-
-            'Van': {
-
-                'Toyota': [
-                    'Hiace',
-                    'Grandia',
-                    'Super Grandia',
-                    'Commuter',
-                    'Alphard',
-                    'Innova',
-                    'Avanza',
-                    'Veloz',
-                    'Lite Ace'
-                ],
-
-                'Nissan': [
-                    'Urvan',
-                    'NV350 Urvan',
-                    'Grand Livina'
-                ],
-
-                'Hyundai': [
-                    'Starex',
-                    'Grand Starex',
-                    'Staria',
-                    'Stargazer',
-                    'H-100'
-                ],
-
-                'Mitsubishi': [
-                    'L300',
-                    'Adventure',
-                    'Xpander',
-                    'Space Gear'
-                ],
-
-                'Suzuki': [
-                    'APV',
-                    'Ertiga',
-                    'Every',
-                    'Carry'
-                ],
-
-                'Kia': [
-                    'Carnival',
-                    'Carens'
-                ],
-
-                'Foton': [
-                    'View Transvan',
-                    'View Traveller'
-                ],
-
-                'Maxus': [
-                    'G10',
-                    'G50',
-                    'V80'
-                ],
-
-                'Honda': [
-                    'Mobilio',
-                    'Odyssey'
-                ],
-
-                'GAC': [
-                    'M6 Pro',
-                    'M8',
-                    'GN6',
-                    'GN8'
-                ],
-
-                'Isuzu': [
-                    'Crosswind'
-                ]
-
-            },
-
-
-            'Pickup truck': {
-
-                'Toyota': [
-                    'Hilux',
-                    'Tamaraw'
-                ],
-
-                'Ford': [
-                    'Ranger',
-                    'Ranger Raptor',
-                    'F-150'
-                ],
-
-                'Mitsubishi': [
-                    'Strada',
-                    'Triton'
-                ],
-
-                'Nissan': [
-                    'Navara',
-                    'Frontier'
-                ],
-
-                'Isuzu': [
-                    'D-Max'
-                ],
-
-                'Mazda': [
-                    'BT-50'
-                ],
-
-                'Chevrolet': [
-                    'Colorado',
-                    'Silverado'
-                ],
-
-                'GWM': [
-                    'Cannon'
-                ],
-
-                'JAC': [
-                    'T8',
-                    'T9'
-                ],
-
-                'Foton': [
-                    'Thunder',
-                    'Tunland'
-                ],
-
-                'Maxus': [
-                    'T60',
-                    'T90'
-                ],
-
-                'Suzuki': [
-                    'Carry'
-                ],
-
-                'BYD': [
-                    'Shark 6'
-                ]
-
-            }
-
-        }
-
-    };
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | DOM ELEMENTS
-    |--------------------------------------------------------------------------
-    */
-
-    const form = document.getElementById(
-        'fm-vehicle-form'
+    const catalog = @json(
+        config('vehicle_registration_catalog', [])
     );
+
+    const form = document.getElementById('fm-vehicle-form');
 
     if (!form) {
         return;
@@ -2109,6 +1816,10 @@ document.addEventListener('DOMContentLoaded', function () {
         form.querySelectorAll(
             'input[name="vehicle_category"]'
         )
+    );
+
+    const transmissionSelect = document.getElementById(
+        'vehicle-transmission'
     );
 
     const typeSelect = document.getElementById(
@@ -2123,20 +1834,8 @@ document.addEventListener('DOMContentLoaded', function () {
         'vehicle-model'
     );
 
-    const otherBrandWrapper = document.getElementById(
-        'fm-other-brand-wrapper'
-    );
-
-    const otherBrandInput = document.getElementById(
-        'fm-other-brand'
-    );
-
-    const otherModelWrapper = document.getElementById(
-        'fm-other-model-wrapper'
-    );
-
-    const otherModelInput = document.getElementById(
-        'fm-other-model'
+    const yearSelect = document.getElementById(
+        'vehicle-year'
     );
 
     const plateInput = document.getElementById(
@@ -2151,27 +1850,66 @@ document.addEventListener('DOMContentLoaded', function () {
         'fm-add-vehicle-text'
     );
 
-    const OTHER_VALUE = '__other__';
+    const hint = document.getElementById(
+        'fm-transmission-hint'
+    );
 
+    const saved = {
+        transmission: @json(old('transmission', '')),
+        type: @json(old('vehicle_type', '')),
+        brand: @json(old('brand', '')),
+        model: @json(old('model', '')),
+    };
 
-    /*
-    |--------------------------------------------------------------------------
-    | RESTORE OLD VALUES AFTER VALIDATION ERROR
-    |--------------------------------------------------------------------------
-    */
+    const transmissionLabels = {
+        automatic: 'Automatic',
+        manual: 'Manual',
+        semi_automatic: 'Semi-Manual'
+    };
 
-    const savedType = @json(old('vehicle_type', ''));
+    const typeLabels = {
+        'Sport': 'Sport Motorcycle',
+        'Naked': 'Naked Motorcycle',
+        'Dual sport': 'Dual-Sport Motorcycle',
+        'Classic': 'Classic / Cruiser Motorcycle',
+        'Standard': 'Standard Motorcycle',
+        'Pickup truck': 'Pickup Truck',
+        'MPV': 'MPV (Multi-Purpose Vehicle)'
+    };
 
-    const savedBrand = @json(old('brand', ''));
+    // ======================================
+    // DISABLE OLD MANUAL ENTRY FIELDS
+    // ======================================
 
-    const savedModel = @json(old('model', ''));
+    ['brand', 'model'].forEach(field => {
 
+        const wrapper = document.getElementById(
+            'fm-other-' + field + '-wrapper'
+        );
 
-    /*
-    |--------------------------------------------------------------------------
-    | GET SELECTED CATEGORY
-    |--------------------------------------------------------------------------
-    */
+        const input = document.getElementById(
+            'fm-other-' + field
+        );
+
+        if (wrapper) {
+            wrapper.hidden = true;
+        }
+
+        if (input) {
+            input.disabled = true;
+            input.required = false;
+            input.removeAttribute('name');
+            input.value = '';
+        }
+
+    });
+
+    brandSelect.name = 'brand';
+    modelSelect.name = 'model';
+
+    // ======================================
+    // GET SELECTED CATEGORY
+    // ======================================
 
     function selectedCategory() {
 
@@ -2181,604 +1919,381 @@ document.addEventListener('DOMContentLoaded', function () {
 
     }
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | SORT DROPDOWN OPTIONS
-    |--------------------------------------------------------------------------
-    */
-
-    function sortOptions(values) {
+    function sortValues(values) {
 
         return [...new Set(values)].sort(
-
-            (first, second) =>
-
-                first.localeCompare(
-                    second,
-                    undefined,
-                    {
-                        numeric: true,
-                        sensitivity: 'base'
-                    }
-                )
-
+            (a, b) => a.localeCompare(
+                b,
+                undefined,
+                {
+                    numeric: true,
+                    sensitivity: 'base'
+                }
+            )
         );
 
     }
 
+    // ======================================
+    // REBUILD DROPDOWN
+    // ======================================
 
-    /*
-    |--------------------------------------------------------------------------
-    | CREATE DROPDOWN OPTIONS
-    |--------------------------------------------------------------------------
-    */
-
-    function setOptions(
+    function fillSelect(
         select,
         values,
         placeholder,
-        includeOther = false,
-        otherLabel = 'Other'
+        selected = '',
+        labels = {}
     ) {
 
         select.replaceChildren();
 
-        const defaultOption = new Option(
+        const empty = new Option(
             placeholder,
             ''
         );
 
-        defaultOption.disabled = true;
+        empty.disabled = true;
+        empty.selected = true;
 
-        defaultOption.selected = true;
-
-        select.appendChild(defaultOption);
-
+        select.add(empty);
 
         values.forEach(value => {
 
-            select.appendChild(
-                new Option(value, value)
+            select.add(
+                new Option(
+                    labels[value] || value,
+                    value
+                )
             );
 
         });
 
+        select.disabled = values.length === 0;
 
-        if (includeOther) {
-
-            select.appendChild(
-
-                new Option(
-                    otherLabel,
-                    OTHER_VALUE
-                )
-
-            );
-
+        if (values.includes(selected)) {
+            select.value = selected;
         }
 
     }
 
+    // ======================================
+    // CATEGORY TO TRANSMISSION
+    // ======================================
 
-    /*
-    |--------------------------------------------------------------------------
-    | HANDLE CUSTOM BRAND
-    |--------------------------------------------------------------------------
-    */
-
-    function toggleCustomBrand(clear = true) {
-
-        const isOther =
-            brandSelect.value === OTHER_VALUE;
-
-        otherBrandWrapper.hidden = !isOther;
-
-        otherBrandInput.disabled = !isOther;
-
-        otherBrandInput.required = isOther;
-
-        if (isOther) {
-
-            brandSelect.removeAttribute('name');
-
-            otherBrandInput.name = 'brand';
-
-        } else {
-
-            brandSelect.name = 'brand';
-
-            otherBrandInput.removeAttribute('name');
-
-            if (clear) {
-
-                otherBrandInput.value = '';
-
-            }
-
-        }
-
-    }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | HANDLE CUSTOM MODEL
-    |--------------------------------------------------------------------------
-    */
-
-    function toggleCustomModel(clear = true) {
-
-        const isOther =
-            modelSelect.value === OTHER_VALUE;
-
-        otherModelWrapper.hidden = !isOther;
-
-        otherModelInput.disabled = !isOther;
-
-        otherModelInput.required = isOther;
-
-        if (isOther) {
-
-            modelSelect.removeAttribute('name');
-
-            otherModelInput.name = 'model';
-
-        } else {
-
-            modelSelect.name = 'model';
-
-            otherModelInput.removeAttribute('name');
-
-            if (clear) {
-
-                otherModelInput.value = '';
-
-            }
-
-        }
-
-    }
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | UPDATE VEHICLE TYPES
-    |--------------------------------------------------------------------------
-    */
-
-    function updateVehicleTypes(restore = false) {
+    function updateTransmissions(restore = false) {
 
         const category = selectedCategory();
 
-        const types = Object.keys(
-            vehicleCatalog[category] || {}
+        const options = Object.keys(
+            catalog[category] || {}
         );
 
-        setOptions(
+        fillSelect(
+            transmissionSelect,
+            options,
+            'Select a transmission type',
+            restore ? saved.transmission : '',
+            transmissionLabels
+        );
 
+        updateTypes(restore);
+
+    }
+
+    // ======================================
+    // TRANSMISSION TO VEHICLE TYPES
+    // ======================================
+
+    function compatibleTypes() {
+
+        return catalog[selectedCategory()]
+            ?.[transmissionSelect.value] || {};
+
+    }
+
+    function updateTypes(restore = false) {
+
+        const options = Object.keys(
+            compatibleTypes()
+        );
+
+        fillSelect(
             typeSelect,
-
-            types,
-
-            'Select vehicle type'
-
+            sortValues(options),
+            transmissionSelect.value
+                ? 'Select a vehicle type'
+                : 'Select transmission first',
+            restore ? saved.type : '',
+            typeLabels
         );
-
-        typeSelect.disabled = types.length === 0;
-
-
-        if (restore && types.includes(savedType)) {
-
-            typeSelect.value = savedType;
-
-        }
-
 
         updateBrands(restore);
 
     }
 
+    // ======================================
+    // VEHICLE TYPE TO BRAND
+    // ======================================
 
-    /*
-    |--------------------------------------------------------------------------
-    | UPDATE VEHICLE BRANDS
-    |--------------------------------------------------------------------------
-    */
+    function compatibleBrands() {
+
+        return compatibleTypes()[
+            typeSelect.value
+        ] || {};
+
+    }
 
     function updateBrands(restore = false) {
 
-        const category = selectedCategory();
-
-        const type = typeSelect.value;
-
-        const brands = sortOptions(
-
-            Object.keys(
-
-                vehicleCatalog[category]?.[type] || {}
-
-            )
-
+        const options = Object.keys(
+            compatibleBrands()
         );
 
-
-        setOptions(
-
+        fillSelect(
             brandSelect,
-
-            brands,
-
-            'Select brand',
-
-            Boolean(type),
-
-            'Other Brand'
-
+            sortValues(options),
+            typeSelect.value
+                ? 'Select a brand'
+                : 'Select a vehicle type first',
+            restore ? saved.brand : ''
         );
-
-
-        brandSelect.disabled = !type;
-
-
-        if (restore && savedBrand && type) {
-
-            const matchingBrand = brands.find(
-
-                brand =>
-
-                    brand.toLowerCase() ===
-                    String(savedBrand).toLowerCase()
-
-            );
-
-
-            if (matchingBrand) {
-
-                brandSelect.value = matchingBrand;
-
-            } else {
-
-                brandSelect.value = OTHER_VALUE;
-
-                otherBrandInput.value = savedBrand;
-
-            }
-
-        }
-
-
-        toggleCustomBrand(!restore);
 
         updateModels(restore);
 
     }
 
+    // ======================================
+    // BRAND TO COMPATIBLE MODELS
+    // ======================================
 
-    /*
-    |--------------------------------------------------------------------------
-    | UPDATE VEHICLE MODELS
-    |--------------------------------------------------------------------------
-    */
+    function compatibleModels() {
 
-    function updateModels(restore = false) {
-
-        const category = selectedCategory();
-
-        const type = typeSelect.value;
-
-        const brand = brandSelect.value;
-
-
-        const models = sortOptions(
-
-            vehicleCatalog[category]?.[type]?.[brand]
-                || []
-
-        );
-
-
-        setOptions(
-
-            modelSelect,
-
-            models,
-
-            'Select model',
-
-            Boolean(brand),
-
-            'Other Model'
-
-        );
-
-
-        modelSelect.disabled = !brand;
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | AUTOMATICALLY SELECT OTHER MODEL
-        |--------------------------------------------------------------------------
-        */
-
-        if (brand === OTHER_VALUE) {
-
-            modelSelect.value = OTHER_VALUE;
-
-        }
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | RESTORE PREVIOUS MODEL
-        |--------------------------------------------------------------------------
-        */
-
-        if (restore && savedModel && brand) {
-
-            const matchingModel = models.find(
-
-                model =>
-
-                    model.toLowerCase() ===
-                    String(savedModel).toLowerCase()
-
-            );
-
-
-            if (matchingModel) {
-
-                modelSelect.value = matchingModel;
-
-            } else {
-
-                modelSelect.value = OTHER_VALUE;
-
-                otherModelInput.value = savedModel;
-
-            }
-
-        }
-
-
-        toggleCustomModel(!restore);
+        return compatibleBrands()[
+            brandSelect.value
+        ] || [];
 
     }
 
+    function updateModels(restore = false) {
 
-    /*
-    |--------------------------------------------------------------------------
-    | CATEGORY CHANGE
-    |--------------------------------------------------------------------------
-    */
+        fillSelect(
+            modelSelect,
+            sortValues(compatibleModels()),
+            brandSelect.value
+                ? 'Select a vehicle model'
+                : 'Select brand first',
+            restore ? saved.model : ''
+        );
+
+        updateFormState();
+
+    }
+
+    // ======================================
+    // VALIDATE COMPLETE SELECTION
+    // ======================================
+
+    function validCombination() {
+
+        return Boolean(
+            transmissionSelect.value &&
+            typeSelect.value &&
+            brandSelect.value &&
+            compatibleModels().includes(
+                modelSelect.value
+            )
+        );
+
+    }
+
+    function updateFormState() {
+
+        const complete = validCombination();
+
+        if (yearSelect) {
+            yearSelect.disabled = !complete;
+        }
+
+        if (plateInput) {
+            plateInput.disabled = !complete;
+        }
+
+        if (submitButton) {
+
+            submitButton.disabled =
+                !complete || !yearSelect.value;
+
+        }
+
+        if (hint) {
+
+            hint.textContent =
+                transmissionSelect.value
+
+                    ? 'Only compatible vehicle types, brands, and models are displayed.'
+
+                    : 'Select the transmission type first.';
+
+        }
+
+    }
+
+    // ======================================
+    // AUTOMATIC RESET OF DEPENDENT FIELDS
+    // ======================================
+
+    function resetYear() {
+
+        if (yearSelect) {
+            yearSelect.value = '';
+        }
+
+    }
 
     categoryInputs.forEach(input => {
 
         input.addEventListener('change', function () {
 
-            otherBrandInput.value = '';
-
-            otherModelInput.value = '';
-
-            updateVehicleTypes();
+            resetYear();
+            updateTransmissions();
 
         });
 
     });
 
+    transmissionSelect.addEventListener(
+        'change',
+        function () {
 
-    /*
-    |--------------------------------------------------------------------------
-    | VEHICLE TYPE CHANGE
-    |--------------------------------------------------------------------------
-    */
-
-    typeSelect.addEventListener('change', function () {
-
-        otherBrandInput.value = '';
-
-        otherModelInput.value = '';
-
-        updateBrands();
-
-    });
-
-
-    /*
-    |--------------------------------------------------------------------------
-    | BRAND CHANGE
-    |--------------------------------------------------------------------------
-    */
-
-    brandSelect.addEventListener('change', function () {
-
-        otherBrandInput.value = '';
-
-        otherModelInput.value = '';
-
-        toggleCustomBrand();
-
-        updateModels();
-
-        if (brandSelect.value === OTHER_VALUE) {
-
-            otherBrandInput.focus();
+            resetYear();
+            updateTypes();
 
         }
+    );
 
-    });
+    typeSelect.addEventListener(
+        'change',
+        function () {
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | MODEL CHANGE
-    |--------------------------------------------------------------------------
-    */
-
-    modelSelect.addEventListener('change', function () {
-
-        toggleCustomModel();
-
-        if (modelSelect.value === OTHER_VALUE) {
-
-            otherModelInput.focus();
+            resetYear();
+            updateBrands();
 
         }
+    );
 
-    });
+    brandSelect.addEventListener(
+        'change',
+        function () {
 
+            resetYear();
+            updateModels();
 
-    /*
-    |--------------------------------------------------------------------------
-    | PLATE NUMBER FORMATTING
-    |--------------------------------------------------------------------------
-    */
+        }
+    );
 
-    plateInput.addEventListener('input', function () {
+    modelSelect.addEventListener(
+        'change',
+        function () {
 
-        const start = this.selectionStart;
+            resetYear();
+            updateFormState();
 
-        const end = this.selectionEnd;
+        }
+    );
 
-        this.value = this.value.toUpperCase();
+    yearSelect.addEventListener(
+        'change',
+        updateFormState
+    );
 
-        this.setSelectionRange(start, end);
+    // ======================================
+    // PLATE NUMBER FORMATTING
+    // ======================================
 
-    });
+    if (plateInput) {
 
+        plateInput.addEventListener(
+            'input',
+            function () {
 
-    /*
-    |--------------------------------------------------------------------------
-    | FORM SUBMISSION
-    |--------------------------------------------------------------------------
-    */
+                const start = this.selectionStart;
+                const end = this.selectionEnd;
+
+                this.value =
+                    this.value.toUpperCase();
+
+                this.setSelectionRange(start, end);
+
+            }
+        );
+
+    }
+
+    // ======================================
+    // FORM SUBMISSION
+    // ======================================
+
+    let submitting = false;
 
     form.addEventListener('submit', function (event) {
 
-        if (submitButton.disabled) {
+        if (
+            submitting ||
+            !validCombination() ||
+            !form.checkValidity()
+        ) {
 
             event.preventDefault();
-
-            return;
-
-        }
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | VALIDATE CUSTOM BRAND
-        |--------------------------------------------------------------------------
-        */
-
-        if (brandSelect.value === OTHER_VALUE) {
-
-            otherBrandInput.value =
-                otherBrandInput.value.trim();
-
-            if (!otherBrandInput.value) {
-
-                event.preventDefault();
-
-                otherBrandInput.reportValidity();
-
-                return;
-
-            }
-
-        }
-
-
-        /*
-        |--------------------------------------------------------------------------
-        | VALIDATE CUSTOM MODEL
-        |--------------------------------------------------------------------------
-        */
-
-        if (modelSelect.value === OTHER_VALUE) {
-
-            otherModelInput.value =
-                otherModelInput.value.trim();
-
-            if (!otherModelInput.value) {
-
-                event.preventDefault();
-
-                otherModelInput.reportValidity();
-
-                return;
-
-            }
-
-        }
-
-
-        plateInput.value =
-            plateInput.value.trim().toUpperCase();
-
-
-        if (!form.checkValidity()) {
-
-            event.preventDefault();
-
             form.reportValidity();
-
             return;
 
         }
 
+        if (plateInput) {
 
-        /*
-        |--------------------------------------------------------------------------
-        | PREVENT DOUBLE SUBMISSION
-        |--------------------------------------------------------------------------
-        */
+            plateInput.value =
+                plateInput.value.trim().toUpperCase();
 
-        submitButton.disabled = true;
+        }
 
-        submitText.textContent = 'Adding vehicle...';
+        submitting = true;
 
-    });
+        if (submitButton) {
+            submitButton.disabled = true;
+        }
 
-
-    /*
-    |--------------------------------------------------------------------------
-    | RESTORE BUTTON AFTER BROWSER BACK NAVIGATION
-    |--------------------------------------------------------------------------
-    */
-
-    window.addEventListener('pageshow', function (event) {
-
-        if (event.persisted) {
-
-            submitButton.disabled = false;
-
-            submitText.textContent = 'Add Vehicle';
-
+        if (submitText) {
+            submitText.textContent =
+                'Registering vehicle...';
         }
 
     });
 
+    // ======================================
+    // BROWSER BACK NAVIGATION
+    // ======================================
 
-    /*
-    |--------------------------------------------------------------------------
-    | INITIALIZE DROPDOWNS
-    |--------------------------------------------------------------------------
-    */
+    window.addEventListener('pageshow', function () {
 
-    updateVehicleTypes(true);
+        submitting = false;
 
+        if (submitText) {
+            submitText.textContent = 'Add Vehicle';
+        }
 
-    /*
-    |--------------------------------------------------------------------------
-    | INITIALIZE LUCIDE ICONS
-    |--------------------------------------------------------------------------
-    */
+        updateFormState();
+
+    });
+
+    // ======================================
+    // INITIALIZE AND RESTORE VALID INPUT
+    // ======================================
+
+    updateTransmissions(true);
 
     if (window.lucide) {
-
         window.lucide.createIcons();
-
     }
 
 });

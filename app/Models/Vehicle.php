@@ -18,6 +18,7 @@ class Vehicle extends Model
         'year',
         'plate_number',
         'vehicle_type',
+        'transmission',
         'vehicle_category',
         'notes',
         'is_active',

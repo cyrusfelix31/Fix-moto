@@ -483,14 +483,7 @@
 
         : 'All services';
 
-    $specializationName = !empty($filters['specialization'])
 
-        ? (
-            $specializationOptions[$filters['specialization']]
-            ?? $filters['specialization']
-        )
-
-        : 'All specializations';
 
     /*
     |--------------------------------------------------------------------------
@@ -715,6 +708,29 @@
 
         </div>
 
+        {{-- FM_PRINT_REGISTERED_VEHICLE --}}
+
+        @if($role === 'rider')
+
+            <div>
+
+                <strong>Registered Vehicle:</strong>
+
+                @if(!empty($filters['registered_vehicle_id']))
+
+                    {{ $registeredVehicles[$filters['registered_vehicle_id']] ?? 'Unavailable vehicle' }}
+
+                @else
+
+                    All my vehicles
+
+                @endif
+
+            </div>
+
+        @endif
+
+
         <div>
 
             <strong>Requested service:</strong>
@@ -723,13 +739,7 @@
 
         </div>
 
-        <div>
-
-            <strong>Specialization:</strong>
-
-            {{ $specializationName }}
-
-        </div>
+        
 
         <div>
 
@@ -997,7 +1007,7 @@
                     @endif
 
                     <th>Requested Service</th>
-                    <th>Specialization</th>
+                    
                     <th>Barangay / City</th>
                     <th>Vehicle</th>
                     
@@ -1132,7 +1142,7 @@
 
                         <td>{{ $record['services'] }}</td>
 
-                        <td>{{ $record['specialization'] }}</td>
+                        
 
                         <td>
 
@@ -1184,7 +1194,7 @@
                     <tr>
 
                         <td
-                            colspan="{{ $role === 'admin' ? 10 : 11 }}"
+                            colspan="{{ $role === 'admin' ? 9 : 10 }}"
                             class="empty"
                         >
 
@@ -1214,7 +1224,7 @@
 
             Overall summary and performance statistics include
             Completed, Pending, Cancelled and Expired records within the
-            applied shop, mechanic, service, specialization,
+            applied shop, mechanic, service,
             location, vehicle and date filters.
 
             Detailed records follow the selected service status.

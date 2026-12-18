@@ -629,11 +629,21 @@
 
             {{-- CANCEL APPOINTMENT --}}
 
+            {{-- FM_SHARED_CANCEL_PENDING_ONLY --}}
+
             @if(
-                $role !== 'admin'
-                && in_array(
-                    $a->status,
-                    ['pending', 'confirmed']
+                (
+                    $role === 'rider'
+                    && $a->status === 'pending'
+                )
+                ||
+                (
+                    $role === 'mechanic'
+                    && in_array(
+                        $a->status,
+                        ['pending', 'confirmed'],
+                        true
+                    )
                 )
             )
 

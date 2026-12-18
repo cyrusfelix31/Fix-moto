@@ -305,6 +305,31 @@ Route::middleware([
             'storeVehicle',
         ])->name('vehicles.store');
 
+        // FM_VEHICLE_ARCHIVE_ROUTES
+
+        Route::get('/vehicles/archived', [
+            \App\Http\Controllers\VehicleArchiveController::class,
+            'index',
+        ])->name('vehicles.archived');
+
+        Route::patch('/vehicles/{vehicle}/archive', [
+            \App\Http\Controllers\VehicleArchiveController::class,
+            'update',
+        ])->whereNumber('vehicle')
+          ->name('vehicles.archive.update');
+
+
+
+        // VEHICLE SERVICE HISTORY
+
+        Route::get('/vehicles/{vehicle}/history', [
+            \App\Http\Controllers\VehicleHistoryController::class,
+            'show',
+        ])->whereNumber('vehicle')
+          ->name('vehicles.history');
+
+
+
 
         /*
         |--------------------------------------------------------------------------
@@ -907,6 +932,14 @@ Route::middleware([
             'usersMechanics',
         ])->name('users-mechanics');
 
+        
+// ADMIN SERVICES
+        Route::get('/services', [
+            \App\Http\Controllers\AdminServiceController::class,
+            'index',
+        ])->name('services');
+
+
 
         /*
         |--------------------------------------------------------------------------
@@ -1075,3 +1108,41 @@ Route::middleware([
         ])->name('mechanics.verify');
 
     });
+
+
+// FM_SERVICE_INVOICE_ROUTES
+
+foreach (['rider', 'mechanic'] as $invoiceRole) {
+
+    \Illuminate\Support\Facades\Route::middleware([
+        'auth',
+        'role:' . $invoiceRole,
+    ])
+        ->prefix($invoiceRole)
+        ->name($invoiceRole . '.')
+        ->group(function () use ($invoiceRole) {
+
+            \Illuminate\Support\Facades\Route::get(
+                '/invoices',
+                [\App\Http\Controllers\ServiceInvoiceController::class, 'index']
+            )->name('invoices');
+
+            \Illuminate\Support\Facades\Route::get(
+                '/invoices/{invoice}',
+                [\App\Http\Controllers\ServiceInvoiceController::class, 'show']
+            )->whereNumber('invoice')
+             ->name('invoices.show');
+
+            if ($invoiceRole === 'mechanic') {
+
+                \Illuminate\Support\Facades\Route::post(
+                    '/invoices',
+                    [\App\Http\Controllers\ServiceInvoiceController::class, 'store']
+                )->middleware(
+                    \App\Http\Middleware\EnsureMechanicVerified::class
+                )->name('invoices.store');
+
+            }
+
+        });
+}

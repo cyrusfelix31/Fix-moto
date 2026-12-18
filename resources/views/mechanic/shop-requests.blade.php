@@ -1822,6 +1822,11 @@ data-fm-mechanics="{{ $qualifiedMembers->pluck('name', 'id')->toJson() }}"
 
                             @include('mechanic.qualified-mechanic-picker')
 
+                            <label style="display:flex;align-items:flex-start;gap:10px;margin:14px 0;font-size:13px;color:#334155;">
+                                <input type="checkbox" name="onsite_ready" value="1" required style="width:18px;height:18px;flex-shrink:0;">
+                                <span>I confirm the assigned mechanic has the appropriate portable tools and required parts, and will assess whether the location is safe for the requested service.</span>
+                            </label>
+
                             <button
                                 type="submit"
                                 class="btn primary offer-action fm-request-button fm-accept-button"
@@ -2269,6 +2274,11 @@ data-fm-mechanics="{{ $qualifiedMembers->pluck('name', 'id')->toJson() }}"
                             </select>
 
                         </label>
+
+                        <label style="display:flex;align-items:flex-start;gap:10px;margin:14px 0;font-size:13px;color:#334155;">
+                                <input type="checkbox" name="onsite_ready" value="1" required style="width:18px;height:18px;flex-shrink:0;">
+                                <span>I confirm the assigned mechanic has the appropriate portable tools and required parts, and will assess whether the location is safe for the requested service.</span>
+                            </label>
 
                         <button
                             type="submit"

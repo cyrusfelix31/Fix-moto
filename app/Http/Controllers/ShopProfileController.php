@@ -537,7 +537,7 @@ class ShopProfileController extends Controller
             'services' => [
                 'nullable',
                 'array',
-                'max:50',
+                'max:100',
             ],
 
             'services.*' => [
@@ -571,7 +571,7 @@ class ShopProfileController extends Controller
                 'Please select valid mechanic shop services.',
 
             'services.max' =>
-                'You can register a maximum of 50 services.',
+                'You can register a maximum of 100 services.',
 
             'services.*.required' =>
                 'Service name cannot be empty.',

@@ -116,6 +116,12 @@
                 ],
 
                 [
+                    'rider.invoices',
+                    'receipt',
+                    'Payment'
+                ],
+
+                [
                     'rider.reports',
                     'file-text',
                     'Reports'
@@ -168,6 +174,12 @@
                 ],
 
                 [
+                    'mechanic.invoices',
+                    'receipt',
+                    'Payment'
+                ],
+
+                [
                     'mechanic.reports',
                     'file-text',
                     'Reports'
@@ -206,6 +218,7 @@
                     'users',
                     'Users & Shops'
                 ],
+                ['admin.services', 'wrench', 'Services'],
 
                 [
                     'admin.verification',
@@ -224,6 +237,8 @@
                     'clipboard-list',
                     'Audit Logs'
                 ],
+
+                
 
                 [
                     'admin.reports',

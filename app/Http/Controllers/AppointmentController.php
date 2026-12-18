@@ -110,14 +110,85 @@ class AppointmentController extends Controller
 
     private function directory(Request $request)
     {
-        $shops = $this->verifiedShops()
-            ->with([
-                'activeMembers',
-                'barangay',
-            ])
-            ->orderByDesc('is_online')
-            ->orderBy('shop_name')
-            ->get();
+        // FM_SERVICE_FIRST_APPOINTMENT_DIRECTORY
+
+        $data = $request->validate([
+            'services' => 'nullable|array|max:10',
+            'services.*' => 'required|string|max:255',
+            'vehicle_id' => 'nullable|integer',
+            'edit_services' => 'nullable|boolean',
+        ]);
+
+        $appointmentOptions =
+            \App\Services\AppointmentServiceCatalog::appointmentOptions();
+
+        $selectedAppointmentServices =
+            ShopServiceCatalog::normalize(
+                $data['services'] ?? []
+            );
+
+        if (
+            !empty($selectedAppointmentServices)
+            && !ShopServiceCatalog::supports(
+                $appointmentOptions,
+                $selectedAppointmentServices
+            )
+        ) {
+            return redirect()
+                ->route('rider.appointments')
+                ->withErrors([
+                    'services' => 'Please select valid appointment services.',
+                ]);
+        }
+
+        usort(
+            $appointmentOptions,
+            fn ($a, $b) => strcasecmp(
+                ShopServiceCatalog::label($a),
+                ShopServiceCatalog::label($b)
+            )
+        );
+
+        $showMatchingShops =
+            !empty($selectedAppointmentServices)
+            && !$request->boolean('edit_services');
+
+        $shops = collect();
+
+        if ($showMatchingShops) {
+
+            $shops = $this->verifiedShops()
+                ->with([
+                    'activeMembers',
+                    'barangay',
+                ])
+                ->orderByDesc('is_online')
+                ->orderBy('shop_name')
+                ->get()
+                ->filter(function ($shop) use (
+                    $selectedAppointmentServices
+                ) {
+
+                    // A shop must offer ALL selected services.
+
+                    if (!ShopServiceCatalog::supports(
+                        $shop->services ?? [],
+                        $selectedAppointmentServices
+                    )) {
+                        return false;
+                    }
+
+                    // At least one active mechanic must be
+                    // qualified for all requested services.
+
+                    return $this->qualified(
+                        $shop,
+                        $selectedAppointmentServices
+                    )->isNotEmpty();
+
+                })
+                ->values();
+        }
 
         $totalShops = $shops->count();
 
@@ -133,7 +204,10 @@ class AppointmentController extends Controller
                 'shops',
                 'totalShops',
                 'onlineShops',
-                'offlineShops'
+                'offlineShops',
+                'appointmentOptions',
+                'selectedAppointmentServices',
+                'showMatchingShops'
             )
         );
     }
@@ -537,6 +611,7 @@ class AppointmentController extends Controller
 
         $vehicles = $request->user()
             ->vehicles()
+            ->where('is_active', true) // FM_ACTIVE_APPOINTMENT_VEHICLES
             ->get();
 
         $services = ShopServiceCatalog::riderOptions();
@@ -589,10 +664,43 @@ class AppointmentController extends Controller
                 $preferredShop->services ?? []
             );
 
-            $selected = ShopServiceCatalog::matchingServices(
-                $selected,
-                $services
-            );
+                        // FM_APPOINTMENT_MATCH_VALIDATION
+
+            // A booking must contain valid preselected services.
+            // Never silently remove unsupported services.
+
+            if (
+                empty($selected)
+                || !ShopServiceCatalog::supports(
+                    ShopServiceCatalog::riderOptions(),
+                    $selected
+                )
+                || !ShopServiceCatalog::supports(
+                    $preferredShop->services ?? [],
+                    $selected
+                )
+                || $this->qualified(
+                    $preferredShop,
+                    $selected
+                )->isEmpty()
+            ) {
+
+                return redirect()
+                    ->route('rider.appointments', array_filter([
+                        'vehicle_id' => $data['vehicle_id'] ?? null,
+                        'services' => $selected,
+                        'edit_services' => 1,
+                    ]))
+                    ->withErrors([
+                        'appointment' =>
+                            'Select services supported by the shop and its qualified mechanics.',
+                    ]);
+            }
+
+            // Keep the original service selection.
+            // Do not display unrelated shop services.
+
+            $services = $selected;
         }
 
         return view(
@@ -821,6 +929,23 @@ return response()->json([[
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            // FM_ARCHIVE_APPOINTMENT_GUARD
+
+            $currentVehicle = \App\Models\Vehicle::query()
+                ->whereKey($vehicle->id)
+                ->where('user_id', $user->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (!$currentVehicle->is_active) {
+
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'vehicle_id' =>
+                        'Archived vehicles cannot be used for appointments.',
+                ]);
+            }
+
+
             /*
             |--------------------------------------------------------------------------
             | VERIFY ONLINE SHOP BEFORE SAVING
@@ -1043,6 +1168,20 @@ return response()->json([[
             );
 
             $action = $data['action'];
+
+            // FM_RIDER_CANCEL_PENDING_ONLY
+
+            if (
+                $action === 'cancel'
+                && $rider
+                && $a->status !== 'pending'
+            ) {
+
+                $this->fail(
+                    'You can only cancel an appointment before it is confirmed. Contact the mechanic shop if you cannot attend.'
+                );
+
+            }
 
             $next = null;
 

@@ -104,9 +104,9 @@ return [
 
     'vehicle_categories' => [
 
-        'two_wheeled' => 'Two-wheeled',
+        'two_wheeled' => 'Two-Wheels',
 
-        'four_wheeled' => 'Four-wheeled',
+        'four_wheeled' => 'Four-Wheels',
 
     ],
 

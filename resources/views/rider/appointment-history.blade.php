@@ -900,11 +900,9 @@
                  CANCEL APPOINTMENT
             ======================================== --}}
 
-            @if(in_array(
-                $appointment->status,
-                ['pending', 'confirmed'],
-                true
-            ))
+            {{-- FM_RIDER_HISTORY_CANCEL_PENDING_ONLY --}}
+
+            @if($appointment->status === 'pending')
 
                 <details class="fmah-details">
 
@@ -1074,7 +1072,7 @@
 
         <div class="history-pagination">
 
-            {{ $appointments->links() }}
+            {{ $appointments->withQueryString()->links('pagination.fixmoto-history') }}
 
         </div>
 
