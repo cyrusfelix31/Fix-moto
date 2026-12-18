@@ -2131,8 +2131,8 @@ document.addEventListener('click', function(event) {
 
     <div class="fm-group-empty" role="status">
 
-        No compatible services available.
-        Select a registered vehicle first.
+        No registered emergency services match your selected vehicle.
+        Try another registered vehicle or check again later.
 
     </div>
 
@@ -2728,7 +2728,16 @@ document.addEventListener('click', function(event) {
             catch (_) { compatible = []; }
         }
 
+                // FM_REGISTERED_COMPATIBLE_SERVICES
+
+        compatible = compatible.filter(service =>
+            serviceCheckboxes.some(input =>
+                input.value === service
+            )
+        );
+
         serviceCheckboxes.forEach(input => {
+
             const allowed = compatible.includes(input.value);
             input.disabled = !allowed;
             if (!allowed) input.checked = false;
@@ -2738,10 +2747,10 @@ document.addEventListener('click', function(event) {
 
         const note = get('fm-compatible-service-note');
         if (note) note.textContent = vehicle
-            ? `${compatible.length} compatible emergency service options.`
+            ? `${compatible.length} compatible emergency services offered by verified mechanic shops.`
             : 'Select a vehicle to view compatible emergency services.';
 
-        continueServices.disabled = !vehicle || compatible.length === 0;
+        continueServices.disabled = !vehicle;
         updateServiceSelection();
 
     }

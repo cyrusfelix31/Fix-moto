@@ -557,7 +557,66 @@ class RiderController extends Controller
 
     private function getAvailableShopServices(): array
     {
-        return \App\Services\AppointmentServiceCatalog::roadsideOptions();
+        // FM_REGISTERED_EMERGENCY_SERVICES
+
+        /*
+        |--------------------------------------------------------------------------
+        | GET EMERGENCY SERVICE CATALOG
+        |--------------------------------------------------------------------------
+        |
+        | Appointment-only services are automatically excluded.
+        |
+        */
+
+        $emergencyServices =
+            \App\Services\AppointmentServiceCatalog::roadsideOptions();
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | GET REGISTERED SERVICES FROM VERIFIED SHOPS
+        |--------------------------------------------------------------------------
+        */
+
+        $registeredServices = MechanicProfile::query()
+
+            ->where('is_verified', true)
+
+            ->where(
+                'verification_status',
+                'fully_verified'
+            )
+
+            ->get(['services'])
+
+            ->flatMap(function ($shop) {
+
+                return ShopServiceCatalog::normalize(
+                    $shop->services ?? []
+                );
+
+            })
+
+            ->all();
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | MATCH REGISTERED SERVICES WITH EMERGENCY CATALOG
+        |--------------------------------------------------------------------------
+        |
+        | Only services offered by at least one verified shop
+        | will be displayed in Request Help.
+        |
+        */
+
+        return ShopServiceCatalog::matchingServices(
+
+            $registeredServices,
+
+            $emergencyServices
+
+        );
     }
 
 
